@@ -233,7 +233,7 @@ CPU evaluation.
 ```bash
 $S --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1      # start first: v0 data
 $S async-trainer -- python -m rl.async_train --root data/async --target-versions 12   # ~15 min later
-touch data/async/STOP                      # when the trainer has finished: stops the sampler chain too
+# the trainer writes data/async/STOP at the target version, which ends the sampler chain too
 python scripts/round_commands.py --round 3 --best runs/<better r2>
 ```
 
@@ -371,7 +371,8 @@ logs the sequence-level ESS/N and the per-token truncated weights.
 # CPU chain first, so the first iteration has data; then the trainer chain (~15 min later)
 python slurm/submit.py --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1
 python slurm/submit.py async-trainer -- python -m rl.async_train --root data/async --target-versions 12
-touch data/async/STOP                      # once the trainer chain is done: the sampler chain ends too
+# the trainer writes data/async/STOP when it reaches --target-versions; the sampler chain then ends too
+# (touch data/async/STOP by hand to stop both early)
 # afterwards: evaluate the last version like any adapter, e.g. --name async-v<K> --lora data/async/policies/v<K>/adapter.gguf
 ```
 Output: `fig_async_lag_ess.png` (how much of the data is how stale; ESS/N against lag, sequence-level vs

@@ -162,6 +162,8 @@ def main() -> None:
     for it in range(args.max_iterations):
         if k >= args.target_versions or (root / "STOP").exists():
             finished = True
+            if not args.dry_run:
+                (root / "STOP").touch()      # the sampler chain sees it and ends too (no one has to be awake)
             break
         if not args.dry_run and clock.should_stop():
             runctl.exit_incomplete(f"at version {k}: {clock.reason()}")

@@ -28,7 +28,7 @@ def sh(cmd, cwd=None):
 
 
 KEEP = ("build", "convert_hf_to_gguf.py", "convert_lora_to_gguf.py", "conversion", "gguf-py", "LICENSE",
-        "PRUNED_FROM_COMMIT")
+        "PRUNED_FROM_COMMIT", "FETCHED_COMMIT")
 
 
 def prune(lc: Path, marker: Path) -> None:
@@ -64,8 +64,13 @@ def main() -> None:
     if marker.exists() and marker.read_text().strip() == config.LLAMA_CPP_COMMIT and config.SAMPLER_BIN.exists():
         print(f"llama.cpp {config.LLAMA_CPP_COMMIT[:12]} is built and pruned; nothing to do")
         return
-    have = lc.exists() and subprocess.run(["git", "-C", str(lc), "cat-file", "-e", config.LLAMA_CPP_COMMIT + "^{commit}"],
-                                          capture_output=True).returncode == 0
+    fetched = lc / "FETCHED_COMMIT"           # written after checkout: compute nodes may have no git at all
+    if fetched.exists() and fetched.read_text().strip() == config.LLAMA_CPP_COMMIT:
+        have, checked_out = True, True
+    else:
+        checked_out = False
+        have = lc.exists() and shutil.which("git") is not None and subprocess.run(
+            ["git", "-C", str(lc), "cat-file", "-e", config.LLAMA_CPP_COMMIT + "^{commit}"], capture_output=True).returncode == 0
     if not have:
         if args.no_clone:
             sys.exit(f"{lc} does not have commit {config.LLAMA_CPP_COMMIT}")
@@ -75,7 +80,9 @@ def main() -> None:
             sh(["git", "init", "--quiet", lc])
             sh(["git", "-C", lc, "remote", "add", "origin", "https://github.com/ggml-org/llama.cpp"])
         sh(["git", "-C", lc, "fetch", "--quiet", "--depth", "1", "origin", config.LLAMA_CPP_COMMIT])
-    sh(["git", "-C", lc, "-c", "advice.detachedHead=false", "checkout", "--quiet", config.LLAMA_CPP_COMMIT])
+    if not checked_out:
+        sh(["git", "-C", lc, "-c", "advice.detachedHead=false", "checkout", "--quiet", config.LLAMA_CPP_COMMIT])
+        fetched.write_text(config.LLAMA_CPP_COMMIT + "\n")
     if args.fetch_only:
         print(f"llama.cpp {config.LLAMA_CPP_COMMIT[:12]} is in {lc}")
         return

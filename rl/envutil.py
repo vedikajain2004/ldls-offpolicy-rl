@@ -111,6 +111,10 @@ def run_measured(cmd: list, log_path: Path | None = None, clock=None) -> dict:
 
 
 def llama_cpp_commit() -> str:
+    for marker in ("FETCHED_COMMIT", "PRUNED_FROM_COMMIT"):        # compute nodes may have no git; pruned tree has no .git
+        f = config.LLAMA_CPP_DIR / marker
+        if f.exists():
+            return f.read_text().strip()
     try:
         return subprocess.check_output(["git", "-C", str(config.LLAMA_CPP_DIR), "rev-parse", "HEAD"], text=True).strip()
     except Exception:

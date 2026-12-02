@@ -100,7 +100,9 @@ def run_smoke(cmds: list, s: dict) -> int:
         launcher = []
     for sc in scs:
         print("CPU smoke test:", shlex.join(sc), flush=True)
-    return subprocess.run([*launcher, "bash", "-c", inner], cwd=ROOT).returncode
+    # stdin=DEVNULL: srun forwards stdin to the task, and when this script is itself fed to bash on stdin
+    # (ssh host bash -s < script) the smoke test would swallow the rest of that script
+    return subprocess.run([*launcher, "bash", "-c", inner], cwd=ROOT, stdin=subprocess.DEVNULL).returncode
 
 
 def partition_limit(part: str) -> int | None:

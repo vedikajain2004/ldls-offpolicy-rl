@@ -111,7 +111,7 @@ def sbatch(doc: dict, chain: Path, env: dict | None = None) -> str:
     args = ["sbatch", "--parsable", *doc["sbatch"]]
     if doc.get("after"):
         args.append(f"--dependency=afterok:{doc['after']}")
-    r = subprocess.run([*args, str(ROOT / "slurm" / "job.sbatch"), str(chain)], cwd=ROOT,
+    r = subprocess.run([*args, str(ROOT / "slurm" / "job.sbatch"), str(chain)], cwd=ROOT, stdin=subprocess.DEVNULL,
                        env=env or os.environ.copy(), capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"sbatch failed: {r.stderr.strip() or r.stdout.strip()}")

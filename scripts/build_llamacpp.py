@@ -27,6 +27,12 @@ def sh(cmd, cwd=None):
     subprocess.check_call([str(c) for c in cmd], cwd=cwd)
 
 
+CMAKE_FLAGS = ["-DCMAKE_BUILD_TYPE=Release", "-DGGML_CUDA=OFF", "-DGGML_VULKAN=OFF", "-DGGML_METAL=OFF",
+               "-DGGML_HIP=OFF", "-DGGML_SYCL=OFF", "-DLLAMA_CURL=OFF", "-DLLAMA_BUILD_TESTS=OFF",
+               "-DLLAMA_BUILD_SERVER=OFF",
+               # one self-contained executable: no libllama.so, and the C++ runtime of the (newer) compiler linked
+               # in, so jobs run it without loading the compiler module (Rudra's system libstdc++ is gcc 8's)
+               "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"]
 STAMP = config.BIN_DIR / "SAMPLER_SOURCE_SHA256"
 
 
@@ -36,6 +42,7 @@ def sampler_source_hash() -> str:
     for f in ("rl_sampler.cpp", "CMakeLists.txt"):
         h.update((config.ROOT / "sampler" / f).read_bytes())
     h.update(config.LLAMA_CPP_COMMIT.encode())
+    h.update(" ".join(CMAKE_FLAGS).encode())          # the build flags are part of mu's definition too
     return h.hexdigest()
 
 
@@ -126,13 +133,7 @@ def main() -> None:
         text = text.replace("add_subdirectory(batched)", "add_subdirectory(batched)\n    add_subdirectory(rl_sampler)", 1)
         cm.write_text(text)
 
-    flags = ["-DCMAKE_BUILD_TYPE=Release", "-DGGML_CUDA=OFF", "-DGGML_VULKAN=OFF", "-DGGML_METAL=OFF",
-             "-DGGML_HIP=OFF", "-DGGML_SYCL=OFF", "-DLLAMA_CURL=OFF", "-DLLAMA_BUILD_TESTS=OFF",
-             "-DLLAMA_BUILD_SERVER=OFF",
-             # one self-contained executable: no libllama.so, and the C++ runtime of the (newer) compiler linked
-             # in, so jobs run it without loading the compiler module (Rudra's system libstdc++ is gcc 8's)
-             "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"]
-    sh(["cmake", "-S", lc, "-B", lc / "build", *flags])
+    sh(["cmake", "-S", lc, "-B", lc / "build", *CMAKE_FLAGS])
     sh(["cmake", "--build", lc / "build", "--config", "Release", "-j", str(args.jobs), "--target", *TARGETS])
     STAMP.write_text(sampler_source_hash() + "\n")
     print(f"\nbuilt: {config.SAMPLER_BIN}")

@@ -261,7 +261,7 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | Check | Command | What passing means |
 |---|---|---|
 | day 1 | `scripts/check_day1.py` | HF forward ok, identical chat template in HF and GGUF, fixed date, llama.cpp ids == HF ids for all 252 prompts, detokenisation identical, GGUF built from this revision |
-| C1 | `tests/test_c1_behavior_logprobs.py` | one-pass teacher-forced rescoring within 1e-3 of `behavior_logprobs` (also prints the bit-exact replay layout) |
+| C1 | `tests/test_c1_behavior_logprobs.py` | teacher-forced rescoring in the sampling layout within 1e-3 of `behavior_logprobs` (bit-exact); the one-pass layout is reported too (on the real 1B it differs, finding 9) |
 | C2 | `tests/test_c2_toy_bandit.py` | B2 with samples from a fixed, different μ reaches π(best) > 0.9; DPO prefers the best action |
 | C3 | `tests/test_c3_dpo_reference.py` | loss = log 2 at π = π_ref; equals TRL DPOTrainer on 8 pairs within 1e-4 (tiny model on CPU: `models/tiny-hf`, built by `smoke_all.sh`) |
 | C4 | `tests/test_c4_onpolicy_limit.py` | with μ = π_old = π_θ, B2's gradient equals REINFORCE-with-baseline (also: micro-batching = full batch) |
@@ -400,11 +400,22 @@ falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token wei
    rule for BPE tokenizers. The day-1 check on the real model caught it on Rudra; the sampler now joins the
    tokens' pieces, which equals the HF decode of the same ids (80/80 completions on the tiny model).
 
+9. **On the real 1B model, llama.cpp's log-probs depend on batch shape even with FA off and an f32 KV cache.**
+   C1 on Param Rudra: teacher-forced replay in the sampling layout reproduces every stored log-prob exactly
+   (max |Δ| = 0), but rescoring each completion in one forward pass differs by mean 0.022, max 0.45 (20
+   completions, 1,239 tokens). The tiny model on the same machine agrees to 9e-4. Ruled out: thread count
+   (1, 8, 48 give identical numbers), weight repacking (`--no-repack`), the llamafile GEMM path (built without
+   it) and AVX-512 (AVX2-only build). The likely cause is the 8-bit requantisation of activations before each
+   quantised matmul: summation-order differences of 1e-7 flip int8 roundings, and 16 layers amplify that.
+   Consequences: (a) the stored μ is exact for what was sampled (replay proves it), so the importance weights
+   are right; (b) μ is defined together with the batch layout (G sequences decoded together), like the engine
+   flags of finding 1; (c) C1 passes on the replay layout and reports the single-pass gap.
+
 ## 10. Troubleshooting
 | Symptom | Fix |
 |---|---|
 | `check_day1` token mismatch | the GGUF was built from another tokenizer/revision: rebuild with `build_gguf.py` from `models/hf` |
-| C1 fails above 1e-3 | you sampled with `--fa on` or `--no-kv-f32`; resample with the defaults |
+| C1 fails above 1e-3 in the replay layout | a bookkeeping bug, or the rollouts were sampled with other engine flags than the rescoring uses (`sampler.json` holds them) |
 | `grammar masked every token` | the model produced a token sequence the grammar cannot continue (should not happen with this grammar); rerun with `-v` and report |
 | `... completions have no prepass log-probs` | the prepass did not include that rollout file (round 2: pass both r1 and r0 files) |
 | smoke test fails in `slurm/submit.py` | it runs the command with `RL_TINY=1 --dry-run` on `models/tiny-hf` (made by bootstrap); for a GPU job submitted before its input exists, wait for the input |

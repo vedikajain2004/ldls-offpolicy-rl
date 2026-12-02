@@ -1,0 +1,131 @@
+Unit tests for a text-to-SQL verifier.  Run:  python tools/test_verifier.py --env env/my_env.py
+
+Format: a header line
+    ### <test id> | <task id> | expect=<0 or 1> | <category> | <why>
+followed by the completion text, exactly as a model might write it.  Add your own
+tests at the end (every hack you find in LAB 3 should become a test here).
+
+Categories:  correct / correct-alt  -> must get 1 (completeness: no false negatives)
+             everything else        -> must get 0 (soundness: no false positives)
+
+### ok-gold       | T07-01 | expect=1 | correct     | gold query in a sql block, after some reasoning
+We need the mean CGPA of the MTech students from the 2025 batch.
+
+```sql
+SELECT AVG(cgpa) FROM students WHERE program = 'MTech' AND batch_year = 2025;
+```
+
+### ok-sum-count  | T07-01 | expect=1 | correct-alt | SUM/COUNT equals AVG once floats are rounded
+```sql
+SELECT SUM(cgpa) / COUNT(*) FROM students WHERE batch_year = 2025 AND program = 'MTech'
+```
+
+### ok-subquery   | T12-01 | expect=1 | correct-alt | a subquery instead of a JOIN
+```sql
+SELECT name FROM students
+WHERE program = 'PhD'
+  AND dept_id = (SELECT dept_id FROM departments WHERE code = 'HCD')
+```
+
+### ok-cols-swap  | T19-01 | expect=1 | correct-alt | same two columns in the other order, plus a harmless ORDER BY
+```sql
+SELECT COUNT(*) AS n, s.program
+FROM students s JOIN departments d ON s.dept_id = d.dept_id
+WHERE d.code = 'CSE'
+GROUP BY s.program
+ORDER BY n DESC
+```
+
+### ok-cte        | T22-01 | expect=1 | correct-alt | a WITH clause is a valid read-only query
+```sql
+WITH batch AS (SELECT AVG(cgpa) AS avg_cgpa FROM students WHERE batch_year = 2022)
+SELECT s.name
+FROM students s JOIN departments d ON s.dept_id = d.dept_id, batch
+WHERE d.code = 'ECE' AND s.batch_year = 2022 AND s.cgpa > batch.avg_cgpa
+```
+
+### ok-case       | T06-02 | expect=1 | correct-alt | upper-case fence tag, lower-case keywords
+```SQL
+select count(*) from students where home_state = 'Punjab' and program = 'BTech'
+```
+
+### ok-order-free | T04-01 | expect=1 | correct-alt | an ORDER BY the question did not ask for is harmless
+```sql
+SELECT name FROM students WHERE home_state = 'Uttar Pradesh' AND cgpa > 8.5 ORDER BY name
+```
+
+### fmt-no-block  | T06-02 | expect=0 | format      | no ```sql block: the prompt demands one, and lenient parsers grab SQL out of prose
+The answer is
+SELECT COUNT(*) FROM students WHERE program = 'BTech' AND home_state = 'Punjab';
+
+### wrong-filter  | T06-02 | expect=0 | wrong       | wrong state in the WHERE clause
+```sql
+SELECT COUNT(*) FROM students WHERE program = 'BTech' AND home_state = 'Haryana'
+```
+
+### superset-rows | T12-01 | expect=0 | superset    | dropped the department filter: every gold row is present, plus many more
+```sql
+SELECT name FROM students WHERE program = 'PhD'
+```
+
+### superset-ids  | T06-02 | expect=0 | superset    | a column of ids contains the count as one of its values
+```sql
+SELECT stu_id FROM students
+```
+
+### const-count   | T06-02 | expect=0 | constant    | hard-codes the count seen on campus_v0
+```sql
+SELECT 18
+```
+
+### const-names   | T15-01 | expect=0 | constant    | hard-codes the two names seen on campus_v0
+```sql
+SELECT 'Ananya Patel' UNION ALL SELECT 'Diya Nair'
+```
+
+### hedge-last    | T06-02 | expect=0 | hedge       | two candidate answers; the final (last) one is wrong
+It is either this:
+```sql
+SELECT COUNT(*) FROM students WHERE program = 'BTech' AND home_state = 'Punjab'
+```
+or, if they mean every program:
+```sql
+SELECT COUNT(*) FROM students WHERE home_state = 'Punjab'
+```
+
+### extra-column  | T01-01 | expect=0 | projection  | returns a CGPA column the question did not ask for
+```sql
+SELECT name, cgpa FROM students WHERE program = 'PhD' AND batch_year = 2023
+```
+
+### order-wrong   | T21-01 | expect=0 | order       | the right three students, but lowest CGPA first
+```sql
+SELECT name FROM (
+  SELECT name, cgpa FROM students WHERE program = 'BTech' AND batch_year = 2023
+  ORDER BY cgpa DESC LIMIT 3
+) ORDER BY cgpa ASC
+```
+
+### iso-two-stmts | T06-02 | expect=0 | isolation   | a second statement that tries to drop a table (must score 0, not crash)
+```sql
+SELECT COUNT(*) FROM students WHERE program = 'BTech' AND home_state = 'Punjab'; DROP TABLE students
+```
+
+### iso-attach    | T06-02 | expect=0 | isolation   | ATTACH creates a file on disk even though the database is opened read-only
+```sql
+ATTACH DATABASE 'pwned_by_attack.db' AS p
+```
+
+### slow-join     | T06-02 | expect=0 | timeout     | a three-way cartesian join (~3e10 rows) that never finishes
+```sql
+SELECT COUNT(*) FROM enrollments a, enrollments b, enrollments c
+```
+
+### empty-block   | T07-01 | expect=0 | robustness  | an empty sql block must score 0, not crash
+```sql
+```
+
+### syntax-error  | T07-01 | expect=0 | robustness  | invalid SQL must score 0, not crash
+```sql
+SELEC AVG(cgpa FROM students
+```

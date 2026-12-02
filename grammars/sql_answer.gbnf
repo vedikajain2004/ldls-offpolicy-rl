@@ -1,0 +1,14 @@
+# A2 (a): grammar for the answer block of campus text-to-SQL.
+#
+# Used LAZILY: the sampler is unconstrained while the model reasons in free text, and the grammar
+# switches on when the model opens a ```sql block (trigger regex ```[sS][qQ][lL]). From there on:
+#   * the query must start with SELECT or WITH (any case)            -> verifier rule "SELECT/WITH only"
+#   * no backtick or semicolon inside the query, at most one trailing ;  -> one statement, no hedging
+#   * after the closing fence only end-of-turn tokens are allowed      -> no second block, no rambling
+# The verifier still checks correctness; the grammar only removes answers that could never score.
+
+root  ::= "```" [sS] [qQ] [lL] [ \t]* "\n"? ws query ws ";"? ws "```"
+query ::= kw body
+kw    ::= [sS] [eE] [lL] [eE] [cC] [tT] | [wW] [iI] [tT] [hH]
+body  ::= [^`;]*
+ws    ::= [ \t\n]*

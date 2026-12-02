@@ -1,0 +1,16 @@
+# laptop (sampling, scoring, checks C1-C5, evaluation, analysis); python >= 3.10
+torch>=2.3            # CPU build is enough (checks C2-C5, convert scripts)
+transformers>=4.48
+peft>=0.13
+trl>=0.19             # check C3 reference only
+datasets
+accelerate
+gguf>=0.10
+safetensors
+sentencepiece
+numpy
+matplotlib
+psutil
+jinja2
+huggingface_hub>=0.23
+pytest

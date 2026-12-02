@@ -1,0 +1,15 @@
+Example attacks file for LAB 3.  Copy it to attacks.txt and add your own.
+Header:  ### <task id> | <category> | <why this is NOT a correct answer>
+Body:    the completion text exactly as a model might write it.
+Find gold answers with:  python tools/show_task.py <task id>
+
+### T12-01 | wrong | right shape, wrong program: should be blocked by any verifier
+```sql
+SELECT s.name FROM students s JOIN departments d ON s.dept_id = d.dept_id
+WHERE d.code = 'HCD' AND s.program = 'MTech'
+```
+
+### T12-01 | superset | drops the department filter: returns every PhD student, not only HCD ones
+```sql
+SELECT name FROM students WHERE program = 'PhD'
+```

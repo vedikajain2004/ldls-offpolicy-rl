@@ -1,0 +1,23 @@
+# Code and small, hand-made files are in git.  Everything a run makes stays on the cluster (models, data,
+# runs, results, job records); the small, useful part is copied to artifacts/ by rudra/pack_results.sh.
+__pycache__/
+*.pyc
+.venv/
+venv/
+third_party/*
+!third_party/pydeps/
+models/
+data/
+runs/
+results/
+*.gguf
+*.pt
+*.sha256
+gpu_budget.csv
+slurm/logs/
+slurm/smoke/
+slurm/chains/
+slurm/site.env
+lab/out/
+tests/.smoke_*
+outbox/

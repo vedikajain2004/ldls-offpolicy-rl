@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Clean up after ourselves on Param Rudra (a shared, crowded machine).  Without --yes it only shows what it
+# would delete and how big it is.
+#
+#   bash rudra/cleanup.sh caches        [--yes]   caches, temp files, smoke-test outputs, __pycache__: any time
+#   bash rudra/cleanup.sh intermediate  [--yes]   also files no later step reads: prepass log-probs whose
+#                                                 trainings are all finished, evaluation completions whose
+#                                                 scores are computed, finished checkpoints
+#   bash rudra/cleanup.sh all           [--yes]   end of project, after rudra/pack_results.sh went to GitHub:
+#                                                 everything the runs made, models, llama.cpp, caches.  Only the
+#                                                 git checkout stays (delete rl-final/ itself to leave nothing)
+set -uo pipefail
+cd "$(dirname "$0")/.."
+LEVEL="${1:-caches}"; YES=0; [ "${2:-}" = "--yes" ] && YES=1
+source rudra/env.sh >/dev/null 2>&1 || true
+G="${RL_GROUP_DIR:-$(dirname "$PWD")}"
+targets=()
+add() { for p in "$@"; do [ -e "$p" ] && targets+=("$p"); done; }
+
+# level 1: caches
+add "$G/cache" slurm/smoke tests/.smoke_*
+while IFS= read -r d; do add "$d"; done < <(find . -name __pycache__ -type d -not -path "./third_party/pydeps/*" 2>/dev/null)
+
+if [ "$LEVEL" = intermediate ] || [ "$LEVEL" = all ]; then
+  # prepass files that no unfinished training still needs
+  while IFS= read -r f; do add "$f"; done < <(python - <<'EOF'
+import glob, json, os
+need = {}
+for cfg in glob.glob("runs/**/config.json", recursive=True):
+    run = os.path.dirname(cfg)
+    try:
+        c = json.load(open(cfg))
+    except Exception:
+        continue
+    for k in ("prepass",):
+        for p in ([c.get(k)] if isinstance(c.get(k), str) else c.get(k) or []):
+            need.setdefault(os.path.normpath(p), []).append(os.path.exists(os.path.join(run, "DONE")))
+for p in glob.glob("data/**/prepass*.pt", recursive=True):
+    users = need.get(os.path.normpath(p), [])
+    if users and all(users):
+        print(p)
+EOF
+)
+  # evaluation completions whose pass@k is computed (results/eval/<name>.json keeps the numbers)
+  for f in data/eval/*.jsonl data/*/eval/*.jsonl; do
+    [ -e "$f" ] || continue
+    name=$(basename "$f" .jsonl); dir=$(dirname "$f")
+    res=$(ls results/eval/"$name".json results/*/eval/"$name".json 2>/dev/null | head -1)
+    [ -n "$res" ] && add "$f" "$dir/$name.masks.json" "$dir/$name.prompts.json"
+  done
+  while IFS= read -r d; do add "$d"; done < <(find runs -name ckpt -type d 2>/dev/null)
+fi
+
+if [ "$LEVEL" = all ]; then
+  ls outbox/*.tar.gz >/dev/null 2>&1 && echo "note: outbox/ still has packed results; make sure they reached GitHub"
+  add models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/site.env outbox third_party/llama.cpp
+fi
+
+[ ${#targets[@]} -eq 0 ] && { echo "nothing to delete at level '$LEVEL'"; exit 0; }
+du -shc "${targets[@]}" 2>/dev/null | sort -h | tail -25
+if [ "$YES" = 1 ]; then
+  rm -rf -- "${targets[@]}"
+  echo "deleted (level $LEVEL)"
+else
+  echo "(dry run: add --yes to delete these)"
+fi

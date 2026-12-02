@@ -1,0 +1,405 @@
+# Off-policy RL with CPU sampling and GPU fine-tuning (LDLS final project)
+
+Dense family: **meta-llama/Llama-3.2-1B-Instruct** · environment: **campus text-to-SQL (Lec27)** ·
+A2 option: **(a) grammar-constrained decoding** · engine: llama.cpp `2bc46ba` (same commit as Project 1)
+
+The loop: a Param Rudra CPU node samples with a Q4_K_M llama.cpp model (behaviour policy **μ**), the Lec27
+verifier scores, an A100 trains a LoRA on the bf16 model (**π_θ**) with DPO and an importance-weighted clipped
+policy gradient, the adapter goes back to GGUF, and the CPU node samples again. The GPU never samples. Every
+job survives the 40-minute limit: it stops in time, saves its state and resubmits itself (§3, R4).
+Fine-tuning runs on the **Bhaskera Stack** (github.com/dcll-iiitd/Bhaskera): Bhaskera builds every model
+(loading, LoRA targeting, QLoRA) and its AdamW trains it; the RL objective runs in our own loop on top, because
+Bhaskera's RL trainer is not released yet.
+
+**Bonus (all four built, see §8):** a third round with pass@1 against round · KTO on unpaired verifier labels
+vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ESS.
+
+**Status.** Every stage, bonus included, has run end to end on a tiny stand-in model on CPU
+(`tests/smoke_all.sh`, `tests/smoke_bonus.sh`, see *Smoke-test record*). The tiny model has the real Llama-3
+tokenizer and chat template but only 2 layers. The job chains were tested under a fake SLURM
+(`tests/test_chain.sh`). Nothing has run on the real 1B or 3B models yet: that needs Rudra.
+
+---
+
+## 1. What is where
+
+```
+config.py                    every setting in one place (μ's sampler settings, engine flags, LoRA, losses, paths)
+sampler/rl_sampler.cpp       Part A: C++ sampler (A1 shared prefix + seq_cp, A2 grammar, naive mode,
+                             C1 rescoring, greedy + LoRA for C5, token-id check); built into llama.cpp
+grammars/sql_answer.gbnf     A2 grammar for the ```sql answer block (lazy: switches on at ```sql)
+env/rl_sql_env.py            the environment: Lec27 reference verifier, unchanged (+ optional few-shot prefix)
+lab/                         the Lec27 lab kit (lab.zip), unchanged; calibrate.py / mine_pairs.py are used as-is
+rl/losses.py                 Part B: DPO and B2 (off-policy clipped PG) + naive B2 + REINFORCE (~150 lines); KTO (bonus)
+rl/policy.py                 builds π on the Bhaskera Stack (build_model, LoRA / QLoRA, its AdamW); HF fallback
+rl/logprobs.py               teacher-forced per-token log-probs (fp32 head, optional grammar mask)
+rl/prepass.py                GPU prepass: π_ref and π_old log-probs of stored rollouts
+rl/train.py                  GPU training: --loss dpo | pg | naive | kto, round >= 2 (--init-adapter, --stale, --dpo-ref)
+rl/async_train.py            bonus: asynchronous trainer (publishes policy versions, measures lag and ESS)
+scripts/                     build_llamacpp, get_model, build_gguf, check_day1, sample (resumable),
+                             sample_shards (N samplers in one CPU job), merge_rollouts, calibrate_round,
+                             export_adapter, bench_sampler, round_commands, async_sampler (+ async_sync.sh: laptops)
+tests/                       C1..C5 (test_c*.py), test_kto.py, tiny model + weak verifier, smoke_all.sh, smoke_bonus.sh,
+                             test_chain.sh + fake_slurm/ (time-limit chains under a fake SLURM)
+eval/evaluate.py             held-out pass@1 / pass@8 (unbiased), table for the six models
+analysis/report_figures.py   every required plot + results/analysis.json (numbers for the 5 questions)
+slurm/                       submit.py (job chains; GPU: CPU smoke test first), job.sbatch, chain.py, site.env.example, job_env.sh
+rudra/                       env.sh (shared Python env + every file in the team folder), bootstrap.sh (+ _compute.sh),
+                             pack_results.sh (small results -> GitHub), cleanup.sh (caches / intermediate / all)
+third_party/pydeps/          peft 0.22.0 and accelerate 1.15.0 (pure Python; missing from the shared env)
+rl/runctl.py                 time-limit control: stop in time, save, exit 99
+gpu_budget.csv               one row per GPU job segment, written automatically (failed ones too)
+```
+
+## 2. Decisions (and why)
+
+| Decision | Choice | Reason |
+|---|---|---|
+| μ's sampling | own inverse-CDF draw from softmax(ℓ/1.0) over the full 128k vocabulary, in double | no hidden top-k/top-p/min-p; the logged log-prob is exactly the draw probability |
+| Prompt | rendered once in Python with the HF chat template, **date fixed** (`26 Jul 2024`); token ids handed to llama.cpp and stored with every rollout | the Llama-3.2 template prints *today's* date otherwise, so the prompt would change daily; μ and π see identical ids |
+| Shared prefix | longest common prefix of the token ids of all 252 tasks (system + schema ≈ 570 tokens) | computed rather than assumed, so a BPE merge at the boundary cannot break it |
+| Engine flags | **flash attention off, f32 KV cache** (`config.ENGINE`) | with these, a token's log-prob does not depend on how it was batched (see finding 1). Project 1 also found FA off faster on your laptop |
+| KV layout | one stream per sequence (default), `--kv-unified` benchmarked | unified reads the shared prefix once per step (better for bandwidth); per-stream wastes no masked attention |
+| A2 grammar | lazy GBNF: free text until ```` ```sql ````, then SELECT/WITH, no `` ` `` or `;` inside, end-of-turn right after the closing fence | removes answers that could never score and cuts the rambling after the answer. Stored `behavior_logprobs` are the **masked** ones |
+| Trainer mask | on by default: π is renormalised over the same allowed set as μ (mask table stored with the rollouts) | makes log(π_old/μ) a pure quantisation gap; `--trainer-mask off` is the ablation (finding 3) |
+| Fine-tuning stack | **Bhaskera 3.0** `build_model` (sdpa attention, Liger off, fused-CE head off, `strategy: ddp`) + `bhaskera.trainer.optim` AdamW | the course stack; the forced settings keep π the plain bf16 model and give per-token log-probs. Bhaskera's LoRA targets (introspected) match ours: q,k,v,o,gate,up,down |
+| LoRA | r=16, α=32 on q,k,v,o,gate,up,down; **bf16 base, not NF4** (1B) | π_ref is then exactly the bf16 model; NF4 would add a third policy to the gap. The 3B bonus uses QLoRA |
+| B2 | ε=0.2, C=2, β=0.02, 2 passes, group-normalised A (population std), token-level normalisation over the step | the brief's defaults; `--no-std-norm` = Dr. GRPO ablation |
+| DPO | β=0.1, pairs from `mine_pairs.py` (length-matched) **joined back to the stored token ids** | DPO trains on exactly the tokens μ produced, never on re-tokenised text |
+| Round 2 | both runs start from the round-1 policy that sampled round 1; DPO reference = that policy (`--dpo-ref init`); B2 KL reference = base | iterative DPO anchored at the data-generating policy; B2's π_old is the new policy, stale round-0 data reweighted to it |
+| Verifier | Lec27 reference (`lab/solutions/sql_env.py`) | passes all 21 `verifier_tests.txt`; set `RL_VERIFIER=path/to/my_env.py` to use your own Lec27 verifier |
+
+## 3. Setup on Param Rudra (team folder `group_1`)
+
+**Rules this follows.** Param Rudra is shared across India and crowded, so:
+- Nothing is written outside `/scratch/ldls-iiitd/ldls2026/group_1`; `rudra/env.sh` points every cache and
+  temporary file of every tool into `group_1/cache`.
+- **Nothing is installed.** Python is the course's shared Bhaskera environment
+  (`ldls2026/master/Bhaskera/.venv-bhaskera`: Python 3.11, torch 2.5.1+cu124, transformers 5.12.1, Bhaskera),
+  used read-only. The two pure-Python libraries it lacks (peft 0.22.0, accelerate 1.15.0) come with this repo
+  (`third_party/pydeps`). Rudra cannot reach PyPI anyway; it does reach GitHub and Hugging Face.
+- **Code arrives through GitHub** (`git clone` / `git pull` of this public repo), never by upload.
+- Only what the runs need is kept; llama.cpp is pruned to its binaries after the build (21 MB). When the
+  project is done, `rudra/cleanup.sh all` deletes everything the runs made, once it is safe on GitHub.
+- Trace collection runs on CPU nodes only; the GPU only scores stored tokens and trains. Fine-tuning uses
+  Bhaskera (jobs refuse to fall back to plain transformers).
+- The class shares one account, so no tokens or keys go there (the model is the ungated `unsloth` copy of
+  Llama-3.2-1B-Instruct, same weights as meta-llama).
+- At most 10 jobs (running + queued) for the *whole class*: one job chain can run several commands in a row
+  (`:::`), so a whole round takes one queue slot.
+
+```
+group_1/
+  rl-final/   this repo (git clone) + what the runs make: models/, data/, runs/, results/, slurm/logs, outbox/
+  cache/      caches and temporary files only (each job's own temp folder is deleted when it ends)
+```
+
+### R1. Clone (login node)
+```bash
+ssh -p 4422 ldls-iiitd@paramrudra.iuac.res.in
+cd /scratch/ldls-iiitd/ldls2026/group_1
+git clone https://github.com/vedikajain2004/ldls-offpolicy-rl rl-final
+cd rl-final && source rudra/env.sh          # in every new shell: the shared Python, caches in group_1
+```
+Later code changes: `git pull` (outputs, `slurm/site.env` and job records are not in git, so they stay).
+
+### R2. `slurm/site.env`
+`cp slurm/site.env.example slurm/site.env` (bootstrap does this if it is missing). What we found on Rudra:
+the course reservation is `bhaskera` on GPU nodes rpgpu005–006 (`GPU_RESERVATION=bhaskera`), QoS
+`ldls-iiitd_ext` with at most 10 jobs per user, CPU nodes have 48 cores (Xeon Gold 6240R) and 187 GB.
+`TIME=00:40:00` is the limit we were told to use; if it changes (10 minutes again), change only this line.
+
+### R3. Bootstrap (once; re-runnable)
+```bash
+bash rudra/bootstrap.sh                     # add --with-3b for the 3B bonus model
+```
+Login node: checks the shared environment imports torch, transformers, peft, accelerate and Bhaskera, and
+fetches the pinned llama.cpp commit. Then one CPU job chain: downloads Llama-3.2-1B-Instruct, builds llama.cpp
+and our sampler with gcc 12.4, makes the Q4_K_M GGUF (BF16 intermediate deleted), builds the tiny model every
+GPU job's smoke test uses, runs `check_day1.py` (HF and GGUF agree on template and token ids), prunes llama.cpp.
+
+### R4. Interruptions: every job is a resumable chain
+`slurm/submit.py` submits *chains*. A chain is one or more commands (`-- cmd1 ::: cmd2 ::: cmd3`) that may
+need several jobs. Every long program works in small units, saves its state regularly, and continues from
+it when started again; finished steps are skipped.
+
+| what happens | what we do |
+|---|---|
+| the job reaches its time limit | SLURM warns it (3 min before a 40-min limit, 90 s before a 10-min one, `--signal=B:USR1@…`); it saves, exits 99, and the job submits the next segment of the chain |
+| the limit is shorter than `site.env` says | `submit.py` asks for at most the partition's limit; jobs read their real end time from `squeue` |
+| the node fails (SLURM requeues the job) | same job id restarts and resumes (`--requeue`, `SLURM_RESTART_COUNT`) |
+| the job dies without warning and is not requeued (node failure, out of memory, killed) | `python slurm/submit.py --heal` finds the chain whose job vanished (`sacct`: NODE_FAIL, OUT_OF_MEMORY, …), records it and submits the next segment; every `submit.py` call does this first |
+| how much is lost by a hard kill | sampling: the task in progress (finished tasks are kept, even from a killed job); prepass: ≤ 3 min; training: ≤ 4 min or 10 steps (`--ckpt-minutes`, `--ckpt-every`); async loop: the iteration / chunk in progress |
+| a chain makes no progress | it stops after two segments without progress, or three lost jobs in a row (status `stopped`; `--resume` after fixing) |
+
+| program | unit | resumed result |
+|---|---|---|
+| `scripts/sample.py`, `sample_shards.py`, `eval/evaluate.py` | one task (G completions) | identical to one run (each completion has its own random stream) |
+| `rl/prepass.py` | 100 batches / 3 min | identical |
+| `rl/train.py` | one optimizer step; checkpoint every 10 steps / 4 min | bit-identical adapter; the log drops steps that are redone |
+| `rl/async_train.py` / `scripts/async_sampler.py` | one iteration / one chunk | continues at the next version / identical chunk |
+
+Tested under a fake SLURM (`tests/test_chain.sh`, `tests/test_chain_failures.sh`): time limits of 30 s,
+a node failure repaired by `--heal`, a requeued node failure, a limit cut from 40 min to 30 s and a two-step
+chain; every output was identical to an uninterrupted run.
+```bash
+python slurm/submit.py --status            # every chain: status, segment, step, job
+tail -f slurm/logs/rl-<purpose>.<jobid>.out
+python slurm/submit.py --heal              # resubmit chains whose job vanished (also done by every call)
+python slurm/submit.py --resume slurm/chains/<chain>.json   # a stopped / cancelled / needs-resume chain
+scancel <jobid>                            # stop a chain; resubmitting the same command later continues it
+```
+
+### R5. Results to GitHub, and cleaning up
+```bash
+bash rudra/pack_results.sh                 # outbox/results-<time>.tar.gz: tables, checks, logs, run records
+bash rudra/cleanup.sh caches --yes         # any time
+bash rudra/cleanup.sh intermediate         # dry run: prepass files / eval completions no later step needs
+bash rudra/cleanup.sh all                  # end of project (after the results are on GitHub)
+```
+The packed results go to GitHub through a laptop (Rudra has no GitHub credentials; the account is shared):
+they are committed under `artifacts/`. Models, adapters and rollouts stay on Rudra until `cleanup.sh all`.
+
+### R6. If the shared environment changes
+It belongs to the course, not to us. Every job logs the versions it imports and stops if Bhaskera, torch,
+transformers, peft or accelerate cannot be imported. If it disappears, point `RL_PYENV` (in `rudra/env.sh`) at
+another Python environment with torch ≥ 2.4 and transformers 5.x, and Bhaskera.
+
+## 4. Run order (2 → 7 December)
+
+`S` is short for `python slurm/submit.py`. GPU chains run their CPU smoke test first, so submit a GPU chain
+once its input exists. One chain per round keeps the class's queue free.
+```bash
+cd /scratch/ldls-iiitd/ldls2026/group_1/rl-final && source rudra/env.sh && S="python slurm/submit.py"
+```
+
+**2–3 Dec: C1, timings, round 0 sampling, baseline (CPU)**
+```bash
+$S --cpu r0 -- python scripts/sample.py --split train --limit 20 --grammar --out data/c1/rollouts.jsonl \
+  ::: python tests/test_c1_behavior_logprobs.py --rollouts data/c1/rollouts.jsonl \
+  ::: python scripts/bench_sampler.py --limit 10 --reps 3 \
+  ::: python scripts/sample_shards.py --parallel 4 --split train --round 0 --grammar --out data/r0/rollouts.jsonl \
+  ::: python scripts/calibrate_round.py --rollouts data/r0/rollouts.jsonl --outdir data/r0 \
+  ::: python eval/evaluate.py --name base --parallel 4
+```
+C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`. If `calibrate_round.py`
+reports more than 60% zero-variance tasks, re-sample with `RL_FEWSHOT=2` in front (`--fresh`), and keep it for
+every later sampling and evaluation command.
+
+**3 Dec: round 1 on the GPU (one chain), then export, C5 and evaluation on CPU (one chain)**
+```bash
+$S r1 -- python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt \
+  ::: python -m rl.train --loss dpo   --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --pairs data/r0/pairs_tok.jsonl --out runs/r1_dpo \
+  ::: python -m rl.train --loss pg    --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out runs/r1_pg \
+  ::: python -m rl.train --loss naive --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out runs/r1_naive \
+  ::: python -m rl.train --loss kto   --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out runs/r1_kto
+$S --cpu r1-eval --after <R1 JOB> -- python eval/evaluate.py --name dpo-r1 --lora runs/r1_dpo/adapter --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r1    --lora runs/r1_pg/adapter    --parallel 4 \
+  ::: python eval/evaluate.py --name naive-r1 --lora runs/r1_naive/adapter --parallel 4 \
+  ::: python eval/evaluate.py --name kto-r1   --lora runs/r1_kto/adapter   --parallel 4 \
+  ::: python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --gguf-adapter runs/r1_pg/adapter.gguf
+```
+(each evaluation converts its adapter to GGUF first). Watch the first GPU minutes in `gpu_budget.csv`.
+
+**4 Dec: round 2.** `python scripts/round_commands.py --round 2 --best runs/<r1_pg or r1_dpo>` prints the
+round's three chains: CPU sampling + calibration with the better round-1 policy, GPU prepass 2 + DPO-r2 + B2-r2,
+CPU evaluation.
+
+**5 Dec: bonus, asynchronous loop and round 3**
+```bash
+$S --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1      # start first: v0 data
+$S async-trainer -- python -m rl.async_train --root data/async --target-versions 12   # ~15 min later
+touch data/async/STOP                      # when the trainer has finished: stops the sampler chain too
+python scripts/round_commands.py --round 3 --best runs/<better r2>
+```
+
+**6 Dec: bonus 3B (§8.3), own ablation**
+```bash
+$S r1-ablation -- python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl \
+       --prepass data/r0/prepass_base.pt --out runs/r1_pg_nostd          # Dr. GRPO ablation, reuses prepass 1
+bash rudra/pack_results.sh                 # then the results go to GitHub (artifacts/); figures are drawn there
+```
+
+**7 Dec.** Report and talk from `artifacts/` (figures: `python analysis/report_figures.py` on any machine with
+matplotlib); then `bash rudra/cleanup.sh all --yes` on Rudra.
+
+### GPU budget plan (measure the first job and adjust)
+| Job | Estimate | Notes |
+|---|---|---|
+| prepass 1 | 5–10 min | forward only, 212 tasks × 8 |
+| round 1: DPO / B2 / naive | 15 / 20 / 20 | B2 and naive use only the 0 < k < 8 groups |
+| prepass 2 (fresh + stale) | 10 | old = round-1 adapter, ref = base |
+| round 2: DPO / B2 | 15 / 20 | |
+| own ablation | 20 | Dr. GRPO, or `--trainer-mask off` |
+| **required part** | **≈ 2 h 10** | |
+| bonus: KTO-r1 | 15–20 | reuses prepass 1 |
+| bonus: round 3 (prepass 3, DPO, B2) | 45 | |
+| bonus: async loop | 35–40 | one or two trainer segments |
+| bonus: 3B QLoRA round 1 (prepass, B2, DPO, C5 HF side) | ≈ 70 | NF4 is slower than bf16; needs bitsandbytes (R6) |
+| **with every bonus** | **≈ 5 h** | each chain segment re-loads the model (~1 min), counted in `gpu_budget.csv` |
+
+## 5. Rollout format
+Lec27 row (`task_id, model, temperature, max_tokens, completions`) plus `token_ids`, `behavior_logprobs`
+(masked μ), `rewards`, `sampler` (model file + sha256, quantisation, settings, engine flags, round, seed,
+LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `finish_reasons`,
+`format_ok`, `split`, `tier`, and with the grammar also `unmasked_logprobs` and `mask_ids` (into
+`<file>.masks.json`). Side files: `<file>.sampler.json` (full config), `.prompts.json`, `.run.json`
+(timing, peak RSS, swap flag), `.sampler.log`.
+
+## 6. Checks
+| Check | Command | What passing means |
+|---|---|---|
+| day 1 | `scripts/check_day1.py` | HF forward ok, identical chat template in HF and GGUF, fixed date, llama.cpp ids == HF ids for all 252 prompts, detokenisation identical, GGUF built from this revision |
+| C1 | `tests/test_c1_behavior_logprobs.py` | one-pass teacher-forced rescoring within 1e-3 of `behavior_logprobs` (also prints the bit-exact replay layout) |
+| C2 | `tests/test_c2_toy_bandit.py` | B2 with samples from a fixed, different μ reaches π(best) > 0.9; DPO prefers the best action |
+| C3 | `tests/test_c3_dpo_reference.py` | loss = log 2 at π = π_ref; equals TRL DPOTrainer on 8 pairs within 1e-4 (tiny model on CPU: `models/tiny-hf`, built by `smoke_all.sh`) |
+| C4 | `tests/test_c4_onpolicy_limit.py` | with μ = π_old = π_θ, B2's gradient equals REINFORCE-with-baseline (also: micro-batching = full batch) |
+| C5 | `tests/test_c5_roundtrip.py` | greedy agreement on 20 prompts, perplexity of each on the held-out gold answers. The HF side is one teacher-forced pass over llama.cpp's greedy output (same agreement numbers as a second generation, checked: 0.65 / 0.84 both ways on the tiny model); `--stage llama` / `--stage hf` split it so the 3B HF side can run on Rudra |
+| KTO (bonus) | `tests/test_kto.py` | loss = mean(λ)/2 at π = π_ref; bandit prefers the best action; equals TRL KTOTrainer within 1e-4 |
+
+## 7. Where each analysis question is answered
+| Question | Inputs | Output |
+|---|---|---|
+| 1. quantisation as off-policyness | r0 rollouts + prepass 1; `runs/r1_pg` vs `runs/r1_naive` logs; held-out naive-r1 vs pg-r1 | `fig_logratio_hist.png`, `fig_train_pg.png`, `analysis.json:q1_quantisation` |
+| 2. staleness | prepass 2 (round-0 data under the round-1 policy) | `fig_ess_stale.png`, `analysis.json:q2_staleness` (sequence-level ESS vs per-token truncated weights) |
+| 3. DPO vs PG data efficiency | `data/r*/round_stats.json` | `analysis.json:q3_data_efficiency` (completions each loss learns from), held-out table |
+| 4. dense family question | `results/bench_sampler.csv` + Project 1 roofline | `fig_rollouts_per_hour.png`, `analysis.json:q4_roofline_prediction`, `runs/*/config.json:lora_modules` |
+| 5. own ablation | `runs/r1_pg_nostd` (or another) | its eval row + curves |
+| bonus: rounds | `results/eval/{base,dpo-r*,pg-r*}.json` | `fig_pass_vs_round.png`, `analysis.json:bonus_pass_vs_round` |
+| bonus: KTO vs DPO | `runs/r1_kto`, `results/eval/kto-r1.json` | `fig_train_kto.png`, held-out table, `analysis.json:bonus_kto` + `q3_data_efficiency` |
+| bonus: 3B | `RL_MODEL=3b python analysis/report_figures.py` | everything above under `results/3b/`, compared with 1B in `results/compare_1b_3b.md` |
+| bonus: async | `data/async/log.jsonl` | `fig_async_lag_ess.png`, `analysis.json:bonus_async` |
+
+## 8. Bonus (all four)
+
+Each bonus part reuses the main pipeline. Commands assume the required part is done.
+
+### 8.1 A third round, and held-out pass@1 against round
+Round N trains on data sampled by the better round-(N−1) policy (fresh) plus round-(N−2) data (stale,
+reweighted to the new π_old), starting from that policy, with DPO's reference = that policy.
+`scripts/round_commands.py` prints every command for a round, so round 3 is mechanical:
+```bash
+python scripts/round_commands.py --round 3 --best runs/r2_pg      # or runs/r2_dpo, whichever was better
+```
+Output: `fig_pass_vs_round.png` (DPO and B2 lineages, round 0 = base; naive and KTO as round-1 points).
+Cost: ≈ 45 GPU minutes, one CPU sampling chain, two held-out evaluations.
+
+### 8.2 KTO on unpaired verifier labels, compared with DPO on the same rollouts
+`rl/losses.py:kto_loss` (Ethayarajh et al., 2024; Lec26) uses each completion's verifier label alone, so it
+needs no pairs. The reference point z₀ is a detached, clamped KL estimate from mismatched (prompt, completion)
+pairs of each step, as in the paper and TRL. Class weights follow the paper's rule λ_D·n_D ≈ λ_U·n_U.
+The reference is the base model, exactly as for DPO-r1, and the rollouts are the same round-0 file.
+```bash
+python slurm/submit.py r1-kto -- python -m rl.train --loss kto --rollouts data/r0/rollouts.jsonl \
+       --prepass data/r0/prepass_base.pt --out runs/r1_kto                     # reuses prepass 1
+python scripts/export_adapter.py --adapter runs/r1_kto/adapter
+python eval/evaluate.py --name kto-r1 --lora runs/r1_kto/adapter.gguf
+```
+`--kto-data all` (default) learns from every labelled completion, zero-variance groups included, which DPO
+and B2 cannot use. `--kto-data pairs` restricts KTO to the completions DPO used, for an equal-data comparison
+(one more 15-minute job). `tests/test_kto.py` checks the loss against TRL's KTOTrainer.
+
+### 8.3 Llama-3.2-3B-Instruct with QLoRA, within the same GPU budget
+`RL_MODEL=3b` switches every path (model, GGUF names, outputs under `data/3b`, `runs/3b`, `results/3b`). It
+also switches the engine to a unified KV cache and no mmap, because Project 1 measured mmap adding 1.27 GB
+peak RSS for 3B. Prepass and training default to QLoRA: Bhaskera's NF4 + double-quant base with fp32 LoRA.
+π_ref is then the NF4 base, so μ (Q4_K_M) and π (NF4) are two different 4-bit quantisations of the same
+weights. Q1's histogram for 3B shows how much bigger that gap is than 1B's bf16-vs-Q4_K_M gap.
+```bash
+export RL_MODEL=3b                                   # in this shell; the jobs inherit it
+bash rudra/bootstrap.sh --with-3b                    # if not done at setup: 3B checkpoint + GGUF
+# QLoRA needs bitsandbytes, which the shared environment lacks: its wheel comes from the bitsandbytes GitHub
+# release into group_1/cache and is put on RL_PYTHONPATH_EXTRA (PyPI is unreachable from Rudra)
+python slurm/submit.py --cpu 3b-r0-sample -- python scripts/sample_shards.py --parallel 4 --split train --round 0 \
+       --grammar --out data/3b/r0/rollouts.jsonl
+python slurm/submit.py --cpu 3b-r0-calib --after <J> -- python scripts/calibrate_round.py --rollouts data/3b/r0/rollouts.jsonl --outdir data/3b/r0
+python slurm/submit.py 3b-prepass1 -- python -m rl.prepass --qlora --rollouts data/3b/r0/rollouts.jsonl --out data/3b/r0/prepass_base.pt
+python slurm/submit.py 3b-r1-pg  --after <P> -- python -m rl.train --qlora --loss pg  --rollouts data/3b/r0/rollouts.jsonl \
+       --prepass data/3b/r0/prepass_base.pt --out runs/3b/r1_pg
+python slurm/submit.py 3b-r1-dpo --after <P> -- python -m rl.train --qlora --loss dpo --rollouts data/3b/r0/rollouts.jsonl \
+       --prepass data/3b/r0/prepass_base.pt --pairs data/3b/r0/pairs_tok.jsonl --out runs/3b/r1_dpo
+# C5: llama.cpp side on a CPU node, HF side (fp32 3B) as a teacher-forced GPU job
+python scripts/export_adapter.py --adapter runs/3b/r1_pg/adapter
+python slurm/submit.py --cpu 3b-c5-llama -- python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter \
+       --gguf-adapter runs/3b/r1_pg/adapter.gguf --stage llama
+python slurm/submit.py 3b-c5 -- python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --stage hf
+python slurm/submit.py --cpu 3b-eval-base -- python eval/evaluate.py --name base --parallel 4      # and pg-r1, dpo-r1
+python analysis/report_figures.py          # results/3b/...; then without RL_MODEL for results/compare_1b_3b.md
+```
+`--qlora` is written out in the GPU commands on purpose: `submit.py`'s CPU smoke test runs with the tiny model,
+and the flag makes it exercise the QLoRA path (bitsandbytes works on CPU). Budget: about 70 GPU minutes for
+round 1. 3B samples about 2.5× slower than 1B (Project 1, laptop: 16 vs 39 tok/s), so its round 0 is a
+longer CPU chain; start it early.
+
+### 8.4 An asynchronous loop: a CPU node samples while the GPU trains
+- **The CPU job chain** (`scripts/async_sampler.py`) samples the train split in small chunks until `STOP`.
+  Before each chunk they read `data/async/policies/LATEST`, convert that adapter to GGUF if needed, and tag
+  the chunk with its policy version.
+- **The GPU job chain** (`rl/async_train.py`) repeats iterations until `--target-versions`. One iteration takes
+  the newest chunks, computes π_old (current version) and π_ref teacher-forced (the GPU never samples), runs
+  B2, and publishes version K+1. Chunks that arrive during the job are picked up by the next iteration.
+- Both chains share `data/async/` on /scratch, so nothing has to be copied. (With laptops as samplers,
+  `scripts/async_sync.sh` would push chunks and pull adapters.)
+
+**Policy lag** = K − (the version that sampled the data), also logged in minutes. For every lag, the trainer
+logs the sequence-level ESS/N and the per-token truncated weights.
+```bash
+# CPU chain first, so the first iteration has data; then the trainer chain (~15 min later)
+python slurm/submit.py --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1
+python slurm/submit.py async-trainer -- python -m rl.async_train --root data/async --target-versions 12
+touch data/async/STOP                      # once the trainer chain is done: the sampler chain ends too
+# afterwards: evaluate the last version like any adapter, e.g. --name async-v<K> --lora data/async/policies/v<K>/adapter.gguf
+```
+Output: `fig_async_lag_ess.png` (how much of the data is how stale; ESS/N against lag, sequence-level vs
+per-token) and `analysis.json:bonus_async`. Expected shape (tiny-model smoke test): sequence-level ESS/N
+falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token weights stay near 1.
+
+## 9. Findings while building it (smoke tests on the tiny model; re-measure on the real model)
+1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**
+   Rescoring a completion in one forward pass and comparing it with the batched decode that sampled it gave
+   max |Δ log μ| = 0.14 with FA auto, 0.014 with FA off and f16 KV, and **8e-7 with FA off and f32 KV**. The
+   cause: tiny float differences between kernel paths flip the f16 rounding of cached K/V, and the error grows
+   along the completion. With FA and an f16 KV cache, 42% of completions changed even though the random
+   numbers were identical. So these flags are part of μ's definition.
+2. **A1 does not change μ.** With the default flags, the naive sampler (G separate runs) and A1 (shared
+   prefix, `seq_cp`, one batch) produce *identical* completions and bit-identical log-probs from the same
+   random streams (24/24). A1 prefills about 21 tokens per task instead of 8 × 592.
+3. **Masked μ vs unmasked π.** The grammar renormalises μ over the allowed set, so log μ̃ = log μ − log Z.
+   If the trainer ignores the mask, log(π_old/μ̃) gets a systematic negative shift on grammar steps (forced
+   tokens look "less likely" under π). On the tiny model the spread doubled (sd 0.17 → 0.35). With the stored
+   mask table, the trainer applies the same mask and the ratio is again a pure quantisation gap.
+4. **Grammar masks are cheap if cached.** llama.cpp's grammar check walks all 128k tokens (~50 ms per
+   sequence-step). The allowed set is a pure function of the grammar's parse state, and one answer visits only
+   a few states, so the sampler caches masks by state. Results are identical (verified hit-by-hit) and the
+   grammar's cost fell 23× (104 s → 4.5 s on the smoke run).
+5. **Truncation biases toward μ when μ is far from π_old** (C2 extra). With graded rewards and a fixed μ,
+   C = 2 settles on a mixture, the V-trace fixed point; no truncation finds the best action. In the project μ
+   ≈ π_old up to quantisation, so this should rarely bite. Q1's truncated fraction measures it.
+
+6. **QLoRA breaks "ρ = 1 at step 0" slightly.** With a bf16 base, the training forward at step 0 reproduces
+   the prepass's π_old exactly (ρ = 1, KL = 0). With the NF4 base (3B bonus), the tiny model already shows
+   KL 2e-4 at step 0, because NF4's inference and training kernels differ. That noise floor matters when
+   reading the 3B clip fractions.
+7. **A2's speed depends on the model.** On the tiny model, decode is so cheap that the grammar's per-step mask
+   costs more than it saves. On the 1B model, decode (~25 ms per step for 8 sequences) should dominate, and A2
+   saves the post-answer tokens. `bench_sampler.py` measures it; report what it finds.
+
+## 10. Troubleshooting
+| Symptom | Fix |
+|---|---|
+| `check_day1` token mismatch | the GGUF was built from another tokenizer/revision: rebuild with `build_gguf.py` from `models/hf` |
+| C1 fails above 1e-3 | you sampled with `--fa on` or `--no-kv-f32`; resample with the defaults |
+| `grammar masked every token` | the model produced a token sequence the grammar cannot continue (should not happen with this grammar); rerun with `-v` and report |
+| `... completions have no prepass log-probs` | the prepass did not include that rollout file (round 2: pass both r1 and r0 files) |
+| smoke test fails in `slurm/submit.py` | it runs the command with `RL_TINY=1 --dry-run` on `models/tiny-hf` (made by bootstrap); for a GPU job submitted before its input exists, wait for the input |
+| chain `needs-resume` | the job could not run `sbatch` on the compute node: `python slurm/submit.py --resume <chain>` from the login node |
+| chain `stopped` | `MAX_SEGMENTS` reached or a segment made no progress (job log says which); fix, then `--resume` |
+| a job waits forever (`DependencyNeverSatisfied`) | its upstream chain failed; `scancel` it, fix the upstream, resubmit both |
+| swap warning / RSS > 4.5 GB | close other programs; lower `-G` only for timing runs, never for training rollouts |
+| `the shared environment cannot import what we need` in a job log | the course's `master/Bhaskera/.venv-bhaskera` changed: see R6 |
+| QLoRA: `bitsandbytes` import error | the bitsandbytes wheel is not on `RL_PYTHONPATH_EXTRA` (§8.3) |
+| async trainer idles ("waiting for more") | no new chunks with reward variance yet: check the sampler chain is running, or lower `--min-new-tasks` |
+| a file appeared under `$HOME` | `rudra/env.sh` was not sourced in that shell (every job sources it); move it into `group_1/cache` |
+
+## Smoke-test record (this environment: 2 CPU cores, no GPU, tiny model)
+See `docs/smoke_test.md` for the results of `tests/smoke_all.sh` and `tests/smoke_bonus.sh`.

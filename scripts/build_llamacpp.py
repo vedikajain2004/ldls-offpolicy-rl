@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Clone llama.cpp at the pinned commit (the same one as Project 1), add our sampler, build CPU-only.
+
+    python scripts/build_llamacpp.py               # clone if needed, build
+    python scripts/build_llamacpp.py --jobs 8
+
+Targets: llama-rl-sampler (ours), llama-quantize, llama-perplexity, llama-tokenize, llama-bench.
+GPU backends are off; Metal is off on Apple Silicon (project rule).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import config  # noqa: E402
+
+TARGETS = ["llama-rl-sampler", "llama-quantize", "llama-perplexity", "llama-tokenize", "llama-bench"]
+
+
+def sh(cmd, cwd=None):
+    print("+", " ".join(map(str, cmd)), flush=True)
+    subprocess.check_call([str(c) for c in cmd], cwd=cwd)
+
+
+KEEP = ("build", "convert_hf_to_gguf.py", "convert_lora_to_gguf.py", "conversion", "gguf-py", "LICENSE",
+        "PRUNED_FROM_COMMIT")
+
+
+def prune(lc: Path, marker: Path) -> None:
+    """Delete the source tree, git data and build intermediates; the runs need only these files."""
+    import shutil
+    if not config.SAMPLER_BIN.exists():
+        sys.exit("refusing to prune: the sampler is not built")
+    marker.write_text(config.LLAMA_CPP_COMMIT + "\n")
+    for p in lc.iterdir():
+        if p.name not in KEEP:
+            shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+    for p in (lc / "build").iterdir():
+        if p.name != "bin":
+            shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+    print(f"pruned {lc}: kept {', '.join(KEEP)} (build/bin only)")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--no-clone", action="store_true")
+    ap.add_argument("--fetch-only", action="store_true",
+                    help="get the pinned source and stop (Param Rudra: on the login node, which has the network; "
+                         "the build then runs in a CPU job)")
+    ap.add_argument("--prune", action="store_true",
+                    help="after building: keep only build/bin, the two convert scripts and gguf-py (minimal data)")
+    args = ap.parse_args()
+
+    lc = config.LLAMA_CPP_DIR
+    marker = lc / "PRUNED_FROM_COMMIT"
+    if args.prune:
+        return prune(lc, marker)
+    if marker.exists() and marker.read_text().strip() == config.LLAMA_CPP_COMMIT and config.SAMPLER_BIN.exists():
+        print(f"llama.cpp {config.LLAMA_CPP_COMMIT[:12]} is built and pruned; nothing to do")
+        return
+    have = lc.exists() and subprocess.run(["git", "-C", str(lc), "cat-file", "-e", config.LLAMA_CPP_COMMIT + "^{commit}"],
+                                          capture_output=True).returncode == 0
+    if not have:
+        if args.no_clone:
+            sys.exit(f"{lc} does not have commit {config.LLAMA_CPP_COMMIT}")
+        # only the pinned commit, no history (minimal data on the cluster)
+        lc.mkdir(parents=True, exist_ok=True)
+        if not (lc / ".git").exists():
+            sh(["git", "init", "--quiet", lc])
+            sh(["git", "-C", lc, "remote", "add", "origin", "https://github.com/ggml-org/llama.cpp"])
+        sh(["git", "-C", lc, "fetch", "--quiet", "--depth", "1", "origin", config.LLAMA_CPP_COMMIT])
+    sh(["git", "-C", lc, "-c", "advice.detachedHead=false", "checkout", "--quiet", config.LLAMA_CPP_COMMIT])
+    if args.fetch_only:
+        print(f"llama.cpp {config.LLAMA_CPP_COMMIT[:12]} is in {lc}")
+        return
+
+    # our sampler lives in sampler/; register it as an example of the pinned tree
+    dst = lc / "examples" / "rl_sampler"
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in ("rl_sampler.cpp", "CMakeLists.txt"):
+        shutil.copy2(config.ROOT / "sampler" / f, dst / f)
+    cm = lc / "examples" / "CMakeLists.txt"
+    text = cm.read_text()
+    if "add_subdirectory(rl_sampler)" not in text:
+        text = text.replace("add_subdirectory(batched)", "add_subdirectory(batched)\n    add_subdirectory(rl_sampler)", 1)
+        cm.write_text(text)
+
+    flags = ["-DCMAKE_BUILD_TYPE=Release", "-DGGML_CUDA=OFF", "-DGGML_VULKAN=OFF", "-DGGML_METAL=OFF",
+             "-DGGML_HIP=OFF", "-DGGML_SYCL=OFF", "-DLLAMA_CURL=OFF", "-DLLAMA_BUILD_TESTS=OFF",
+             "-DLLAMA_BUILD_SERVER=OFF"]
+    sh(["cmake", "-S", lc, "-B", lc / "build", *flags])
+    sh(["cmake", "--build", lc / "build", "--config", "Release", "-j", str(args.jobs), "--target", *TARGETS])
+    print(f"\nbuilt: {config.SAMPLER_BIN}")
+
+
+if __name__ == "__main__":
+    main()

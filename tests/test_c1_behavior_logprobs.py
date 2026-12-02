@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Check C1: teacher-forced rescoring of 20 stored completions in llama.cpp (same model, same settings,
+same grammar) matches the stored behavior_logprobs within 1e-3 per token.
+
+Two layouts are reported:
+  batch   each completion rescored in ONE forward pass (prompt + completion together) - an independent
+          numerical path; this is the check the brief asks for.
+  replay  the group is stepped token by token exactly as during sampling - should be bit-identical and
+          shows that any difference in `batch` comes from batch composition, not from a bookkeeping bug.
+
+    python tests/test_c1_behavior_logprobs.py --rollouts data/r0/rollouts.jsonl
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import config  # noqa: E402
+from rl.envutil import read_jsonl  # noqa: E402
+
+TOL = 1e-3
+
+
+def rescore(rollouts: Path, layout: str, limit: int, model: str, out: Path) -> list:
+    rows = read_jsonl(rollouts)
+    s = rows[0]["sampler"]
+    prompts = rollouts.parent / s["prompts_file"]
+    cmd = [config.SAMPLER_BIN, "-m", model, "--prompts", prompts, "--rescore", rollouts, "--out", out,
+           "--rescore-layout", layout, "--rescore-limit", limit, "-G", s["settings"]["G"],
+           "--max-new", s["settings"]["max_new_tokens"], "-t", s["threads"], "--fa", s["flash_attn"]]
+    if s.get("grammar"):
+        cmd += ["--grammar", config.ROOT / s["grammar"], "--grammar-trigger", s["grammar_trigger"]]
+    if s.get("kv_unified"):
+        cmd += ["--kv-unified"]
+    if s.get("no_repack"):
+        cmd += ["--no-repack"]
+    if s.get("kv_f32"):
+        cmd += ["--kv-f32"]
+    if s.get("no_mmap"):
+        cmd += ["--no-mmap"]
+    if s.get("lora_path"):
+        cmd += ["--lora", s["lora_path"]]
+    subprocess.run([str(c) for c in cmd], check=True, capture_output=True)
+    by_id = {r["task_id"]: r for r in rows}
+    diffs = []
+    for o in read_jsonl(out):
+        r = by_id[o["task_id"]]
+        for j, ci in enumerate(o["completion_index"]):
+            a = r["behavior_logprobs"][ci]
+            b = o["behavior_logprobs"][j]
+            assert r["token_ids"][ci] == o["token_ids"][j]
+            d = [abs(x - (y if y is not None else float("-inf"))) for x, y in zip(a, b)]
+            diffs.append({"task_id": o["task_id"], "completion": ci, "tokens": len(d), "max_abs": max(d),
+                          "mean_abs": sum(d) / len(d)})
+    return diffs
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rollouts", required=True)
+    ap.add_argument("--model", default=str(config.GGUF_Q4))
+    ap.add_argument("--limit", type=int, default=20)
+    args = ap.parse_args()
+    rp = Path(args.rollouts)
+    res = {}
+    for layout in ("batch", "replay"):
+        d = rescore(rp, layout, args.limit if layout == "batch" else 8, args.model,
+                    rp.with_suffix(f".rescore_{layout}.jsonl"))
+        if layout == "replay":
+            d = d[: max(args.limit, 8)]
+        toks = sum(x["tokens"] for x in d)
+        worst = max(x["max_abs"] for x in d)
+        res[layout] = {"completions": len(d), "tokens": toks, "max_abs_diff": worst,
+                       "mean_abs_diff": sum(x["mean_abs"] * x["tokens"] for x in d) / toks,
+                       "tokens_over_tol": sum(1 for x in d if x["max_abs"] > TOL), "per_completion": d}
+    ok = res["batch"]["max_abs_diff"] <= TOL
+    res["tolerance"] = TOL
+    res["pass"] = ok
+    out = config.RESULTS_DIR / "checks" / f"c1_behavior_logprobs_{rp.parent.name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1))
+    for layout in ("batch", "replay"):
+        r = res[layout]
+        print(f"{layout:6s}: {r['completions']} completions, {r['tokens']} tokens, max |diff| {r['max_abs_diff']:.2e}, "
+              f"mean |diff| {r['mean_abs_diff']:.2e}")
+    print("C1", "PASS" if ok else "FAIL", f"(tolerance {TOL})")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

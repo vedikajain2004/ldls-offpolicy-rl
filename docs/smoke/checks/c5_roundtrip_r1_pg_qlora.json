@@ -1,0 +1,157 @@
+{
+ "path": "A (--lora)",
+ "hf_mode": "teacher",
+ "hf_dtype": "torch.float32",
+ "prompts": 20,
+ "greedy_exact_agreement": 0.6,
+ "mean_common_prefix_frac": 0.7630348199490772,
+ "perplexity_on_heldout_gold": {
+  "llama_adapter": 11.96838575692321,
+  "llama_base_q4": 12.088509410111442,
+  "hf_merged": 11.9844563031662,
+  "hf_base": 12.060875188882404
+ },
+ "per_prompt": [
+  {
+   "task_id": "T01-01",
+   "llama_len": 26,
+   "common_prefix": 26,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T03-02",
+   "llama_len": 26,
+   "common_prefix": 26,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T06-03",
+   "llama_len": 49,
+   "common_prefix": 7,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T08-04",
+   "llama_len": 34,
+   "common_prefix": 24,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T11-05",
+   "llama_len": 26,
+   "common_prefix": 12,
+   "identical": false,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T13-06",
+   "llama_len": 17,
+   "common_prefix": 17,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T15-07",
+   "llama_len": 18,
+   "common_prefix": 18,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T18-08",
+   "llama_len": 22,
+   "common_prefix": 7,
+   "identical": false,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T21-08",
+   "llama_len": 59,
+   "common_prefix": 10,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T24-09",
+   "llama_len": 64,
+   "common_prefix": 64,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T05-01",
+   "llama_len": 57,
+   "common_prefix": 57,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T05-05",
+   "llama_len": 24,
+   "common_prefix": 14,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T05-09",
+   "llama_len": 57,
+   "common_prefix": 57,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T10-03",
+   "llama_len": 19,
+   "common_prefix": 19,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T10-07",
+   "llama_len": 19,
+   "common_prefix": 19,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T17-01",
+   "llama_len": 20,
+   "common_prefix": 7,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T17-05",
+   "llama_len": 17,
+   "common_prefix": 9,
+   "identical": false,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T17-09",
+   "llama_len": 17,
+   "common_prefix": 17,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T23-03",
+   "llama_len": 17,
+   "common_prefix": 17,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T23-07",
+   "llama_len": 26,
+   "common_prefix": 26,
+   "identical": true,
+   "llama_reward": 0.0
+  }
+ ],
+ "verifier_score_agreement_lower_bound": 0.6
+}

@@ -1,0 +1,8 @@
+# Param Rudra GPU node (prepass + training only; the GPU never samples)
+torch>=2.3            # CUDA build matching the node's driver
+transformers>=4.48
+peft>=0.13
+accelerate
+safetensors
+numpy
+bitsandbytes          # only for --qlora

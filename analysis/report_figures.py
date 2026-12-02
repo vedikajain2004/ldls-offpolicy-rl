@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""All required plots and the numbers behind the five analysis questions.
+
+    python analysis/report_figures.py                 # canonical layout (see README "Data layout")
+    python analysis/report_figures.py --root data/tiny --runs runs/tiny   # the smoke-test layout
+
+Writes results/plots/*.png and results/analysis.json.  Every figure is skipped (with a message) when
+its inputs do not exist yet, so the script can be re-run after each stage.
+
+Figures (the brief's required list):
+  fig_rollouts_per_hour.png    naive vs A1 vs A1 + A2 (+ KV variants)            <- results/bench_sampler.csv
+  fig_logratio_hist.png        per-token log(pi_old / mu), round 0, truncation at C  <- r0 rollouts + prepass
+  fig_train_dpo.png            DPO loss, implicit margin, preference accuracy     <- runs/*dpo*/log.jsonl
+  fig_train_pg.png             B2 vs naive: clip fraction, mean w, KL             <- runs/*pg*, *naive*/log.jsonl
+  fig_round_reward.png         mean train reward and zero-variance fraction per round
+  fig_ess_stale.png            ESS of round-0 data under the round-1 policy (sequence-level vs per-token)
+  fig_heldout.png + eval table held-out pass@1 / pass@8 for the six models      <- results/eval/*.json
+Bonus figures:
+  fig_pass_vs_round.png        held-out pass@1 against round (DPO and B2 lineages; naive / KTO round-1 points)
+  fig_train_kto.png            KTO loss, implicit rewards of desirable / undesirable completions, z0
+  fig_async_lag_ess.png        asynchronous loop: policy lag of the data used, ESS / N by lag  <- data/async/log.jsonl
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import config  # noqa: E402
+from rl.data import completion_key  # noqa: E402
+from rl.envutil import read_jsonl  # noqa: E402
+
+# reference categorical palette, fixed order; colour follows the entity in every figure
+SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+NEUTRAL = "#8c8c8c"
+# colour = method (fixed slot order); the round is shown by line style / label, never by a new hue
+METHOD_COLOR = {"base": NEUTRAL, "dpo": SLOTS[0], "pg": SLOTS[1], "naive": SLOTS[2], "kto": SLOTS[3], "async": SLOTS[4]}
+ROUND_STYLE = {"r1": "-", "r2": "--", "r3": ":", "r4": "-."}
+
+
+def mcolor(name: str) -> str:
+    return METHOD_COLOR.get(name.split("-")[0], SLOTS[5])
+
+
+def mstyle(name: str) -> str:
+    return ROUND_STYLE.get(name.split("-")[-1], "-")
+
+
+MODEL_COLOR = {n: mcolor(n) for n in ("base", "dpo-r1", "pg-r1", "naive-r1", "dpo-r2", "pg-r2")}
+TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
+
+plt.rcParams.update({
+    "figure.dpi": 150, "savefig.dpi": 200, "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9,
+    "axes.edgecolor": "#bdbdbd", "axes.labelcolor": TEXT2, "xtick.color": TEXT2, "ytick.color": TEXT2,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
+    "axes.spines.top": False, "axes.spines.right": False, "lines.linewidth": 2, "legend.frameon": False,
+    "text.color": TEXT,
+})
+OUT: dict = {}
+
+
+def save(fig, name):
+    config.PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(config.PLOTS_DIR / name, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", config.PLOTS_DIR / name)
+
+
+def skip(what, missing):
+    print(f"skip {what}: missing {missing}")
+
+
+# ------------------------------------------------------------------------------------------- bench
+def fig_bench():
+    p = config.RESULTS_DIR / "bench_sampler.csv"
+    if not p.exists():
+        return skip("rollouts per hour", p)
+    rows = list(csv.DictReader(p.open()))
+    names = list(dict.fromkeys(r["config"] for r in rows))
+    vals = [[float(r["rollouts_per_hour"]) for r in rows if r["config"] == n] for n in names]
+    mean = [np.mean(v) for v in vals]
+    std = [np.std(v) for v in vals]
+    fig, ax = plt.subplots(figsize=(6.2, 2.8))
+    others = [n for n in names if n != "naive"]
+    colors = [NEUTRAL if n == "naive" else SLOTS[others.index(n) % len(SLOTS)] for n in names]
+    y = np.arange(len(names))
+    ax.barh(y, mean, xerr=std, color=colors, height=0.55, edgecolor="white", linewidth=2,
+            error_kw={"ecolor": TEXT2, "elinewidth": 1})
+    ax.set_yticks(y, names)
+    ax.invert_yaxis()
+    base = mean[names.index("naive")] if "naive" in names else None
+    for i, m in enumerate(mean):
+        lab = f"{m:,.0f}" + (f"  ({m / base:.1f}x naive)" if base and names[i] != "naive" else "")
+        ax.text(m, i, "  " + lab, va="center", fontsize=8, color=TEXT)
+    ax.set_xlabel("rollouts per hour (completions, G = 8)")
+    ax.set_title("Sampler throughput: naive vs shared prefix (A1) vs + grammar (A2)", loc="left")
+    ax.set_xlim(0, max(mean) * 1.45)
+    ax.grid(axis="y", visible=False)
+    save(fig, "fig_rollouts_per_hour.png")
+    OUT["bench"] = {n: {k: float(np.mean([float(r[k]) for r in rows if r["config"] == n]))
+                        for k in ("rollouts_per_hour", "prefill_tokens_per_task", "decode_tok_per_s", "peak_rss_gb")}
+                    | {"identical_to_naive": next((r["identical_to_naive"] for r in rows if r["config"] == n), "")}
+                    for n in names}
+
+
+# ------------------------------------------------------------------------------------------- Q1
+def token_logratios(rollouts: Path, prepass: Path, which: str = "old"):
+    import torch
+    pre = torch.load(prepass, weights_only=False)["lp"]
+    masked, unmasked, grammar_step, seq_sum = [], [], [], []
+    for ri, r in enumerate(read_jsonl(rollouts)):
+        for ci, mu in enumerate(r["behavior_logprobs"]):
+            k = completion_key(rollouts, ri, ci)
+            if k not in pre or not mu:
+                continue
+            o, ou = pre[k][which].numpy(), pre[k][which + "_un"].numpy()
+            mu = np.asarray(mu)
+            masked.append(o - mu)
+            unmasked.append(ou - mu)
+            m = r.get("mask_ids", [None] * len(r["behavior_logprobs"]))[ci]
+            grammar_step.append(np.asarray(m) >= 0 if m is not None else np.zeros(len(mu), bool))
+            seq_sum.append(float((o - mu).sum()))
+    return masked, unmasked, grammar_step, seq_sum
+
+
+def fig_logratio(root: Path):
+    r0, pp = root / "r0" / "rollouts.jsonl", root / "r0" / "prepass_base.pt"
+    if not (r0.exists() and pp.exists()):
+        return skip("log-ratio histogram", [r0, pp])
+    masked, unmasked, gstep, _ = token_logratios(r0, pp)
+    x = np.concatenate(masked)
+    xu = np.concatenate(unmasked)
+    g = np.concatenate(gstep)
+    logC = math.log(config.PG["C"])
+    fig, ax = plt.subplots(figsize=(6.2, 3.0))
+    lo, hi = np.percentile(np.concatenate([x, xu]), [0.2, 99.8])
+    bins = np.linspace(min(lo, -1), max(hi, logC + 0.2), 121)
+    ax.hist(x, bins=bins, color=SLOTS[0], alpha=0.85, label="trainer applies the grammar mask (default)")
+    if g.any():
+        ax.hist(xu, bins=bins, histtype="step", color=SLOTS[1], linewidth=1.5, label="trainer ignores the mask")
+    ax.axvline(logC, color=TEXT2, linestyle="--", linewidth=1)
+    ax.text(logC, ax.get_ylim()[1] * 0.92, f"  log C = {logC:.2f}", color=TEXT2, fontsize=8)
+    ax.set_yscale("log")
+    ax.set_xlabel("per-token log(π_old / μ)   (bf16 HF model vs Q4_K_M llama.cpp, round 0)")
+    ax.set_ylabel("tokens (log scale)")
+    ax.set_title("Quantisation as off-policyness", loc="left")
+    ax.legend(loc="upper left", fontsize=8)
+    save(fig, "fig_logratio_hist.png")
+    OUT["q1_quantisation"] = {
+        "tokens": int(x.size), "mean": float(x.mean()), "std": float(x.std()),
+        "mean_abs": float(np.abs(x).mean()), "p01": float(np.percentile(x, 1)), "p99": float(np.percentile(x, 99)),
+        "frac_truncated_at_C": float((x > logC).mean()), "C": config.PG["C"],
+        "frac_grammar_steps": float(g.mean()),
+        "no_trainer_mask": {"mean": float(xu.mean()), "std": float(xu.std()), "frac_truncated_at_C": float((xu > logC).mean()),
+                            "mean_on_grammar_steps": float(xu[g].mean()) if g.any() else None,
+                            "mean_on_free_text_steps": float(xu[~g].mean()) if (~g).any() else None},
+    }
+
+
+# ------------------------------------------------------------------------------------------- curves
+def load_log(run: Path):
+    p = run / "log.jsonl"
+    return read_jsonl(p) if p.exists() else None
+
+
+def smooth(v, k=5):
+    v = np.asarray(v, float)
+    if len(v) < k:
+        return v
+    return np.convolve(np.pad(v, (k // 2, k - 1 - k // 2), mode="edge"), np.ones(k) / k, mode="valid")
+
+
+def fig_curves(runs: Path):
+    dpo = {f"dpo-r{r}": load_log(runs / f"r{r}_dpo") for r in (1, 2, 3, 4)}
+    dpo = {n: v for n, v in dpo.items() if v}
+    if dpo:
+        fig, axs = plt.subplots(1, 3, figsize=(9, 2.6))
+        for (key, title), ax in zip((("loss", "DPO loss"), ("margin", "implicit reward margin"),
+                                     ("accuracy", "preference accuracy")), axs):
+            for n, log in dpo.items():
+                ax.plot([d["step"] for d in log], smooth([d[key] for d in log]), color=mcolor(n), linestyle=mstyle(n), label=n)
+            ax.set_title(title, loc="left")
+            ax.set_xlabel("optimiser step")
+        axs[0].axhline(math.log(2), color=TEXT2, linestyle=":", linewidth=1)
+        axs[0].legend(fontsize=8)
+        save(fig, "fig_train_dpo.png")
+        OUT["dpo_training"] = {n: {"final_loss": log[-1]["loss"], "final_margin": log[-1]["margin"],
+                                   "final_accuracy": log[-1]["accuracy"], "steps": len(log)} for n, log in dpo.items()}
+    else:
+        skip("DPO curves", runs / "r1_dpo/log.jsonl")
+    pg = {n: load_log(runs / d) for d, n in (("r1_pg", "pg-r1"), ("r1_naive", "naive-r1"), ("r2_pg", "pg-r2"),
+                                              ("r3_pg", "pg-r3"), ("r1_pg_nostd", "pg-nostd-r1"))}
+    pg = {n: v for n, v in pg.items() if v}
+    if pg:
+        fig, axs = plt.subplots(1, 3, figsize=(9, 2.6))
+        for (key, title), ax in zip((("clip_frac", "clip fraction"), ("mean_w", "mean w_t"),
+                                     ("kl", "KL k3 (π_θ ‖ π_ref)")), axs):
+            for n, log in pg.items():
+                ax.plot([d["step"] for d in log], smooth([d[key] for d in log]), color=mcolor(n), linestyle=mstyle(n),
+                        label=n, alpha=0.6 if "nostd" in n else 1.0)
+            ax.set_title(title, loc="left")
+            ax.set_xlabel("optimiser step")
+        axs[0].legend(fontsize=8)
+        save(fig, "fig_train_pg.png")
+        OUT["pg_training"] = {n: {"clip_frac_step0": log[0]["clip_frac"], "clip_frac_mean": float(np.mean([d["clip_frac"] for d in log])),
+                                  "mean_w": float(np.mean([d["mean_w"] for d in log])), "final_kl": log[-1]["kl"],
+                                  "max_grad_norm": max(d["grad_norm"] for d in log), "steps": len(log)} for n, log in pg.items()}
+    else:
+        skip("PG curves", runs / "r1_pg/log.jsonl")
+
+
+# ------------------------------------------------------------------------------------------- rounds
+def fig_rounds(root: Path):
+    st = [(r, json.loads((root / f"r{r}" / "round_stats.json").read_text()))
+          for r in range(0, 4) if (root / f"r{r}" / "round_stats.json").exists()]
+    if not st:
+        return skip("reward per round", root / "r0/round_stats.json")
+    fig, axs = plt.subplots(1, 2, figsize=(6.2, 2.5))
+    rounds = [r for r, _ in st]
+    for ax, key, title in ((axs[0], "mean_train_reward", "mean train reward"),
+                           (axs[1], "zero_variance_fraction", "zero-variance fraction (k = 0 or G)")):
+        v = [s[key] for _, s in st]
+        ax.bar(rounds, v, color=SLOTS[0], width=0.5, edgecolor="white", linewidth=2)
+        for r, y in zip(rounds, v):
+            ax.text(r, y, f"{y:.2f}", ha="center", va="bottom", fontsize=8)
+        ax.set_xticks(rounds, [f"round {r}" for r in rounds])
+        ax.set_ylim(0, max(1e-6, max(v)) * 1.25 if key != "zero_variance_fraction" else 1.05)
+        ax.set_title(title, loc="left")
+        ax.grid(axis="x", visible=False)
+    save(fig, "fig_round_reward.png")
+    OUT["rounds"] = {f"r{r}": s for r, s in st}
+    OUT["q3_data_efficiency"] = {f"r{r}": {"pg_completions_used": s["pg_completions_used"],
+                                           "kto_completions_usable": s["tasks"] * s["G"],
+                                           "dpo_completions_used": s["dpo_completions_used"], "pairs": s["pairs"],
+                                           "completions_total": s["tasks"] * s["G"]} for r, s in st}
+
+
+# ------------------------------------------------------------------------------------------- Q2
+def ess(logw: np.ndarray) -> float:
+    logw = logw - logw.max()
+    w = np.exp(logw)
+    return float(w.sum() ** 2 / (w ** 2).sum() / len(w))
+
+
+def fig_ess(root: Path):
+    r0, r1, pp = root / "r0" / "rollouts.jsonl", root / "r1" / "rollouts.jsonl", root / "r1" / "prepass_r1.pt"
+    if not (r0.exists() and pp.exists()):
+        return skip("ESS", [r0, pp])
+    out = {}
+    stale_tok, stale_seq, _, stale_sum = token_logratios(r0, pp)
+    out["stale_r0_under_r1"] = stale_sum
+    if r1.exists():
+        _, _, _, fresh_sum = token_logratios(r1, pp)
+        out["fresh_r1_under_r1"] = fresh_sum
+    C = config.PG["C"]
+    stats = {}
+    for n, s in out.items():
+        lw = np.asarray(s)
+        stats[n] = {"N": len(lw), "ess_frac_sequence": ess(lw), "log_W_std": float(lw.std())}
+    tok = np.concatenate(stale_tok)
+    w = np.minimum(np.exp(tok), C)
+    stats["stale_r0_under_r1"].update({"per_token_mean_w": float(w.mean()), "per_token_trunc_frac": float((np.exp(tok) > C).mean()),
+                                       "per_token_ess_frac": float(w.sum() ** 2 / (w ** 2).sum() / len(w))})
+    fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.7))
+    names = list(stats)
+    labels = {"stale_r0_under_r1": "stale (round-0 data)", "fresh_r1_under_r1": "fresh (round-1 data)"}
+    cols = {"stale_r0_under_r1": SLOTS[1], "fresh_r1_under_r1": SLOTS[0]}
+    axs[0].bar(range(len(names)), [stats[n]["ess_frac_sequence"] for n in names], color=[cols[n] for n in names],
+               width=0.5, edgecolor="white", linewidth=2)
+    axs[0].bar([len(names)], [stats["stale_r0_under_r1"]["per_token_ess_frac"]], color=SLOTS[1], hatch="//",
+               edgecolor="white", width=0.5, linewidth=2)
+    for i, v in enumerate([stats[n]["ess_frac_sequence"] for n in names] + [stats["stale_r0_under_r1"]["per_token_ess_frac"]]):
+        axs[0].text(i, v, f"{v:.2f}", ha="center", va="bottom", fontsize=8)
+    axs[0].set_xticks(range(len(names) + 1), [labels[n] + "\nsequence W" for n in names] + ["stale\nper-token w (≤C)"], fontsize=7)
+    axs[0].set_ylim(0, 1.1)
+    axs[0].set_title("ESS / N under π_old = round-1 policy", loc="left")
+    axs[0].grid(axis="x", visible=False)
+    for n in names:
+        axs[1].hist(out[n], bins=40, color=cols[n], alpha=0.75, label=labels[n])
+    axs[1].set_xlabel("sequence log W = Σ_t log(π_old / μ)")
+    axs[1].set_title("sequence-level log-weights", loc="left")
+    axs[1].legend(fontsize=7)
+    save(fig, "fig_ess_stale.png")
+    OUT["q2_staleness"] = stats
+
+
+# ------------------------------------------------------------------------------------------- held-out
+def fig_heldout():
+    d = config.RESULTS_DIR / "eval"
+    res = {p.stem: json.loads(p.read_text()) for p in d.glob("*.json")} if d.exists() else {}
+    if not res:
+        return skip("held-out table", d)
+    pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "dpo-r2", "pg-r2", "dpo-r3", "pg-r3")
+    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref)
+    fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.6), sharey=False)
+    for ax, k in zip(axs, ("pass@1", "pass@8")):
+        v = [res[n][k] for n in order]
+        ax.bar(range(len(order)), v, color=[mcolor(n) for n in order], width=0.6, edgecolor="white", linewidth=2)
+        for i, y in enumerate(v):
+            ax.text(i, y, f"{y:.2f}", ha="center", va="bottom", fontsize=7)
+        ax.set_xticks(range(len(order)), order, fontsize=7, rotation=20)
+        ax.set_ylim(0, min(1.05, max(v) * 1.3 + 0.02))
+        ax.set_title(f"held-out {k} (40 tasks, 16 samples)", loc="left")
+        ax.grid(axis="x", visible=False)
+    from matplotlib.patches import Patch
+    used = list(dict.fromkeys(n.split("-")[0] for n in order))
+    labels = {"base": "base", "dpo": "DPO", "pg": "B2", "naive": "naive B2", "kto": "KTO", "async": "async B2"}
+    axs[1].legend(handles=[Patch(color=METHOD_COLOR.get(m, SLOTS[5]), label=labels.get(m, m)) for m in used], fontsize=7)
+    save(fig, "fig_heldout.png")
+    OUT["heldout"] = {n: {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"]} for n in order}
+
+
+# ------------------------------------------------------------------------------------------- bonus figures
+def fig_pass_vs_round():
+    d = config.RESULTS_DIR / "eval"
+    res = {p.stem: json.loads(p.read_text()) for p in d.glob("*.json")} if d.exists() else {}
+    if "base" not in res:
+        return skip("pass@1 vs round", d / "base.json")
+    fig, ax = plt.subplots(figsize=(5.2, 3.0))
+    out = {}
+    for m, lab in (("dpo", "DPO"), ("pg", "B2")):
+        xs, ys = [0], [res["base"]["pass@1"]]
+        for r in range(1, 6):
+            if f"{m}-r{r}" in res:
+                xs.append(r)
+                ys.append(res[f"{m}-r{r}"]["pass@1"])
+        if len(xs) > 1:
+            ax.plot(xs, ys, color=METHOD_COLOR[m], marker="o", markersize=5, label=f"{lab} (round {xs[-1]}: {ys[-1]:.3f})")
+            out[m] = dict(zip(xs, ys))
+    for m, lab in (("naive", "naive B2"), ("kto", "KTO")):
+        if f"{m}-r1" in res:
+            ax.plot([1], [res[f"{m}-r1"]["pass@1"]], linestyle="none", marker="D", markersize=6, color=METHOD_COLOR[m], label=lab)
+            out[m] = {1: res[f"{m}-r1"]["pass@1"]}
+    ax.set_xlabel("round (0 = base model)")
+    ax.set_ylabel("held-out pass@1")
+    ax.set_xticks(sorted({x for v in out.values() for x in v} | {0}))
+    ax.set_title("Held-out pass@1 against round", loc="left")
+    ax.legend(fontsize=8, loc="lower right")
+    save(fig, "fig_pass_vs_round.png")
+    OUT["bonus_pass_vs_round"] = out
+
+
+def fig_kto(runs: Path):
+    log = load_log(runs / "r1_kto")
+    if not log:
+        return skip("KTO curves", runs / "r1_kto/log.jsonl")
+    fig, axs = plt.subplots(1, 3, figsize=(9, 2.6))
+    st = [d["step"] for d in log]
+    axs[0].plot(st, smooth([d["loss"] for d in log]), color=METHOD_COLOR["kto"])
+    axs[0].set_title("KTO loss", loc="left")
+    for key, lab, col in (("reward_desirable", "desirable (reward 1)", SLOTS[0]),
+                          ("reward_undesirable", "undesirable (reward 0)", SLOTS[1])):
+        v = [d.get(key, float("nan")) for d in log]
+        axs[1].plot(st, smooth(v), color=col, label=lab)
+    axs[1].set_title("implicit reward β·log π/π_ref", loc="left")
+    axs[1].legend(fontsize=7)
+    axs[2].plot(st, smooth([d["z0"] for d in log]), color=METHOD_COLOR["kto"])
+    axs[2].set_title("reference point z0 (KL estimate)", loc="left")
+    for ax in axs:
+        ax.set_xlabel("optimiser step")
+    save(fig, "fig_train_kto.png")
+    sm = json.loads((runs / "r1_kto" / "summary.json").read_text()) if (runs / "r1_kto" / "summary.json").exists() else {}
+    OUT["bonus_kto"] = {"final_loss": log[-1]["loss"], "steps": len(log),
+                        **{k: sm.get(k) for k in ("completions_used", "desirable", "undesirable", "lambda_d", "lambda_u", "kto_data")}}
+
+
+def fig_async(root: Path):
+    p = root / "async" / "log.jsonl"
+    if not p.exists():
+        return skip("async lag / ESS", p)
+    recs = read_jsonl(p)
+    agg: dict = {}
+    for r in recs:
+        for L, s in r["lag"].items():
+            a = agg.setdefault(int(L), {"n": 0, "ess": 0.0, "w": 0.0, "trunc": 0.0, "age": []})
+            n = s["completions"]
+            a["n"] += n
+            a["ess"] += n * (s["ess_frac_sequence"] if s["ess_frac_sequence"] == s["ess_frac_sequence"] else 0)
+            a["w"] += n * s["per_token_mean_w"]
+            a["trunc"] += n * s["per_token_trunc_frac"]
+            if s.get("mean_age_min") is not None:
+                a["age"].append(s["mean_age_min"])
+    lags = sorted(agg)
+    fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.7))
+    axs[0].bar(lags, [agg[L]["n"] for L in lags], color=METHOD_COLOR["async"], width=0.6, edgecolor="white", linewidth=2)
+    axs[0].set_xlabel("policy lag (versions between sampler and π_old)")
+    axs[0].set_ylabel("completions used")
+    axs[0].set_title("Policy lag of the training data", loc="left")
+    axs[0].grid(axis="x", visible=False)
+    axs[1].plot(lags, [agg[L]["ess"] / agg[L]["n"] for L in lags], color=SLOTS[0], marker="o", label="sequence-level W: ESS / N")
+    axs[1].plot(lags, [agg[L]["w"] / agg[L]["n"] for L in lags], color=SLOTS[1], marker="s", label="per-token: mean w (≤ C)")
+    axs[1].set_xlabel("policy lag")
+    axs[1].set_ylim(0, 1.1)
+    axs[1].set_title("Importance weights vs lag", loc="left")
+    axs[1].legend(fontsize=7, loc="lower left")
+    for ax in axs:
+        ax.set_xticks(lags)
+    save(fig, "fig_async_lag_ess.png")
+    OUT["bonus_async"] = {"versions": len(recs), "mean_lag": float(np.mean([r["mean_lag"] for r in recs])),
+                          "by_lag": {str(L): {"completions": agg[L]["n"], "ess_frac_sequence": agg[L]["ess"] / agg[L]["n"],
+                                              "per_token_mean_w": agg[L]["w"] / agg[L]["n"],
+                                              "per_token_trunc_frac": agg[L]["trunc"] / agg[L]["n"],
+                                              "mean_age_min": float(np.mean(agg[L]["age"])) if agg[L]["age"] else None}
+                                     for L in lags}}
+
+
+# ------------------------------------------------------------------------------------------- Q4 roofline
+def roofline():
+    """Dense-family question with the Project 1 numbers: batched decode reads the weights once per step."""
+    B = config.P1_STREAM_GBS * 1e9
+    W = config.P1_WEIGHT_BYTES
+    kv_tok = config.KV_BYTES_PER_TOKEN * (2 if config.ENGINE["kv_f32"] else 1)
+    ctx = 600 + 150                                       # shared prefix + typical generated length
+    rows = {}
+    for G in (1, 2, 4, 8, 16):
+        bytes_step = W + G * ctx * kv_tok                   # weights once + every sequence's own KV
+        rows[G] = {"tokens_per_s_pred": G * B / bytes_step, "speedup_vs_G1": (G * B / bytes_step) / (B / (W + ctx * kv_tok))}
+    OUT["q4_roofline_prediction"] = {"stream_GBs": config.P1_STREAM_GBS, "weight_GB": W / 1e9,
+                                     "kv_bytes_per_token": kv_tok, "context_tokens": ctx, "by_G": rows,
+                                     "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and "
+                                             "the grammar mask; compare with results/bench_sampler.csv"}
+
+
+def compare_1b_3b():
+    """Bonus 3B: one table next to the 1B results (run without RL_MODEL after both analyses exist)."""
+    base = config.ROOT / "results"
+    a1, a3 = base / "analysis.json", base / "3b" / "analysis.json"
+    if config.MODEL != "1b" or not (a1.exists() and a3.exists()):
+        return skip("1B vs 3B comparison", [a1, a3])
+    A = {"1B (bf16 + LoRA)": json.loads(a1.read_text()), "3B (NF4 + QLoRA)": json.loads(a3.read_text())}
+    lines = ["| | " + " | ".join(A) + " |", "|---" * (len(A) + 1) + "|"]
+
+    def row(name, f):
+        vals = []
+        for a in A.values():
+            try:
+                v = f(a)
+                vals.append(f"{v:.3f}" if isinstance(v, float) else str(v))
+            except Exception:
+                vals.append("-")
+        lines.append(f"| {name} | " + " | ".join(vals) + " |")
+    row("sd of log(π_old/μ), round 0", lambda a: a["q1_quantisation"]["std"])
+    row("mean \\|log(π_old/μ)\\|", lambda a: a["q1_quantisation"]["mean_abs"])
+    row("fraction truncated at C", lambda a: a["q1_quantisation"]["frac_truncated_at_C"])
+    for m in ("base", "dpo-r1", "pg-r1"):
+        row(f"held-out pass@1 {m}", lambda a, m=m: a["heldout"][m]["pass@1"])
+        row(f"held-out pass@8 {m}", lambda a, m=m: a["heldout"][m]["pass@8"])
+    row("sampler rollouts/h (A1+A2)", lambda a: a["bench"]["A1+A2"]["rollouts_per_hour"])
+    row("peak RSS GB (A1+A2)", lambda a: a["bench"]["A1+A2"]["peak_rss_gb"])
+    (base / "compare_1b_3b.md").write_text("\n".join(lines) + "\n")
+    print("wrote", base / "compare_1b_3b.md")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(config.DATA_DIR))
+    ap.add_argument("--runs", default=str(config.RUNS_DIR))
+    args = ap.parse_args()
+    root, runs = Path(args.root), Path(args.runs)
+    fig_bench()
+    fig_logratio(root)
+    fig_curves(runs)
+    fig_rounds(root)
+    fig_ess(root)
+    fig_heldout()
+    fig_pass_vs_round()
+    fig_kto(runs)
+    fig_async(root)
+    roofline()
+    compare_1b_3b()
+    config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.RESULTS_DIR / "analysis.json").write_text(json.dumps(OUT, indent=1, default=float))
+    print("wrote", config.RESULTS_DIR / "analysis.json")
+
+
+if __name__ == "__main__":
+    main()

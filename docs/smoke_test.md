@@ -10,7 +10,7 @@ Every stage ran. The figures are in `docs/smoke/plots/` and the check outputs in
 
 | Stage | Result on the tiny model |
 |---|---|
-| Day-1 checks | pass: same chat template in HF and GGUF, fixed date, 252/252 prompts tokenise identically in llama.cpp and HF, detokenisation identical, `tokenizer.ggml.pre = llama-bpe` |
+| Day-1 checks | pass: same chat template in HF and GGUF, fixed date, 252/252 prompts tokenise identically in llama.cpp and HF, detokenisation identical, `tokenizer.ggml.pre = llama-bpe`. On the real 1B model (Rudra) this check found that `llama_detokenize` applies the old HF space clean-up to Llama-3 (`the 'students'` → `the'students'`) while transformers 5 does not; the sampler now joins token pieces instead |
 | C1 | one-pass rescoring of 20 completions (783 tokens): max \|Δ\| **8.0e-7** (tolerance 1e-3); replay layout bit-exact (0.0) |
 | C2 | B2 → π(best) = 0.99 with μ(best) = 0.05; DPO → 0.999; naive B2 stalls at 0.28; graded-reward extra: C = 2 settles on a mixture, no truncation → 0.999 |
 | C3 | TRL 0.6596134 vs ours 0.6596133 (\|Δ\| = 1.2e-7); log 2 exactly at π = π_ref |

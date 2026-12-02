@@ -80,8 +80,9 @@ gpu_budget.csv               one row per GPU job segment, written automatically 
   used read-only. The two pure-Python libraries it lacks (peft 0.22.0, accelerate 1.15.0) come with this repo
   (`third_party/pydeps`). Rudra cannot reach PyPI anyway; it does reach GitHub and Hugging Face.
 - **Code arrives through GitHub** (`git clone` / `git pull` of this public repo), never by upload.
-- Only what the runs need is kept; llama.cpp is pruned to its binaries after the build (21 MB). When the
-  project is done, `rudra/cleanup.sh all` deletes everything the runs made, once it is safe on GitHub.
+- Only what the runs need is kept: the llama.cpp source (~70 MB, no git history) stays only while the sampler
+  may still change; `rudra/cleanup.sh intermediate` prunes it to the binaries and convert scripts (21 MB). When
+  the project is done, `rudra/cleanup.sh all` deletes everything the runs made, once it is safe on GitHub.
 - Trace collection runs on CPU nodes only; the GPU only scores stored tokens and trains. Fine-tuning uses
   Bhaskera (jobs refuse to fall back to plain transformers).
 - The class shares one account, so no tokens or keys go there (the model is the ungated `unsloth` copy of
@@ -116,8 +117,12 @@ bash rudra/bootstrap.sh                     # add --with-3b for the 3B bonus mod
 ```
 Login node: checks the shared environment imports torch, transformers, peft, accelerate and Bhaskera, and
 fetches the pinned llama.cpp commit. Then one CPU job chain: downloads Llama-3.2-1B-Instruct, builds llama.cpp
-and our sampler with gcc 12.4, makes the Q4_K_M GGUF (BF16 intermediate deleted), builds the tiny model every
-GPU job's smoke test uses, runs `check_day1.py` (HF and GGUF agree on template and token ids), prunes llama.cpp.
+and our sampler with gcc 12.4 into one self-contained executable (static libllama and C++ runtime, so jobs run it
+without the compiler module), makes the Q4_K_M GGUF (BF16 intermediate deleted), builds the tiny model every
+GPU job's smoke test uses, and runs `check_day1.py` (HF and GGUF agree on template, token ids and text).
+Compute nodes have no git, cmake or PyPI: CMake's official wheel is copied into `group_1/cache` once
+(`rudra/laptop/rudra.ps1` does this with a `.push`), unpacked only inside the build job. Re-running the chain
+rebuilds the sampler whenever `sampler/` changed.
 
 ### R4. Interruptions: every job is a resumable chain
 `slurm/submit.py` submits *chains*. A chain is one or more commands (`-- cmd1 ::: cmd2 ::: cmd3`) that may

@@ -27,6 +27,30 @@ def sh(cmd, cwd=None):
     subprocess.check_call([str(c) for c in cmd], cwd=cwd)
 
 
+STAMP = config.BIN_DIR / "SAMPLER_SOURCE_SHA256"
+
+
+def sampler_source_hash() -> str:
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("rl_sampler.cpp", "CMakeLists.txt"):
+        h.update((config.ROOT / "sampler" / f).read_bytes())
+    h.update(config.LLAMA_CPP_COMMIT.encode())
+    return h.hexdigest()
+
+
+def up_to_date() -> bool:
+    """Built from the current sampler source, and runnable without the compiler that built it."""
+    for b in ("llama-rl-sampler", "llama-quantize"):
+        exe = config.BIN_DIR / b
+        if not exe.exists():
+            return False
+        ldd = subprocess.run(["ldd", str(exe)], capture_output=True, text=True).stdout
+        if "not found" in ldd or "libllama" in ldd or "libggml" in ldd:
+            return False
+    return STAMP.exists() and STAMP.read_text().strip() == sampler_source_hash()
+
+
 KEEP = ("build", "convert_hf_to_gguf.py", "convert_lora_to_gguf.py", "conversion", "gguf-py", "LICENSE",
         "PRUNED_FROM_COMMIT", "FETCHED_COMMIT")
 
@@ -41,7 +65,7 @@ def prune(lc: Path, marker: Path) -> None:
         if p.name not in KEEP:
             shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     for p in (lc / "build").iterdir():
-        if p.name != "bin":
+        if p.name != "bin":         # (bin keeps SAMPLER_SOURCE_SHA256)
             shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     print(f"pruned {lc}: kept {', '.join(KEEP)} (build/bin only)")
 
@@ -53,12 +77,16 @@ def main() -> None:
     ap.add_argument("--fetch-only", action="store_true",
                     help="get the pinned source and stop (Param Rudra: on the login node, which has the network; "
                          "the build then runs in a CPU job)")
+    ap.add_argument("--up-to-date", action="store_true",
+                    help="exit 0 if the binaries exist, are self-contained and were built from the current sampler/")
     ap.add_argument("--prune", action="store_true",
                     help="after building: keep only build/bin, the two convert scripts and gguf-py (minimal data)")
     args = ap.parse_args()
 
     lc = config.LLAMA_CPP_DIR
     marker = lc / "PRUNED_FROM_COMMIT"
+    if args.up_to_date:
+        sys.exit(0 if up_to_date() else 1)
     if args.prune:
         return prune(lc, marker)
     if marker.exists() and marker.read_text().strip() == config.LLAMA_CPP_COMMIT and config.SAMPLER_BIN.exists():
@@ -106,6 +134,7 @@ def main() -> None:
              "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"]
     sh(["cmake", "-S", lc, "-B", lc / "build", *flags])
     sh(["cmake", "--build", lc / "build", "--config", "Release", "-j", str(args.jobs), "--target", *TARGETS])
+    STAMP.write_text(sampler_source_hash() + "\n")
     print(f"\nbuilt: {config.SAMPLER_BIN}")
 
 

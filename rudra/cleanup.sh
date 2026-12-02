@@ -49,6 +49,15 @@ EOF
     [ -n "$res" ] && add "$f" "$dir/$name.masks.json" "$dir/$name.prompts.json"
   done
   while IFS= read -r d; do add "$d"; done < <(find runs -name ckpt -type d 2>/dev/null)
+  # the llama.cpp source and build files (the binaries, convert scripts and gguf-py stay) and the CMake wheel;
+  # after this, a change to sampler/ needs `bash rudra/bootstrap.sh` again (it re-fetches the source)
+  add "$G"/cache/cmake-*.whl
+  if [ -d third_party/llama.cpp/src ]; then
+    while IFS= read -r p; do add "$p"; done < <(find third_party/llama.cpp -mindepth 1 -maxdepth 1 \
+        ! -name build ! -name convert_hf_to_gguf.py ! -name convert_lora_to_gguf.py ! -name conversion \
+        ! -name gguf-py ! -name LICENSE ! -name FETCHED_COMMIT ! -name PRUNED_FROM_COMMIT)
+    while IFS= read -r p; do add "$p"; done < <(find third_party/llama.cpp/build -mindepth 1 -maxdepth 1 ! -name bin 2>/dev/null)
+  fi
 fi
 
 if [ "$LEVEL" = all ]; then

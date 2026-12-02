@@ -443,13 +443,20 @@ struct Engine {
     }
 };
 
+// The generated text exactly as generated: the tokens' pieces joined.  llama_detokenize() would apply the
+// old Hugging Face clean_up_tokenization_spaces rule, which llama.cpp hard-codes for Llama-3's BPE vocab
+// ("the 'students'" -> "the'students'"); transformers 5 does not, and the verifier must see literal SQL.
 static std::string detok(const llama_vocab * vocab, const std::vector<llama_token> & toks) {
-    std::vector<llama_token> t;
-    for (auto x : toks) if (!llama_vocab_is_eog(vocab, x)) t.push_back(x);
-    std::string s(t.size() * 8 + 16, '\0');
-    int n = llama_detokenize(vocab, t.data(), (int32_t) t.size(), s.data(), (int32_t) s.size(), false, false);
-    if (n < 0) { s.resize(-n); n = llama_detokenize(vocab, t.data(), (int32_t) t.size(), s.data(), (int32_t) s.size(), false, false); }
-    s.resize(std::max(0, n));
+    std::string s;
+    char buf[256];
+    for (auto x : toks) {
+        if (llama_vocab_is_eog(vocab, x)) continue;
+        int n = llama_token_to_piece(vocab, x, buf, (int32_t) sizeof buf, 0, false);
+        if (n >= 0) { s.append(buf, n); continue; }
+        std::string big(-n, '\0');
+        n = llama_token_to_piece(vocab, x, big.data(), (int32_t) big.size(), 0, false);
+        s.append(big.data(), std::max(0, n));
+    }
     return s;
 }
 
@@ -649,7 +656,7 @@ int main(int argc, char ** argv) {
                 }
                 o.update(completion_json(E.vocab, C, !gbnf.empty()));
             }
-            out << o.dump() << "\n";
+            out << o.dump(-1, ' ', false, json::error_handler_t::replace) << "\n";
             out.flush();
         }
         fprintf(stderr, "rescored %d completions\n", done);
@@ -689,7 +696,7 @@ int main(int argc, char ** argv) {
             {"prefill_tokens", E.prefill_tokens - pf0}, {"prefill_ms", E.prefill_ms - pms0},
             {"decode_tokens", E.decode_tokens - dc0}, {"decode_ms", E.decode_ms - dms0},
             {"generated_tokens", gen}, {"grammar_ms", S.grammar_ms - gms0}, {"softmax_ms", S.softmax_ms - sms0}};
-        out << o.dump() << "\n";
+        out << o.dump(-1, ' ', false, json::error_handler_t::replace) << "\n";
         out.flush();
         fprintf(stderr, "[%zu/%zu] %s  %ld tokens  %.1f s\n", ti + 1, P.tasks.size(), T.task_id.c_str(), gen, (now_ms() - t0) / 1000.0);
     }

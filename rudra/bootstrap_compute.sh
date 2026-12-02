@@ -18,9 +18,8 @@ rm -rf "$HF_HOME"                      # download cache: the files are in models
 # 2. llama.cpp + our sampler, with a C++17 compiler newer than the system's gcc 8 (only inside this subshell:
 #    the binaries link its C++ runtime statically, and the steps below run them without the module, like jobs do)
 BIN=third_party/llama.cpp/build/bin
-selfcontained() { [ -x "$1" ] && ! ldd "$1" 2>&1 | grep -qE "not found|libllama|libggml"; }
-if ! selfcontained $BIN/llama-rl-sampler || ! selfcontained $BIN/llama-quantize; then
-  [ -d third_party/llama.cpp/build ] && rm -rf third_party/llama.cpp/build     # an older shared-library build
+if ! python scripts/build_llamacpp.py --up-to-date; then   # missing, not self-contained, or sampler/ changed
+  [ -d third_party/llama.cpp/build ] && rm -rf third_party/llama.cpp/build
   (
   type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh 2>/dev/null || true
   if module load compiler/gcc/12.4 2>/dev/null; then export CC=gcc CXX=g++; fi
@@ -38,9 +37,8 @@ if ! selfcontained $BIN/llama-rl-sampler || ! selfcontained $BIN/llama-quantize;
   echo "cmake: $(cmake --version | head -1), generator: ${CMAKE_GENERATOR:-Unix Makefiles}"
   python scripts/build_llamacpp.py --no-clone --jobs "$J"
 ) fi
-for b in llama-rl-sampler llama-quantize; do         # must run in a plain job environment
-  selfcontained $BIN/$b || { ldd $BIN/$b; exit 1; }
-done
+python scripts/build_llamacpp.py --up-to-date || { ldd $BIN/llama-rl-sampler; exit 1; }   # runs in a plain job env
+rm -rf third_party/llama.cpp/.git        # the fetched commit is recorded in FETCHED_COMMIT
 $BIN/llama-rl-sampler --help 2>&1 | head -2
 echo "sampler runs without the compiler module"
 
@@ -57,8 +55,7 @@ fi
 # 5. checks: HF and GGUF agree on chat template and token ids
 python scripts/check_day1.py
 
-# 6. keep only what the runs use from llama.cpp: binaries, the two convert scripts and gguf-py
-python scripts/build_llamacpp.py --prune
-rm -f "$RL_CACHE"/cmake-*.whl
+# The llama.cpp source (~70 MB) and the CMake wheel stay until `rudra/cleanup.sh intermediate`, so a change to
+# sampler/ can be rebuilt by re-running this chain; that cleanup keeps only the binaries and convert scripts.
 du -sh models third_party 2>/dev/null
 echo "bootstrap done"

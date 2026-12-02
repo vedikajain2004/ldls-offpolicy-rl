@@ -6,6 +6,8 @@
   * the adapter's effect token by token on those gold answers: corr((adapter - base) in llama.cpp, (merged - base)
     in HF); a correct conversion gives a high correlation even when Q4 makes the engines disagree on near-ties
   * at each first greedy divergence, how much HF prefers its own token over llama.cpp's (near-ties vs errors)
+  * a control without adapter on either side (llama.cpp base greedy vs HF base argmax): the agreement the
+    engines reach anyway, so the adapter's own contribution to the disagreement is visible
   * perplexity of each on a fixed sample: the gold answers of the 40 held-out tasks (teacher-forced), plus the
     same for the base model without adapter, so the quantisation gap itself is visible.
 
@@ -21,6 +23,7 @@ Stages (so the 3B HF side can run as a short teacher-forced GPU job; the GPU nev
 
     python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --gguf-adapter runs/r1_pg/adapter.gguf
     python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --merged-gguf runs/r1_pg/merged-Q4_K_M.gguf
+    python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --gguf-adapter runs/r1_pg/adapter.gguf --base-gguf bf16
 """
 from __future__ import annotations
 
@@ -71,13 +74,27 @@ def stage_llama(args, tmp: Path) -> dict:
     tasks, sel, ho = select_tasks(args.n)
     doc = build_prompt_file(sel, tmp / "prompts.json", tok=tok, prefix_from=tasks)
     full = {t["task_id"]: doc["prefix_ids"] + t["suffix_ids"] for t in doc["tasks"]}
-    model_gguf = args.merged_gguf or config.GGUF_Q4
+    base_gguf, tmp_gguf = Path(config.GGUF_Q4), None
+    if args.base_gguf == "bf16":      # unquantised base: separates the conversion from Q4_K_M's own error
+        tmp_gguf = base_gguf = tmp / "base-BF16.gguf"
+        subprocess.run([sys.executable, str(config.LLAMA_CPP_DIR / "convert_hf_to_gguf.py"), str(config.HF_DIR),
+                        "--outtype", "bf16", "--outfile", str(base_gguf)], check=True, capture_output=True)
+    elif args.base_gguf:
+        base_gguf = Path(args.base_gguf)
+    model_gguf = args.merged_gguf or base_gguf
     lora = None if args.merged_gguf else args.gguf_adapter
-    raw = tmp / "greedy.raw.jsonl"
-    cmd = [config.SAMPLER_BIN, "-m", model_gguf, "--prompts", tmp / "prompts.json", "--out", raw, "-G", "1",
-           "--greedy", "--max-new", args.max_new, *sampler_flags()] + (["--lora", lora] if lora else [])
-    subprocess.run([str(c) for c in cmd], check=True, capture_output=True)
-    greedy = {r["task_id"]: cut(r["token_ids"][0]) for r in envutil.read_jsonl(raw)}
+
+    def greedy_run(gguf, lora_path, name):
+        raw = tmp / f"{name}.raw.jsonl"
+        cmd = [config.SAMPLER_BIN, "-m", gguf, "--prompts", tmp / "prompts.json", "--out", raw, "-G", "1",
+               "--greedy", "--max-new", args.max_new, *sampler_flags()] + (["--lora", lora_path] if lora_path else [])
+        subprocess.run([str(c) for c in cmd], check=True, capture_output=True)
+        g = {r["task_id"]: cut(r["token_ids"][0]) for r in envutil.read_jsonl(raw)}
+        raw.unlink()
+        return g
+
+    greedy = greedy_run(model_gguf, lora, "greedy")
+    greedy_base = greedy_run(base_gguf, None, "greedy_base")     # control: the same engines without any adapter
 
     doc2 = build_prompt_file(ho, tmp / "ppl_prompts.json", tok=tok, prefix_from=tasks)
     fixture = [{"task_id": t["task_id"],
@@ -94,13 +111,16 @@ def stage_llama(args, tmp: Path) -> dict:
         return math.exp(-sum(lps) / len(lps)), per
 
     out = {"path": "B (merged)" if args.merged_gguf else "A (--lora)", "prompts": [t["task_id"] for t in sel],
-           "prompt_ids": {k: full[k] for k in greedy}, "greedy": greedy,
+           "base_gguf": base_gguf.name, "prompt_ids": {k: full[k] for k in greedy}, "greedy": greedy,
+           "greedy_base": greedy_base,
            "ppl_prompt_ids": {t["task_id"]: doc2["prefix_ids"] + t["suffix_ids"] for t in doc2["tasks"]},
            "ppl_fixture": {f["task_id"]: f["token_ids"][0] for f in fixture},
            "ppl": {}, "token_lps": {}}
-    for name, (g, lp) in (("llama_adapter", (model_gguf, lora)), ("llama_base_q4", (config.GGUF_Q4, None))):
+    for name, (g, lp) in (("llama_adapter", (model_gguf, lora)), ("llama_base", (base_gguf, None))):
         out["ppl"][name], out["token_lps"][name] = llama_ppl(g, lp)
-    (tmp / "llama.json").write_text(json.dumps(out))
+    if tmp_gguf:
+        tmp_gguf.unlink()             # 2.5 GB for the 1B model; nothing else reads it
+    (tmp / f"llama{args.tag}.json").write_text(json.dumps(out))
     return out
 
 
@@ -115,7 +135,31 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
     tok = load_tokenizer()
     env = envutil.load_env(config.ENV_FILE)
     tasks = {t["task_id"]: t for t in envutil.load_tasks()}
+    def teacher(model, greedy):
+        """HF argmax along llama.cpp's greedy tokens: exact agreements, prefix fractions, first-divergence margins."""
+        from rl.logprobs import backbone_and_head
+        bb, head = backbone_and_head(model)
+        ex, pf, mg, ks = 0, [], [], {}
+        for tid in L["prompts"]:
+            p, y = L["prompt_ids"][tid], greedy[tid]
+            b = make_batch([{"prompt_ids": p, "token_ids": y}], 128004, device)
+            with torch.no_grad():
+                hs = bb(input_ids=b["ids"], attention_mask=b["att"]).last_hidden_state[0, b["pos"][0, :len(y)]]
+                lg = torch.log_softmax(head(hs).float(), -1)
+            am = lg.argmax(-1).tolist()
+            k = 0
+            while k < len(y) and am[k] == y[k]:
+                k += 1
+            ex += k == len(y)
+            pf.append(k / max(len(y), 1))
+            ks[tid] = (k, am[k] if k < len(y) else None)
+            if k < len(y):     # how much HF prefers its own token over llama.cpp's at the first divergence (nats)
+                mg.append(float(lg[k, am[k]] - lg[k, y[k]]))
+        return ex, pf, mg, ks
+
     rows, exact, pref, agree, margins = [], 0, [], 0, []
+    if args.hf_mode == "teacher":
+        exact, pref, margins, first = teacher(merged, L["greedy"])
     for tid in L["prompts"]:
         p, y = L["prompt_ids"][tid], L["greedy"][tid]
         if args.hf_mode == "generate":
@@ -128,25 +172,17 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
             while k < min(len(h), len(y)) and h[k] == y[k]:
                 k += 1
             same = h == y
+            exact += same
+            pref.append(k / max(len(y), 1))
         else:
-            b = make_batch([{"prompt_ids": p, "token_ids": y}], 128004, device)
-            from rl.logprobs import backbone_and_head
-            bb, head = backbone_and_head(merged)
-            with torch.no_grad():
-                hs = bb(input_ids=b["ids"], attention_mask=b["att"]).last_hidden_state[0, b["pos"][0, :len(y)]]
-                lg = torch.log_softmax(head(hs).float(), -1)
-                am = lg.argmax(-1).tolist()
-            k = 0
-            while k < len(y) and am[k] == y[k]:
-                k += 1
+            k, hf_tok = first[tid]
             same = k == len(y)
-            if not same:   # how much HF prefers its own token over llama.cpp's at the first divergence (nats)
-                margins.append(float(lg[k, am[k]] - lg[k, y[k]]))
-            h = y[:k] + ([am[k]] if k < len(y) else [])
-        exact += same
-        pref.append(k / max(len(y), 1))
         ra = envutil.safe_reward(env, tok.decode(y, skip_special_tokens=True), tasks[tid])[0]
-        rows.append({"task_id": tid, "llama_len": len(y), "common_prefix": k, "identical": same, "llama_reward": ra})
+        row = {"task_id": tid, "llama_len": len(y), "common_prefix": k, "identical": same, "llama_reward": ra}
+        if args.hf_mode == "teacher" and not same:
+            row["diverge_at"] = {"context": tok.decode(y[max(0, k - 6):k]), "llama": tok.decode([y[k]]),
+                                 "hf": tok.decode([hf_tok])}
+        rows.append(row)
         if args.hf_mode == "generate":
             agree += ra == envutil.safe_reward(env, tok.decode(h, skip_special_tokens=True), tasks[tid])[0]
 
@@ -170,11 +206,19 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
     base = AutoModelForCausalLM.from_pretrained(config.HF_DIR, torch_dtype=dtype).to(device).eval()
     ppl["hf_base"], hf_base = hf_ppl(base)
     n = len(rows)
-    res = {"path": L["path"], "hf_mode": args.hf_mode, "hf_dtype": str(dtype), "prompts": n,
+    control = None
+    if "greedy_base" in L and args.hf_mode == "teacher":   # same comparison with no adapter on either side
+        ce, cp, cm, _ = teacher(base, L["greedy_base"])
+        control = {"greedy_exact_agreement": ce / n, "mean_common_prefix_frac": sum(cp) / n,
+                   "first_divergence_median_margin_nats": sorted(cm)[len(cm) // 2] if cm else None}
+    res = {"path": L["path"], "base_gguf": L.get("base_gguf", "Q4_K_M"), "hf_mode": args.hf_mode,
+           "hf_dtype": str(dtype), "prompts": n,
            "greedy_exact_agreement": exact / n, "mean_common_prefix_frac": sum(pref) / n,
+           "control_without_adapter": control,
            "perplexity_on_heldout_gold": ppl, "per_prompt": rows}
     # the adapter's effect token by token: (adapter - base) in llama.cpp vs (merged - base) in HF, same tokens
-    la, lb = L.get("token_lps", {}).get("llama_adapter"), L.get("token_lps", {}).get("llama_base_q4")
+    tl = L.get("token_lps", {})
+    la, lb = tl.get("llama_adapter"), tl.get("llama_base", tl.get("llama_base_q4"))
     if la and lb:
         dl, dh, gap_a, gap_b = [], [], [], []
         for t in hf_merged:
@@ -212,22 +256,28 @@ def main() -> None:
     ap.add_argument("--stage", default="all", choices=["all", "llama", "hf"])
     ap.add_argument("--hf-mode", default="teacher", choices=["teacher", "generate"])
     ap.add_argument("--dtype", default="auto", choices=["auto", "bf16", "fp32"])
+    ap.add_argument("--base-gguf", default=None,
+                    help="path A's base: default the Q4_K_M GGUF; 'bf16' converts the HF checkpoint to a temporary "
+                         "BF16 GGUF (deleted afterwards), which isolates the conversion from quantisation")
+    ap.add_argument("--tag", default=None, help="suffix for the output files (default: _bf16 with --base-gguf bf16)")
     ap.add_argument("--dry-run", action="store_true", help="slurm/submit.py smoke test: check inputs and imports only")
     args = ap.parse_args()
+    args.tag = args.tag if args.tag is not None else ("_bf16" if args.base_gguf == "bf16" else "")
     if args.dry_run:
         import peft, transformers  # noqa: F401
-        need = [Path(args.adapter)] + ([Path(args.adapter).parent / "c5" / "llama.json"] if args.stage == "hf" else [])
+        need = [Path(args.adapter)] + ([Path(args.adapter).parent / "c5" / f"llama{args.tag}.json"]
+                                       if args.stage == "hf" else [])
         missing = [str(p) for p in need if not p.exists()]
         print("dry run:", "missing " + ", ".join(missing) if missing else "inputs present, imports ok")
         sys.exit(1 if missing else 0)
     tmp = Path(args.adapter).parent / "c5"
     tmp.mkdir(parents=True, exist_ok=True)
-    L = stage_llama(args, tmp) if args.stage in ("all", "llama") else json.loads((tmp / "llama.json").read_text())
+    L = stage_llama(args, tmp) if args.stage in ("all", "llama") else json.loads((tmp / f"llama{args.tag}.json").read_text())
     if args.stage == "llama":
-        print(f"llama.cpp side written to {tmp / 'llama.json'}; run --stage hf where the HF model fits")
+        print(f"llama.cpp side written to {tmp / f'llama{args.tag}.json'}; run --stage hf where the HF model fits")
         return
     res = stage_hf(args, tmp, L)
-    out = config.RESULTS_DIR / "checks" / f"c5_roundtrip_{Path(args.adapter).parent.name}.json"
+    out = config.RESULTS_DIR / "checks" / f"c5_roundtrip_{Path(args.adapter).parent.name}{args.tag}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
     print(json.dumps({k: v for k, v in res.items() if k != "per_prompt"}, indent=1))

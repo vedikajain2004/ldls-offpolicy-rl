@@ -17,10 +17,12 @@ Without Bhaskera installed (a laptop), the same model is built with plain transf
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 
 import torch
+from pathlib import Path
 
 import config
 
@@ -51,12 +53,36 @@ def _bhaskera_cfg(lora: bool, qlora: bool, dtype: torch.dtype, r: int, alpha: in
     })
 
 
+def _adapter_fits(adapter: str) -> bool:
+    """False only when the adapter's config names a different base model folder than the one in use."""
+    f = Path(adapter) / "adapter_config.json"
+    if not f.exists():
+        return True
+    base = json.loads(f.read_text()).get("base_model_name_or_path")
+    if not base:
+        return True
+    try:
+        return Path(base).resolve() == Path(config.HF_DIR).resolve()
+    except OSError:
+        return True
+
+
 def build_policy(device: str, dtype: torch.dtype, *, trainable: bool, init_adapter: str | None = None,
                  qlora: bool = False, r: int = config.LORA["r"], alpha: int = config.LORA["alpha"],
                  targets: list = config.LORA["targets"], backend: str = "auto"):
     """Returns (model, info).  trainable=False gives an eval-mode model (prepass, C5)."""
+    if init_adapter and config.TINY and not _adapter_fits(init_adapter):
+        # smoke test of a later round: the real adapter belongs to the 1B/3B model and cannot load onto the tiny
+        # one, so a fresh LoRA of the same shape stands in (the code path is tested, not the weights)
+        ac = json.loads((Path(init_adapter) / "adapter_config.json").read_text())
+        print(f"smoke test: {init_adapter} is for {ac.get('base_model_name_or_path')}; a fresh LoRA "
+              f"(r={ac['r']}, alpha={ac['lora_alpha']}) stands in on the tiny model", flush=True)
+        r, alpha, targets = ac["r"], ac["lora_alpha"], sorted(ac["target_modules"])
+        init_adapter, trainable_lora = None, True
+    else:
+        trainable_lora = trainable
     use_bh = backend == "bhaskera" or (backend == "auto" and bhaskera_available())
-    new_lora = trainable and not init_adapter
+    new_lora = trainable_lora and not init_adapter
     info = {"backend": "bhaskera" if use_bh else "hf", "qlora": qlora, "attn_impl": "sdpa"}
     if use_bh:
         from bhaskera.models.loader import build_model

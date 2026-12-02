@@ -71,8 +71,9 @@ def sbatch_opts(s: dict, kind: str, purpose: str, time_limit: str) -> list:
     k = kind.upper()
     lead = warning_lead(chainlib.parse_time(time_limit))
     opts = [f"--job-name=rl-{purpose}", f"--partition={s[f'{k}_PARTITION']}", f"--time={time_limit}",
-            f"--signal=B:USR1@{lead}",
-            f"--cpus-per-task={s[f'{k}_CPUS']}", f"--mem={s[f'{k}_MEM']}"]
+            f"--signal=B:USR1@{lead}", f"--cpus-per-task={s[f'{k}_CPUS']}"]
+    if s.get(f"{k}_MEM"):                       # Rudra's SLURM does not track memory: leave it empty there
+        opts.append(f"--mem={s[f'{k}_MEM']}")
     if kind == "gpu":
         opts.append(f"--gres={s['GPU_GRES']}")
     return opts + common_opts(s, kind)

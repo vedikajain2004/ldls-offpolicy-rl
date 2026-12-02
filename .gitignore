@@ -6,10 +6,10 @@ __pycache__/
 venv/
 third_party/*
 !third_party/pydeps/
-models/
-data/
-runs/
-results/
+/models/
+/data/
+/runs/
+/results/
 *.gguf
 *.pt
 *.sha256
@@ -20,4 +20,4 @@ slurm/chains/
 slurm/site.env
 lab/out/
 tests/.smoke_*
-outbox/
+/outbox/

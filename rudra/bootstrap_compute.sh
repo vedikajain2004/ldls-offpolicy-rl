@@ -20,12 +20,14 @@ if [ ! -x third_party/llama.cpp/build/bin/llama-rl-sampler ]; then
   type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh 2>/dev/null || true
   if module load compiler/gcc/12.4 2>/dev/null; then export CC=gcc CXX=g++; fi
   echo "compiler: $(g++ --version | head -1)"
-  # compute nodes have no cmake (and maybe no make): CMake's release from GitHub, in this job's temp folder
-  # (deleted when the job ends); ninja comes with the shared Python environment
+  # compute nodes have no cmake (and maybe no make); ninja comes with the shared Python environment
+  # compute nodes cannot reach PyPI or GitHub's release downloads: the official CMake wheel is copied to
+  # group_1/cache/ beforehand (from a laptop), unpacked into this job's temp folder, and deleted after the build
   if ! command -v cmake >/dev/null; then
-    v=3.31.6
-    curl -sSfL "https://github.com/Kitware/CMake/releases/download/v$v/cmake-$v-linux-x86_64.tar.gz" | tar -xz -C "$TMPDIR"
-    export PATH="$TMPDIR/cmake-$v-linux-x86_64/bin:$PATH"
+    whl=$(ls "$RL_CACHE"/cmake-*-manylinux*.whl 2>/dev/null | head -1)
+    [ -n "$whl" ] || { echo "no cmake here: copy a cmake manylinux wheel to $RL_CACHE (README R3)"; exit 1; }
+    python -m zipfile -e "$whl" "$TMPDIR/cmakewhl" && chmod +x "$TMPDIR/cmakewhl/cmake/data/bin/"*
+    export PATH="$TMPDIR/cmakewhl/cmake/data/bin:$PATH"
   fi
   command -v make >/dev/null || export CMAKE_GENERATOR=Ninja
   echo "cmake: $(cmake --version | head -1), generator: ${CMAKE_GENERATOR:-Unix Makefiles}"
@@ -47,5 +49,6 @@ python scripts/check_day1.py
 
 # 6. keep only what the runs use from llama.cpp: binaries, the two convert scripts and gguf-py
 python scripts/build_llamacpp.py --prune
+rm -f "$RL_CACHE"/cmake-*.whl
 du -sh models third_party 2>/dev/null
 echo "bootstrap done"

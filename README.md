@@ -193,10 +193,22 @@ $S --cpu r0main -- python scripts/sample_shards.py --parallel 4 --split train --
   ::: python eval/evaluate.py --name base --parallel 4
 $S --cpu bench -- python scripts/bench_sampler.py --limit 10 --reps 3      # naive vs A1 vs A1+A2 (Part A)
 ```
-C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`. The zero-shot round 0
-on Rudra gave mean reward 0.113 and 61% zero-variance tasks (> 60%, the brief's retune line), so the shared
-prefix now carries two worked examples by default (`RL_FEWSHOT=2`, `config.FEWSHOT_K`); the zero-shot round is
-kept as `data/r0-zeroshot` and `base-zeroshot` for the report.
+C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`.
+
+**Calibration (done on Rudra).** Zero-shot round 0: mean reward 0.113, 61% of train tasks with zero reward
+variance, just over the brief's 60% retune line. The suggested retune, two worked examples in the shared
+prefix (`RL_FEWSHOT=2`), raised the mean reward to 0.150 but made the zero-variance share worse (69%):
+
+| tier | tasks | zero-shot pass / k=0 / k=8 / 0<k<8 | two-shot pass / k=0 / k=8 / 0<k<8 |
+|---|---|---|---|
+| 1 | 40 | 0.300 / 7 / 0 / 33 | 0.506 / 9 / 8 / 23 |
+| 2 | 50 | 0.147 / 25 / 0 / 25 | 0.152 / 27 / 0 / 23 |
+| 3 | 60 | 0.062 / 41 / 0 / 19 | 0.040 / 48 / 0 / 12 |
+| 4 | 62 | 0.014 / 57 / 0 / 5 | 0.026 / 55 / 0 / 7 |
+
+Easy tasks saturate and hard ones stay at 0/8, which no prompt block fixes. Zero-shot keeps more learning
+signal (82 tasks with 0 < k < 8 and 96 DPO pairs, against 65 and 74), so training uses it (`FEWSHOT_K = 0`);
+the two-shot round is kept as `data/r0-twoshot` / `base-twoshot`.
 
 **3 Dec: round 1 on the GPU (one chain), then export, C5 and evaluation on CPU (one chain)**
 ```bash

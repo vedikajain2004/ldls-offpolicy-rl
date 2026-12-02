@@ -35,7 +35,7 @@ reward = _ver.reward
 results_match = getattr(_ver, "results_match", None)
 DB_FILES, SYSTEM_PROMPT, run_sql = sqlkit.DB_FILES, sqlkit.SYSTEM_PROMPT, sqlkit.run_sql
 
-FEWSHOT_K = int(os.environ.get("RL_FEWSHOT", "2"))   # see config.py
+FEWSHOT_K = int(os.environ.get("RL_FEWSHOT", "0"))   # see config.py
 # One train task per tier from templates that are never held out (the split is by template, so
 # these examples cannot leak held-out answers).  Fixed ids, so the prefix is identical everywhere.
 FEWSHOT_IDS = ["T01-04", "T07-02", "T12-03", "T19-02"]

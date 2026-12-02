@@ -424,6 +424,23 @@ falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token wei
    are right; (b) μ is defined together with the batch layout (G sequences decoded together), like the engine
    flags of finding 1; (c) C1 passes on the replay layout and reports the single-pass gap.
 
+10. **A1 is not only faster on Rudra, it is also the more faithful engine path.** Scoring the same benchmark
+   completions with the fp32 HF model (`scripts/engine_accuracy.py`, 24 completions per path): median
+   |log μ − log p_HF| is 0.0016 for A1 (8 sequences decoded together), 0.0056 for A1 with FA + f16 KV and
+   0.0117 for the naive one-token-per-step path (p95 0.42 / 0.58 / 0.63; the tails are Q4_K_M itself). The naive
+   baseline samples visibly worse SQL on the benchmark tasks (mean reward 0.15 against 0.61, same 10 tasks and
+   random streams; its greedy output equals A1's on 7 of 10), which is finding 9's batch-shape effect again.
+   Part A therefore compares speed per configuration and reports this distance alongside.
+
+   Part A on one Rudra CPU node (48 cores, 10 train tasks × G = 8, max 384 new tokens, 3 repetitions):
+
+   | configuration | rollouts / h | prefill tokens / task | mean completion tokens |
+   |---|---|---|---|
+   | naive (G separate runs) | 1,220 | 4,726 | 86.6 |
+   | A1 (shared prefix, one batch) | 2,860 | 87 | 60.9 |
+   | A1 + A2 (grammar) | 5,300 | 87 | 34.1 |
+   | A1 + A2, unified KV cache | 7,300 | 87 | 32.3 |
+
 ## 10. Troubleshooting
 | Symptom | Fix |
 |---|---|

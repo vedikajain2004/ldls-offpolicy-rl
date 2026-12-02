@@ -47,7 +47,7 @@ def main() -> None:
     rows = []
     for name in args.configs:
         for rep in range(args.reps):
-            out = outdir / f"{name.replace(' ', '_').replace('+', 'p')}_rep{rep}.jsonl"
+            out = outdir / f"{name.replace(' ', '_').replace('+', 'p')}_L{args.limit}_N{args.max_new}_rep{rep}.jsonl"
             cmd = [sys.executable, str(config.ROOT / "scripts" / "sample.py"), "--split", "train", "--limit", str(args.limit),
                    "--seed", "4242", "--max-new", str(args.max_new), "--out", str(out), *CONFIGS[name]]
             print("+", " ".join(cmd), flush=True)
@@ -64,7 +64,7 @@ def main() -> None:
                          "peak_rss_gb": st["peak_rss_gb"], "swapped": st["swapped"], "mean_reward": st["mean_reward"],
                          "file": str(out)})
     # identical-completion check against naive (rep 0)
-    base = {r["task_id"]: r for r in read_jsonl(outdir / "naive_rep0.jsonl")} if "naive" in args.configs else {}
+    base = {r["task_id"]: r for r in read_jsonl(outdir / f"naive_L{args.limit}_N{args.max_new}_rep0.jsonl")} if "naive" in args.configs else {}
     for r in rows:
         if not base or r["config"] == "naive":
             r["identical_to_naive"] = None

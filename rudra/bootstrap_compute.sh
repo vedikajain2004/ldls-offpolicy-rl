@@ -17,7 +17,11 @@ rm -rf "$HF_HOME"                      # download cache: the files are in models
 
 # 2. llama.cpp + our sampler, with a C++17 compiler newer than the system's gcc 8 (only inside this subshell:
 #    the binaries link its C++ runtime statically, and the steps below run them without the module, like jobs do)
-if [ ! -x third_party/llama.cpp/build/bin/llama-rl-sampler ]; then (
+BIN=third_party/llama.cpp/build/bin
+selfcontained() { [ -x "$1" ] && ! ldd "$1" 2>&1 | grep -qE "not found|libllama|libggml"; }
+if ! selfcontained $BIN/llama-rl-sampler || ! selfcontained $BIN/llama-quantize; then
+  [ -d third_party/llama.cpp/build ] && rm -rf third_party/llama.cpp/build     # an older shared-library build
+  (
   type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh 2>/dev/null || true
   if module load compiler/gcc/12.4 2>/dev/null; then export CC=gcc CXX=g++; fi
   echo "compiler: $(g++ --version | head -1)"
@@ -35,9 +39,9 @@ if [ ! -x third_party/llama.cpp/build/bin/llama-rl-sampler ]; then (
   python scripts/build_llamacpp.py --no-clone --jobs "$J"
 ) fi
 for b in llama-rl-sampler llama-quantize; do         # must run in a plain job environment
-  ldd "third_party/llama.cpp/build/bin/$b" | grep -q "not found" && { ldd "third_party/llama.cpp/build/bin/$b"; exit 1; }
+  selfcontained $BIN/$b || { ldd $BIN/$b; exit 1; }
 done
-third_party/llama.cpp/build/bin/llama-rl-sampler --help >/dev/null 2>&1 || third_party/llama.cpp/build/bin/llama-rl-sampler --help 2>&1 | head -3
+$BIN/llama-rl-sampler --help 2>&1 | head -2
 echo "sampler runs without the compiler module"
 
 # 3. GGUF (Q4_K_M; the BF16 intermediate is deleted)

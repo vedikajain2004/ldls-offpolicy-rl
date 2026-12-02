@@ -28,7 +28,8 @@ import config  # noqa: E402
 from rl import runctl  # noqa: E402
 from rl.envutil import read_jsonl  # noqa: E402
 
-ORDER = ["base", "dpo-r1", "pg-r1", "naive-r1", "dpo-r2", "pg-r2"]
+ORDER = ["base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "kto-pairs-r1", "kto-signal-r1", "pgnostd-r1",
+         "dpo-r2", "pg-r2"]
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:
@@ -56,25 +57,35 @@ def score_file(path: Path) -> dict:
             "by_tier": {str(t): {"pass@1": mean(v, "pass@1"), "pass@8": mean(v, "pass@8"), "tasks": len(v)}
                         for t, v in sorted(tiers.items())},
             "format_ok": sum(sum(bool(f) for f in r["format_ok"]) for r in rows) / sum(len(r["format_ok"]) for r in rows),
+            # completions cut at the token limit: a degenerate policy shows up here before it shows up in pass@k
+            "length_capped": sum(f == "length" for r in rows for f in r["finish_reasons"])
+                             / sum(len(r["finish_reasons"]) for r in rows),
+            "mean_tokens": sum(len(t) for r in rows for t in r["token_ids"]) / sum(len(r["token_ids"]) for r in rows),
             "per_task": per_task}
 
 
 def table() -> None:
     d = config.RESULTS_DIR / "eval"
     res = {p.stem: json.loads(p.read_text()) for p in d.glob("*.json")}
+    for n, r in res.items():                    # re-score from the completions while they are still on disk
+        src = config.DATA_DIR / "eval" / f"{n}.jsonl"
+        if src.exists() and "length_capped" not in r:
+            r.update(score_file(src))
+            (d / f"{n}.json").write_text(json.dumps(r, indent=1))
     names = [n for n in ORDER if n in res] + sorted(n for n in res if n not in ORDER)
     tiers = sorted({t for r in res.values() for t in r["by_tier"]})
-    lines = ["| model | pass@1 | pass@8 | " + " | ".join(f"tier {t} p@1" for t in tiers) + " | format ok |",
-             "|---" * (4 + len(tiers)) + "|"]
+    lines = ["| model | pass@1 | pass@8 | " + " | ".join(f"tier {t} p@1" for t in tiers) + " | format ok | length-capped | mean tokens |",
+             "|---" * (6 + len(tiers)) + "|"]
     with (d / "table.csv").open("w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["model", "pass@1", "pass@8"] + [f"tier{t}_pass@1" for t in tiers] + ["format_ok"])
+        w.writerow(["model", "pass@1", "pass@8"] + [f"tier{t}_pass@1" for t in tiers] + ["format_ok", "length_capped", "mean_tokens"])
         for n in names:
             r = res[n]
             tp = [r["by_tier"].get(t, {}).get("pass@1", float("nan")) for t in tiers]
-            w.writerow([n, r["pass@1"], r["pass@8"], *tp, r["format_ok"]])
+            lc, mt = r.get("length_capped", float("nan")), r.get("mean_tokens", float("nan"))
+            w.writerow([n, r["pass@1"], r["pass@8"], *tp, r["format_ok"], lc, mt])
             lines.append(f"| {n} | {r['pass@1']:.3f} | {r['pass@8']:.3f} | " + " | ".join(f"{x:.3f}" for x in tp)
-                         + f" | {r['format_ok']:.2f} |")
+                         + f" | {r['format_ok']:.2f} | {lc:.2f} | {mt:.0f} |")
     (d / "table.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

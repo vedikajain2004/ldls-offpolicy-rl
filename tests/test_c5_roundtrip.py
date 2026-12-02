@@ -3,6 +3,9 @@
 
   * greedy outputs on 20 prompts: llama.cpp (Q4_K_M base + --lora adapter.gguf) vs the HF model (base + adapter
     merged).  Exact-match agreement, mean matching-prefix length, verifier-score agreement.
+  * the adapter's effect token by token on those gold answers: corr((adapter - base) in llama.cpp, (merged - base)
+    in HF); a correct conversion gives a high correlation even when Q4 makes the engines disagree on near-ties
+  * at each first greedy divergence, how much HF prefers its own token over llama.cpp's (near-ties vs errors)
   * perplexity of each on a fixed sample: the gold answers of the 40 held-out tasks (teacher-forced), plus the
     same for the base model without adapter, so the quantisation gap itself is visible.
 
@@ -86,14 +89,17 @@ def stage_llama(args, tmp: Path) -> dict:
              "--out", tmp / "fixture.rescored.jsonl", "--rescore-limit", "0", *sampler_flags()]
         c += ["--lora", lora_path] if lora_path else []
         subprocess.run([str(x) for x in c], check=True, capture_output=True)
-        lps = [x for r in envutil.read_jsonl(tmp / "fixture.rescored.jsonl") for cc in r["behavior_logprobs"] for x in cc]
-        return math.exp(-sum(lps) / len(lps))
+        per = {r["task_id"]: r["behavior_logprobs"][0] for r in envutil.read_jsonl(tmp / "fixture.rescored.jsonl")}
+        lps = [x for v in per.values() for x in v]
+        return math.exp(-sum(lps) / len(lps)), per
 
     out = {"path": "B (merged)" if args.merged_gguf else "A (--lora)", "prompts": [t["task_id"] for t in sel],
            "prompt_ids": {k: full[k] for k in greedy}, "greedy": greedy,
            "ppl_prompt_ids": {t["task_id"]: doc2["prefix_ids"] + t["suffix_ids"] for t in doc2["tasks"]},
            "ppl_fixture": {f["task_id"]: f["token_ids"][0] for f in fixture},
-           "ppl": {"llama_adapter": llama_ppl(model_gguf, lora), "llama_base_q4": llama_ppl(config.GGUF_Q4, None)}}
+           "ppl": {}, "token_lps": {}}
+    for name, (g, lp) in (("llama_adapter", (model_gguf, lora)), ("llama_base_q4", (config.GGUF_Q4, None))):
+        out["ppl"][name], out["token_lps"][name] = llama_ppl(g, lp)
     (tmp / "llama.json").write_text(json.dumps(out))
     return out
 
@@ -109,7 +115,7 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
     tok = load_tokenizer()
     env = envutil.load_env(config.ENV_FILE)
     tasks = {t["task_id"]: t for t in envutil.load_tasks()}
-    rows, exact, pref, agree = [], 0, [], 0
+    rows, exact, pref, agree, margins = [], 0, [], 0, []
     for tid in L["prompts"]:
         p, y = L["prompt_ids"][tid], L["greedy"][tid]
         if args.hf_mode == "generate":
@@ -128,11 +134,14 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
             bb, head = backbone_and_head(merged)
             with torch.no_grad():
                 hs = bb(input_ids=b["ids"], attention_mask=b["att"]).last_hidden_state[0, b["pos"][0, :len(y)]]
-                am = head(hs).float().argmax(-1).tolist()
+                lg = torch.log_softmax(head(hs).float(), -1)
+                am = lg.argmax(-1).tolist()
             k = 0
             while k < len(y) and am[k] == y[k]:
                 k += 1
             same = k == len(y)
+            if not same:   # how much HF prefers its own token over llama.cpp's at the first divergence (nats)
+                margins.append(float(lg[k, am[k]] - lg[k, y[k]]))
             h = y[:k] + ([am[k]] if k < len(y) else [])
         exact += same
         pref.append(k / max(len(y), 1))
@@ -142,25 +151,50 @@ def stage_hf(args, tmp: Path, L: dict) -> dict:
             agree += ra == envutil.safe_reward(env, tok.decode(h, skip_special_tokens=True), tasks[tid])[0]
 
     def hf_ppl(model):
-        items = [{"prompt_ids": L["ppl_prompt_ids"][t], "token_ids": y} for t, y in L["ppl_fixture"].items()]
-        lp, n = 0.0, 0
+        keys = list(L["ppl_fixture"])
+        items = [{"prompt_ids": L["ppl_prompt_ids"][t], "token_ids": L["ppl_fixture"][t]} for t in keys]
+        lp, n, per = 0.0, 0, {}
         for i in range(0, len(items), 4):
             b = make_batch(items[i:i + 4], 128004, device)
             with torch.no_grad():
                 x = completion_logprobs(model, b)
             lp += (x * b["mask"]).sum().item()
             n += int(b["mask"].sum().item())
-        return math.exp(-lp / n)
+            for j, t in enumerate(keys[i:i + 4]):
+                per[t] = x[j][b["mask"][j] > 0].double().tolist()
+        return math.exp(-lp / n), per
 
     ppl = dict(L["ppl"])
-    ppl["hf_merged"] = hf_ppl(merged)
+    ppl["hf_merged"], hf_merged = hf_ppl(merged)
     del merged
     base = AutoModelForCausalLM.from_pretrained(config.HF_DIR, torch_dtype=dtype).to(device).eval()
-    ppl["hf_base"] = hf_ppl(base)
+    ppl["hf_base"], hf_base = hf_ppl(base)
     n = len(rows)
     res = {"path": L["path"], "hf_mode": args.hf_mode, "hf_dtype": str(dtype), "prompts": n,
            "greedy_exact_agreement": exact / n, "mean_common_prefix_frac": sum(pref) / n,
            "perplexity_on_heldout_gold": ppl, "per_prompt": rows}
+    # the adapter's effect token by token: (adapter - base) in llama.cpp vs (merged - base) in HF, same tokens
+    la, lb = L.get("token_lps", {}).get("llama_adapter"), L.get("token_lps", {}).get("llama_base_q4")
+    if la and lb:
+        dl, dh, gap_a, gap_b = [], [], [], []
+        for t in hf_merged:
+            a_, b_, ha, hb = la[t], lb[t], hf_merged[t], hf_base[t]
+            m = min(len(a_), len(b_), len(ha), len(hb))
+            dl += [a_[i] - b_[i] for i in range(m)]
+            dh += [ha[i] - hb[i] for i in range(m)]
+            gap_a += [abs(a_[i] - ha[i]) for i in range(m)]
+            gap_b += [abs(b_[i] - hb[i]) for i in range(m)]
+        x, y_ = torch.tensor(dl), torch.tensor(dh)
+        corr = float(torch.corrcoef(torch.stack([x, y_]))[0, 1])
+        res["adapter_effect"] = {
+            "tokens": len(dl), "corr_llama_vs_hf": corr,
+            "mean_abs_effect_llama": float(x.abs().mean()), "mean_abs_effect_hf": float(y_.abs().mean()),
+            "mean_abs_diff_of_effects": float((x - y_).abs().mean()),
+            "engine_gap_with_adapter": sum(gap_a) / len(gap_a), "engine_gap_base": sum(gap_b) / len(gap_b)}
+    if margins:
+        q = sorted(margins)
+        res["first_divergence_hf_margin_nats"] = {"median": q[len(q) // 2], "max": q[-1],
+                                                  "share_below_0.5": sum(v < 0.5 for v in q) / len(q)}
     if args.hf_mode == "generate":
         res["verifier_score_agreement"] = agree / n
     else:   # identical sequences score identically; a diverging one is counted as disagreement (conservative)

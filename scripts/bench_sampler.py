@@ -3,6 +3,8 @@
 
     python scripts/bench_sampler.py --limit 10            # ~10 train tasks x G=8 per configuration
     python scripts/bench_sampler.py --limit 10 --reps 3   # repeat (project hygiene: mean and spread)
+Resumable: finished (config, rep) runs are skipped, an interrupted one continues (its timings then use only
+the tasks of the job that finished them).
 
 Reports rollouts per hour, prefill tokens per task, decode tokens/s, peak RSS (results/bench_sampler.csv),
 and the fraction of completions that are IDENTICAL to the naive run: naive and A1 draw with the same
@@ -22,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config  # noqa: E402
+from rl import runctl  # noqa: E402
 from rl.envutil import read_jsonl  # noqa: E402
 
 CONFIGS = {
@@ -48,7 +51,11 @@ def main() -> None:
             cmd = [sys.executable, str(config.ROOT / "scripts" / "sample.py"), "--split", "train", "--limit", str(args.limit),
                    "--seed", "4242", "--max-new", str(args.max_new), "--out", str(out), *CONFIGS[name]]
             print("+", " ".join(cmd), flush=True)
-            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+            rc = runctl.run_children([cmd], logs=[str(out.with_suffix(".bench.log"))])[0]   # forwards SLURM's signal
+            if rc == runctl.INCOMPLETE:          # time limit: sample.py kept its finished tasks; the rerun continues
+                runctl.exit_incomplete(f"bench config {name} rep {rep} not finished")
+            if rc != 0:
+                sys.exit(f"{name} rep {rep} failed (rc={rc}); see {out.with_suffix('.bench.log')}")
             st = json.loads(out.with_suffix(".run.json").read_text())
             rows.append({"config": name, "rep": rep, "rollouts_per_hour": st["rollouts_per_hour"],
                          "prefill_tokens_per_task": st["prefill_tokens_per_task"],

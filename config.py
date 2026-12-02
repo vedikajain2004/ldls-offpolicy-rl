@@ -16,6 +16,8 @@ LLAMA_CPP_COMMIT = "2bc46baa9207d098d03741ac394e7faaf1a955b6"
 LLAMA_CPP_DIR = Path(os.environ.get("RL_LLAMA_CPP", ROOT / "third_party" / "llama.cpp"))
 BIN_DIR = LLAMA_CPP_DIR / "build" / "bin"
 SAMPLER_BIN = BIN_DIR / "llama-rl-sampler"
+# llama.cpp's own gguf package (matches the pinned commit); preferred over any `gguf` installed in the env
+GGUF_PY = LLAMA_CPP_DIR / "gguf-py"
 
 # ---------------------------------------------------------------- model (dense family)
 # RL_MODEL=3b switches to the bonus run: Llama-3.2-3B-Instruct trained with QLoRA (NF4 base via Bhaskera).

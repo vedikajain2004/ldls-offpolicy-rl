@@ -39,6 +39,8 @@ def main() -> None:
     res["hf_revision"] = envutil.hf_revision()
 
     # 2. chat template: the GGUF carries the same Jinja template as the HF tokenizer
+    if config.GGUF_PY.exists():
+        sys.path.insert(0, str(config.GGUF_PY))   # llama.cpp's gguf, not an older one from the environment
     from gguf import GGUFReader
     r = GGUFReader(str(config.GGUF_Q4))
     f = r.fields.get("tokenizer.chat_template")

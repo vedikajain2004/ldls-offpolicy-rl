@@ -190,6 +190,8 @@ def end(chain: Path, rc: int, start: float) -> None:
             doc["status"], outcome = "done", "ok"
         elif rc == INCOMPLETE:
             outcome = "incomplete; " + next_segment(doc, chain, env=clean_env())
+        elif rc == 130:
+            doc["status"], outcome = "cancelled", "cancelled (scancel)"
         else:
             doc["status"], outcome = "failed", f"failed(rc={rc})"
         budget_row({**doc, "segment": seg}, rc, minutes, outcome)

@@ -37,10 +37,15 @@ echo "== job ${SLURM_JOB_ID:-local} on ${SLURMD_NODENAME:-$(hostname)} (restart 
 echo "== deadline $(date -d "@$RL_DEADLINE" '+%F %T' 2>/dev/null || echo "$RL_DEADLINE") (squeue time left: ${LEFT:-?})"
 command -v nvidia-smi >/dev/null && [ -n "${CUDA_VISIBLE_DEVICES:-}" ] && nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
-child=""; warned=0
+child=""; warned=0; cancelled=0
 forward() { [ -n "$child" ] && kill -s "$1" "$child" 2>/dev/null; }
+on_term() {   # SLURM's TERM at the hard limit is "stop and resume later"; a TERM long before it is `scancel`
+  if [ "$warned" = 1 ] || [ "$(date +%s)" -ge $(( ${RL_DEADLINE:-0} - 150 )) ]; then warned=1
+  else cancelled=1; echo "== cancelled (scancel): the chain stops here; --resume continues it"; fi
+  forward TERM
+}
 trap 'warned=1; echo "== got USR1 (time limit near): asking the program to save and stop"; forward USR1' USR1
-trap 'warned=1; forward TERM' TERM
+trap on_term TERM
 rc=0
 while :; do                      # the chain's steps in order; each one skips work that is already done
   RL_CMD=$("$RL_PY" slurm/chain.py cmd "$CHAIN")
@@ -56,6 +61,7 @@ while :; do                      # the chain's steps in order; each one skips wo
   # killed by the warning or SLURM's TERM before it could install its handler (e.g. still loading the model):
   # its last saved state is intact, so this is "stopped early", not a failure
   if [ "$warned" = 1 ] && { [ "$rc" -eq 138 ] || [ "$rc" -eq 143 ] || [ "$rc" -eq 137 ]; }; then rc=99; fi
+  [ "$cancelled" = 1 ] && { rc=130; break; }
   [ "$rc" -ne 0 ] && break
   "$RL_PY" slurm/chain.py step-done "$CHAIN" "$warned" || { rc=99; break; }
 done

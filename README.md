@@ -184,14 +184,14 @@ once its input exists. One chain per round keeps the class's queue free.
 cd /scratch/ldls-iiitd/ldls2026/group_1/rl-final && source rudra/env.sh && S="python slurm/submit.py"
 ```
 
-**2–3 Dec: C1, timings, round 0 sampling, baseline (CPU)**
+**2–3 Dec: C1, round 0 sampling, baseline (CPU), and the sampler benchmark next to it**
 ```bash
-$S --cpu r0 -- python scripts/sample.py --split train --limit 20 --grammar --out data/c1/rollouts.jsonl \
-  ::: python tests/test_c1_behavior_logprobs.py --rollouts data/c1/rollouts.jsonl \
-  ::: python scripts/bench_sampler.py --limit 10 --reps 3 \
-  ::: python scripts/sample_shards.py --parallel 4 --split train --round 0 --grammar --out data/r0/rollouts.jsonl \
+$S --cpu c1 -- python scripts/sample.py --split train --limit 20 --grammar --out data/c1/rollouts.jsonl \
+  ::: python tests/test_c1_behavior_logprobs.py --rollouts data/c1/rollouts.jsonl
+$S --cpu r0main -- python scripts/sample_shards.py --parallel 4 --split train --round 0 --grammar --out data/r0/rollouts.jsonl \
   ::: python scripts/calibrate_round.py --rollouts data/r0/rollouts.jsonl --outdir data/r0 \
   ::: python eval/evaluate.py --name base --parallel 4
+$S --cpu bench -- python scripts/bench_sampler.py --limit 10 --reps 3      # naive vs A1 vs A1+A2 (Part A)
 ```
 C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`. If `calibrate_round.py`
 reports more than 60% zero-variance tasks, re-sample with `RL_FEWSHOT=2` in front (`--fresh`), and keep it for

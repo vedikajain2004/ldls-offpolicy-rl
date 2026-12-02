@@ -44,6 +44,7 @@ def main() -> None:
     ap.add_argument("--max-new", type=int, default=config.SAMPLER["max_new_tokens"])
     args = ap.parse_args()
     outdir = config.DATA_DIR / "bench"
+    outdir.mkdir(parents=True, exist_ok=True)
     rows = []
     for name in args.configs:
         for rep in range(args.reps):

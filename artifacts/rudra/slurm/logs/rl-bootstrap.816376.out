@@ -1,0 +1,47 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816376
+SLURM_JOB_NAME = rl-bootstrap
+SLURM_JOB_NODELIST = rpcn033
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 662664
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 662664
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816376 on rpcn033 (restart 0): bootstrap (cpu), segment 7, step 1/1
+== deadline 2026-12-03 01:34:40 (squeue time left: 38:13)
++ bash rudra/bootstrap_compute.sh 0
+bootstrap on rpcn033, 48 cores: Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz
+usage:
+  llama-rl-sampler -m model.gguf --prompts prompts.json --out raw.jsonl [options]
+sampler runs without the compiler module
+Traceback (most recent call last):
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 147, in <module>
+    main()
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 97, in main
+    sft(model, tok, args.sft_steps, args.seed)
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 115, in sft
+    tasks = [t for t in load_tasks() if t["split"] == "train"]
+                        ^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/rl/envutil.py", line 32, in load_tasks
+    return sqlkit.load_tasks(split)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/lab/env/sqlkit.py", line 47, in load_tasks
+    tasks = [json.loads(line) for line in TASKS_FILE.read_text(encoding="utf-8").splitlines() if line.strip()]
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/lib/python3.11/pathlib.py", line 1058, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/lib/python3.11/pathlib.py", line 1044, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/scratch/ldls-iiitd/ldls2026/group_1/rl-final/lab/data/tasks.jsonl'
+== exit 1 after 2 min

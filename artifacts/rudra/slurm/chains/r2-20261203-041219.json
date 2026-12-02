@@ -1,0 +1,99 @@
+{
+ "purpose": "r2",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "-m",
+  "rl.prepass",
+  "--rollouts",
+  "data/r1/rollouts.jsonl",
+  "data/r0/rollouts.jsonl",
+  "--old-adapter",
+  "runs/r1_pg/adapter",
+  "--out",
+  "data/r1/prepass_r1.pt"
+ ],
+ "steps": [
+  [
+   "python",
+   "-m",
+   "rl.prepass",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "data/r0/rollouts.jsonl",
+   "--old-adapter",
+   "runs/r1_pg/adapter",
+   "--out",
+   "data/r1/prepass_r1.pt"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "dpo",
+   "--init-adapter",
+   "runs/r1_pg/adapter",
+   "--dpo-ref",
+   "init",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--prepass",
+   "data/r1/prepass_r1.pt",
+   "--pairs",
+   "data/r1/pairs_tok.jsonl",
+   "--out",
+   "runs/r2_dpo"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--init-adapter",
+   "runs/r1_pg/adapter",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--stale",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r1/prepass_r1.pt",
+   "--out",
+   "runs/r2_pg"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r2",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816434"
+ ],
+ "dependents": [
+  "816435",
+  "816436"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261203-041219",
+ "history": [
+  {
+   "job": "816434",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 7.5,
+   "units": 3
+  }
+ ]
+}

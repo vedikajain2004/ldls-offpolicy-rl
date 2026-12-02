@@ -1,0 +1,51 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816359
+SLURM_JOB_NAME = rl-r0
+SLURM_JOB_NODELIST = rpcn033
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 675690
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 675690
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816359 on rpcn033 (restart 0): r0 (cpu), segment 1, step 1/6
+== deadline 2026-12-03 02:06:14 (squeue time left: 38:11)
++ python scripts/sample.py --split train --limit 20 --grammar --out data/c1/rollouts.jsonl
+20 tasks, shared prefix 570 tokens, suffix 18-23 tokens
+{
+ "out": "data/c1/rollouts.jsonl",
+ "mode": "a1",
+ "grammar": true,
+ "lora": null,
+ "round": 0,
+ "tasks": 20,
+ "completions": 160,
+ "mean_reward": 0.275,
+ "format_ok": 0.9938,
+ "truncated_at_max_new": 0.0063,
+ "generated_tokens": 8317,
+ "rollouts_per_hour": 3683.3907,
+ "prefill_tokens_per_task": 48.9,
+ "prefill_tokens_per_task_excl_prefix": 20.4,
+ "decode_tok_per_s": 65.1318,
+ "generated_tok_per_s": 53.1853,
+ "timed_tasks": 20,
+ "segments": 1,
+ "interrupted_segments": 0,
+ "peak_rss_gb": 2.0572,
+ "swapped": false,
+ "wall_s": 157.4226
+}
++ python tests/test_c1_behavior_logprobs.py --rollouts data/c1/rollouts.jsonl
+batch : 20 completions, 1239 tokens, max |diff| 4.45e-01, mean |diff| 2.23e-02
+replay: 8 completions, 651 tokens, max |diff| 0.00e+00, mean |diff| 0.00e+00
+C1 FAIL (tolerance 0.001)
+== exit 1 after 5 min

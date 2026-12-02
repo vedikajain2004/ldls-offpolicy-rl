@@ -1,0 +1,58 @@
+{
+ "purpose": "bench",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/bench_sampler.py",
+  "--limit",
+  "10",
+  "--reps",
+  "3"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/bench_sampler.py",
+   "--limit",
+   "10",
+   "--reps",
+   "3"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-bench",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 2,
+ "max_segments": 60,
+ "jobs": [
+  "816415",
+  "816417"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-021308",
+ "history": [
+  {
+   "job": "816415",
+   "segment": 1,
+   "rc": 1,
+   "minutes": 2.1,
+   "units": null
+  },
+  {
+   "job": "816417",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 30.2,
+   "units": 1
+  }
+ ]
+}

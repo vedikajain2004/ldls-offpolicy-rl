@@ -1,0 +1,97 @@
+{
+ "purpose": "r1eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "dpo-r1",
+  "--lora",
+  "runs/r1_dpo/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "dpo-r1",
+   "--lora",
+   "runs/r1_dpo/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r1",
+   "--lora",
+   "runs/r1_pg/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "naive-r1",
+   "--lora",
+   "runs/r1_naive/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "kto-r1",
+   "--lora",
+   "runs/r1_kto/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "tests/test_c5_roundtrip.py",
+   "--adapter",
+   "runs/r1_pg/adapter",
+   "--gguf-adapter",
+   "runs/r1_pg/adapter.gguf"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 6,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r1eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816421",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816422"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-025848",
+ "history": [
+  {
+   "job": "816422",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 27.7,
+   "units": 6
+  }
+ ]
+}

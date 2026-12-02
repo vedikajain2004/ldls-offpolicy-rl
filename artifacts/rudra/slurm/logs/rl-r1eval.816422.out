@@ -1,0 +1,1274 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816422
+SLURM_JOB_NAME = rl-r1eval
+SLURM_JOB_NODELIST = rpcn035
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 3941555
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 3941555
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816422 on rpcn035 (restart 0): r1eval (cpu), segment 1, step 1/6
+== deadline 2026-12-03 03:45:24 (squeue time left: 39:12)
++ python eval/evaluate.py --name dpo-r1 --lora runs/r1_dpo/adapter --parallel 4
+INFO:lora-to-gguf:Loading base model: Llama-3.2-1B-Instruct
+INFO:lora-to-gguf:Using model architecture: LlamaForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:lora-to-gguf:Exporting model...
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:runs/r1_dpo/adapter.gguf: n_tensors = 224, total_size = 22.5M
+Writing:   0%|          | 0.00/22.5M [00:00<?, ?byte/s]Writing:   5%|▍         | 1.06M/22.5M [00:00<00:02, 9.81Mbyte/s]Writing:  54%|█████▍    | 12.3M/22.5M [00:00<00:00, 67.3Mbyte/s]Writing: 100%|██████████| 22.5M/22.5M [00:00<00:00, 76.9Mbyte/s]
+INFO:lora-to-gguf:Model successfully exported to runs/r1_dpo/adapter.gguf
+{
+ "path": "A: convert_lora_to_gguf + --lora on Q4_K_M base",
+ "adapter_gguf": "runs/r1_dpo/adapter.gguf",
+ "sha256": "3afe30e81ad1ada4d7bcc30cea239ff312c2b8e9ed485281c333f180cd9a39f4",
+ "base_gguf": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+}
+4 sampler processes x 12 threads -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/dpo-r1.jsonl
+merged 40 tasks from 4 shards -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/dpo-r1.jsonl
+{
+ "out": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/dpo-r1.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "heldout",
+  "-G",
+  "16",
+  "--seed",
+  "7",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "--round",
+  "-1",
+  "--grammar",
+  "--lora",
+  "runs/r1_dpo/adapter.gguf"
+ ],
+ "tasks": 40,
+ "completions": 640,
+ "mean_reward": 0.1546875,
+ "format_ok": 0.971875,
+ "rollouts_per_hour": 8497.302663779574,
+ "peak_rss_gb_per_process": 2.61412864,
+ "interrupted_segments": 0
+}
+{
+ "tasks": 40,
+ "pass@1": 0.1546875,
+ "pass@8": 0.46364024864024866,
+ "by_tier": {
+  "1": {
+   "pass@1": 0.2125,
+   "pass@8": 0.7647319347319347,
+   "tasks": 10
+  },
+  "2": {
+   "pass@1": 0.39375,
+   "pass@8": 0.9898290598290599,
+   "tasks": 10
+  },
+  "3": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  },
+  "4": {
+   "pass@1": 0.0125,
+   "pass@8": 0.1,
+   "tasks": 10
+  }
+ },
+ "format_ok": 0.971875,
+ "name": "dpo-r1",
+ "lora": "runs/r1_dpo/adapter.gguf",
+ "G": 16,
+ "grammar": true,
+ "seed": 7
+}
++ python eval/evaluate.py --name pg-r1 --lora runs/r1_pg/adapter --parallel 4
+INFO:lora-to-gguf:Loading base model: Llama-3.2-1B-Instruct
+INFO:lora-to-gguf:Using model architecture: LlamaForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:lora-to-gguf:Exporting model...
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:runs/r1_pg/adapter.gguf: n_tensors = 224, total_size = 22.5M
+Writing:   0%|          | 0.00/22.5M [00:00<?, ?byte/s]Writing:  12%|█▏        | 2.80M/22.5M [00:00<00:00, 28.0Mbyte/s]Writing:  58%|█████▊    | 13.0M/22.5M [00:00<00:00, 71.2Mbyte/s]Writing: 100%|██████████| 22.5M/22.5M [00:00<00:00, 77.5Mbyte/s]
+INFO:lora-to-gguf:Model successfully exported to runs/r1_pg/adapter.gguf
+{
+ "path": "A: convert_lora_to_gguf + --lora on Q4_K_M base",
+ "adapter_gguf": "runs/r1_pg/adapter.gguf",
+ "sha256": "8f6c92bf2394711412616589bb10335a4b802821efdcc3dee1c749f9ec4fa5df",
+ "base_gguf": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+}
+4 sampler processes x 12 threads -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/pg-r1.jsonl
+merged 40 tasks from 4 shards -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/pg-r1.jsonl
+{
+ "out": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/pg-r1.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "heldout",
+  "-G",
+  "16",
+  "--seed",
+  "7",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "--round",
+  "-1",
+  "--grammar",
+  "--lora",
+  "runs/r1_pg/adapter.gguf"
+ ],
+ "tasks": 40,
+ "completions": 640,
+ "mean_reward": 0.1671875,
+ "format_ok": 0.9859375,
+ "rollouts_per_hour": 11652.676620001923,
+ "peak_rss_gb_per_process": 2.605969408,
+ "interrupted_segments": 0
+}
+{
+ "tasks": 40,
+ "pass@1": 0.1671875,
+ "pass@8": 0.3823212898212899,
+ "by_tier": {
+  "1": {
+   "pass@1": 0.10625,
+   "pass@8": 0.5296503496503496,
+   "tasks": 10
+  },
+  "2": {
+   "pass@1": 0.5625,
+   "pass@8": 0.9996348096348097,
+   "tasks": 10
+  },
+  "3": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  },
+  "4": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  }
+ },
+ "format_ok": 0.9859375,
+ "name": "pg-r1",
+ "lora": "runs/r1_pg/adapter.gguf",
+ "G": 16,
+ "grammar": true,
+ "seed": 7
+}
++ python eval/evaluate.py --name naive-r1 --lora runs/r1_naive/adapter --parallel 4
+INFO:lora-to-gguf:Loading base model: Llama-3.2-1B-Instruct
+INFO:lora-to-gguf:Using model architecture: LlamaForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:lora-to-gguf:Exporting model...
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:runs/r1_naive/adapter.gguf: n_tensors = 224, total_size = 22.5M
+Writing:   0%|          | 0.00/22.5M [00:00<?, ?byte/s]Writing:  15%|█▌        | 3.47M/22.5M [00:00<00:00, 34.4Mbyte/s]Writing:  67%|██████▋   | 15.1M/22.5M [00:00<00:00, 81.1Mbyte/s]Writing: 100%|██████████| 22.5M/22.5M [00:00<00:00, 85.1Mbyte/s]
+INFO:lora-to-gguf:Model successfully exported to runs/r1_naive/adapter.gguf
+{
+ "path": "A: convert_lora_to_gguf + --lora on Q4_K_M base",
+ "adapter_gguf": "runs/r1_naive/adapter.gguf",
+ "sha256": "181634017ff8b7b61dca832b926403ce6529f37f9540a493a5944723f73694c0",
+ "base_gguf": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+}
+4 sampler processes x 12 threads -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/naive-r1.jsonl
+merged 40 tasks from 4 shards -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/naive-r1.jsonl
+{
+ "out": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/naive-r1.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "heldout",
+  "-G",
+  "16",
+  "--seed",
+  "7",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "--round",
+  "-1",
+  "--grammar",
+  "--lora",
+  "runs/r1_naive/adapter.gguf"
+ ],
+ "tasks": 40,
+ "completions": 640,
+ "mean_reward": 0.1453125,
+ "format_ok": 0.9921875,
+ "rollouts_per_hour": 12193.103374446833,
+ "peak_rss_gb_per_process": 2.605965312,
+ "interrupted_segments": 0
+}
+{
+ "tasks": 40,
+ "pass@1": 0.1453125,
+ "pass@8": 0.31970085470085474,
+ "by_tier": {
+  "1": {
+   "pass@1": 0.05,
+   "pass@8": 0.27999999999999997,
+   "tasks": 10
+  },
+  "2": {
+   "pass@1": 0.53125,
+   "pass@8": 0.9988034188034188,
+   "tasks": 10
+  },
+  "3": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  },
+  "4": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  }
+ },
+ "format_ok": 0.9921875,
+ "name": "naive-r1",
+ "lora": "runs/r1_naive/adapter.gguf",
+ "G": 16,
+ "grammar": true,
+ "seed": 7
+}
++ python eval/evaluate.py --name kto-r1 --lora runs/r1_kto/adapter --parallel 4
+INFO:lora-to-gguf:Loading base model: Llama-3.2-1B-Instruct
+INFO:lora-to-gguf:Using model architecture: LlamaForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:lora-to-gguf:Exporting model...
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.0.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.0.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.1.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.1.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.10.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.10.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.11.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.11.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.12.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.12.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.13.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.13.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.14.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.14.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.15.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.ffn_up.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_k.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_q.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.15.attn_v.weight.lora_b, torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.2.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.2.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.3.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.3.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.4.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.4.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.5.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.5.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.6.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.6.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.7.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.7.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.8.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.8.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_a, torch.float32 --> F16, shape = {8192, 16}
+INFO:hf-to-gguf:blk.9.ffn_down.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight.lora_b, torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.ffn_up.weight.lora_b,  torch.float32 --> F16, shape = {16, 8192}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_k.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_a, torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_output.weight.lora_b, torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_q.weight.lora_b,  torch.float32 --> F16, shape = {16, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_a,  torch.float32 --> F16, shape = {2048, 16}
+INFO:hf-to-gguf:blk.9.attn_v.weight.lora_b,  torch.float32 --> F16, shape = {16, 512}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:runs/r1_kto/adapter.gguf: n_tensors = 224, total_size = 22.5M
+Writing:   0%|          | 0.00/22.5M [00:00<?, ?byte/s]Writing:   5%|▍         | 1.06M/22.5M [00:00<00:02, 10.6Mbyte/s]Writing:  67%|██████▋   | 15.2M/22.5M [00:00<00:00, 87.0Mbyte/s]Writing: 100%|██████████| 22.5M/22.5M [00:00<00:00, 91.6Mbyte/s]
+INFO:lora-to-gguf:Model successfully exported to runs/r1_kto/adapter.gguf
+{
+ "path": "A: convert_lora_to_gguf + --lora on Q4_K_M base",
+ "adapter_gguf": "runs/r1_kto/adapter.gguf",
+ "sha256": "f478f2ace21c12e9d53446a0b3aa442c34f8ac4e158e067a958e79d8cd1ef10b",
+ "base_gguf": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+}
+4 sampler processes x 12 threads -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/kto-r1.jsonl
+merged 40 tasks from 4 shards -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/kto-r1.jsonl
+{
+ "out": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/kto-r1.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "heldout",
+  "-G",
+  "16",
+  "--seed",
+  "7",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "--round",
+  "-1",
+  "--grammar",
+  "--lora",
+  "runs/r1_kto/adapter.gguf"
+ ],
+ "tasks": 40,
+ "completions": 640,
+ "mean_reward": 0.2515625,
+ "format_ok": 0.6890625,
+ "rollouts_per_hour": 4522.3947556106905,
+ "peak_rss_gb_per_process": 2.606440448,
+ "interrupted_segments": 0
+}
+{
+ "tasks": 40,
+ "pass@1": 0.2515625,
+ "pass@8": 0.4923853923853924,
+ "by_tier": {
+  "1": {
+   "pass@1": 0.4625,
+   "pass@8": 0.9702408702408702,
+   "tasks": 10
+  },
+  "2": {
+   "pass@1": 0.54375,
+   "pass@8": 0.9993006993006992,
+   "tasks": 10
+  },
+  "3": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  },
+  "4": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  }
+ },
+ "format_ok": 0.6890625,
+ "name": "kto-r1",
+ "lora": "runs/r1_kto/adapter.gguf",
+ "G": 16,
+ "grammar": true,
+ "seed": 7
+}
++ python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --gguf-adapter runs/r1_pg/adapter.gguf
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+{
+ "path": "A (--lora)",
+ "hf_mode": "teacher",
+ "hf_dtype": "torch.float32",
+ "prompts": 20,
+ "greedy_exact_agreement": 0.0,
+ "mean_common_prefix_frac": 0.14867659227298338,
+ "perplexity_on_heldout_gold": {
+  "llama_adapter": 1.6415572660697615,
+  "llama_base_q4": 1.6094235481415489,
+  "hf_merged": 1.6574385129283036,
+  "hf_base": 1.6194556213233413
+ },
+ "verifier_score_agreement_lower_bound": 0.0
+}
++ python eval/evaluate.py --table
+| model | pass@1 | pass@8 | tier 1 p@1 | tier 2 p@1 | tier 3 p@1 | tier 4 p@1 | format ok |
+|---|---|---|---|---|---|---|---|
+| base | 0.122 | 0.324 | 0.044 | 0.444 | 0.000 | 0.000 | 1.00 |
+| dpo-r1 | 0.155 | 0.464 | 0.212 | 0.394 | 0.000 | 0.013 | 0.97 |
+| pg-r1 | 0.167 | 0.382 | 0.106 | 0.562 | 0.000 | 0.000 | 0.99 |
+| naive-r1 | 0.145 | 0.320 | 0.050 | 0.531 | 0.000 | 0.000 | 0.99 |
+| base-twoshot | 0.098 | 0.403 | 0.169 | 0.225 | 0.000 | 0.000 | 0.99 |
+| kto-r1 | 0.252 | 0.492 | 0.463 | 0.544 | 0.000 | 0.000 | 0.69 |
+== exit 0 after 27 min

@@ -1,0 +1,44 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816417
+SLURM_JOB_NAME = rl-bench
+SLURM_JOB_NODELIST = rpcn040
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 3419358
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 3419358
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816417 on rpcn040 (restart 0): bench (cpu), segment 2, step 1/1
+== deadline 2026-12-03 02:59:38 (squeue time left: 38:24)
++ python scripts/bench_sampler.py --limit 10 --reps 3
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep0.jsonl --mode naive
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep1.jsonl --mode naive
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep2.jsonl --mode naive
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep0.jsonl
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep1.jsonl
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep2.jsonl
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep0.jsonl --grammar
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep1.jsonl --grammar
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep2.jsonl --grammar
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep0.jsonl --grammar --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep1.jsonl --grammar --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep2.jsonl --grammar --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep0.jsonl --no-kv-f32 --fa on
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep1.jsonl --no-kv-f32 --fa on
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep2.jsonl --no-kv-f32 --fa on
+
+config            rollouts/h  prefill/task  decode tok/s  RSS GB  same as naive
+naive                   1223          4726          41.1    1.50              -
+A1                      2863            87          53.3    2.18             2%
+A1+A2                   5297            87          64.1    2.21             4%
+A1+A2 unified           7300            87          93.1    1.75             4%
+A1 f16-KV FA            3695            84          68.3    1.80             2%
+== exit 0 after 30 min

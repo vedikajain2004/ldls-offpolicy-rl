@@ -1,0 +1,165 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816414
+SLURM_JOB_NAME = rl-r0main
+SLURM_JOB_NODELIST = rpcn034
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 237474
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 237474
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816414 on rpcn034 (restart 0): r0main (cpu), segment 1, step 1/3
+== deadline 2026-12-03 02:53:32 (squeue time left: 37:57)
++ python scripts/sample_shards.py --parallel 4 --split train --round 0 --grammar --out data/r0/rollouts.jsonl
+4 sampler processes x 12 threads -> data/r0/rollouts.jsonl
+merged 212 tasks from 4 shards -> data/r0/rollouts.jsonl
+{
+ "out": "data/r0/rollouts.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "train",
+  "--round",
+  "0",
+  "--grammar"
+ ],
+ "tasks": 212,
+ "completions": 1696,
+ "mean_reward": 0.11320754716981132,
+ "format_ok": 0.9852594339622641,
+ "rollouts_per_hour": 10973.10836652901,
+ "peak_rss_gb_per_process": 2.038235136,
+ "interrupted_segments": 0
+}
++ python scripts/calibrate_round.py --rollouts data/r0/rollouts.jsonl --outdir data/r0
+model: Llama-3.2-1B-Instruct-Q4_K_M   split: train   tasks: 212   completions: 1696   G = 8
+format ok: 98.5%   verifier timeouts: 0   crashes: 0
+mean pass rate: 0.113
+
+tasks by k = number of correct completions out of 8:
+  k=0   130  ##################################################
+  k=1    32  ############
+  k=2    18  #######
+  k=3    19  #######
+  k=4     6  ##
+  k=5     2  #
+  k=6     2  #
+  k=7     3  #
+  k=8     0  
+
+all wrong (k=0):  130 (61%)
+all right (k=G):    0 (0%)
+-> 61% of prompts give GRPO zero gradient.
+
+tier   tasks   mean pass rate   zero-gradient
+  1      40        0.300           18%
+  2      50        0.147           50%
+  3      60        0.062           68%
+  4      62        0.014           92%
+
+keep set (0 < k < G): 82 tasks -> out/keep_train.jsonl
+per-task pass rates     -> out/passrate_train.csv
+
+tasks: 212   with contrast: 82   no contrast (k=0 or k=G): 130
+pairs written: 96 -> data/r0/pairs.jsonl   (dropped for length mismatch: 35)
+
+mean length in characters        chosen   rejected
+  random pairing                    121        210
+  length-matched pairing            133        137
+
+{
+ "rollouts": "data/r0/rollouts.jsonl",
+ "tasks": 212,
+ "G": 8,
+ "mean_train_reward": 0.11320754716981132,
+ "zero_variance_fraction": 0.6132075471698113,
+ "k_hist": {
+  "0": 130,
+  "1": 32,
+  "2": 18,
+  "3": 19,
+  "4": 6,
+  "5": 2,
+  "6": 2,
+  "7": 3,
+  "8": 0
+ },
+ "keep_tasks": 82,
+ "pairs": 96,
+ "dpo_completions_used": 192,
+ "pg_completions_used": 656,
+ "format_ok": 0.985
+}
+
+!! 61% of tasks have k = 0 or k = 8 (> 60%).  The brief asks you to retune: re-sample with a few-shot block in the shared prefix, e.g.  RL_FEWSHOT=2 python scripts/sample.py ...
++ python eval/evaluate.py --name base --parallel 4
+4 sampler processes x 12 threads -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/base.jsonl
+merged 40 tasks from 4 shards -> /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/base.jsonl
+{
+ "out": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/eval/base.jsonl",
+ "parallel": 4,
+ "threads_per_process": 12,
+ "args": [
+  "--split",
+  "heldout",
+  "-G",
+  "16",
+  "--seed",
+  "7",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "--round",
+  "-1",
+  "--grammar"
+ ],
+ "tasks": 40,
+ "completions": 640,
+ "mean_reward": 0.121875,
+ "format_ok": 0.996875,
+ "rollouts_per_hour": 13002.36000741982,
+ "peak_rss_gb_per_process": 2.58185216,
+ "interrupted_segments": 0
+}
+{
+ "tasks": 40,
+ "pass@1": 0.121875,
+ "pass@8": 0.3243395493395494,
+ "by_tier": {
+  "1": {
+   "pass@1": 0.04375,
+   "pass@8": 0.30333333333333334,
+   "tasks": 10
+  },
+  "2": {
+   "pass@1": 0.44375,
+   "pass@8": 0.994024864024864,
+   "tasks": 10
+  },
+  "3": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  },
+  "4": {
+   "pass@1": 0.0,
+   "pass@8": 0.0,
+   "tasks": 10
+  }
+ },
+ "format_ok": 0.996875,
+ "name": "base",
+ "lora": null,
+ "G": 16,
+ "grammar": true,
+ "seed": 7
+}
+== exit 0 after 16 min

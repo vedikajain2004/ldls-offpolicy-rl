@@ -1,0 +1,47 @@
+{
+ "purpose": "async-sampler",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/async_sampler.py",
+  "--worker",
+  "0",
+  "--of",
+  "1"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/async_sampler.py",
+   "--worker",
+   "0",
+   "--of",
+   "1"
+  ]
+ ],
+ "step": 0,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-async-sampler",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816444",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816446"
+ ],
+ "dependents": [],
+ "status": "running",
+ "smoke_skipped": null,
+ "created": "20261203-043635",
+ "current": {
+  "job": "816446",
+  "start": 1796253134.8988445,
+  "node": "rpcn038",
+  "restart": 0
+ }
+}

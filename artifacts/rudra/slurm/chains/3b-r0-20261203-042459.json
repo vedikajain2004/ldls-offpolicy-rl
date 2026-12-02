@@ -1,0 +1,76 @@
+{
+ "purpose": "3b-r0",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/sample_shards.py",
+  "--parallel",
+  "4",
+  "--split",
+  "train",
+  "--round",
+  "0",
+  "--grammar",
+  "--out",
+  "data/3b/r0/rollouts.jsonl"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/sample_shards.py",
+   "--parallel",
+   "4",
+   "--split",
+   "train",
+   "--round",
+   "0",
+   "--grammar",
+   "--out",
+   "data/3b/r0/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "scripts/calibrate_round.py",
+   "--rollouts",
+   "data/3b/r0/rollouts.jsonl",
+   "--outdir",
+   "data/3b/r0"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "base",
+   "--parallel",
+   "4"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-3b-r0",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816439"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-042459",
+ "history": [
+  {
+   "job": "816439",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 17.5,
+   "units": 3
+  }
+ ]
+}

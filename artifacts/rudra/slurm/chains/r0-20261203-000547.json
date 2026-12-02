@@ -1,0 +1,107 @@
+{
+ "purpose": "r0",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/sample.py",
+  "--split",
+  "train",
+  "--limit",
+  "20",
+  "--grammar",
+  "--out",
+  "data/c1/rollouts.jsonl"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/sample.py",
+   "--split",
+   "train",
+   "--limit",
+   "20",
+   "--grammar",
+   "--out",
+   "data/c1/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "tests/test_c1_behavior_logprobs.py",
+   "--rollouts",
+   "data/c1/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "scripts/bench_sampler.py",
+   "--limit",
+   "10",
+   "--reps",
+   "3"
+  ],
+  [
+   "python",
+   "scripts/sample_shards.py",
+   "--parallel",
+   "4",
+   "--split",
+   "train",
+   "--round",
+   "0",
+   "--grammar",
+   "--out",
+   "data/r0/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "scripts/calibrate_round.py",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--outdir",
+   "data/r0"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "base",
+   "--parallel",
+   "4"
+  ]
+ ],
+ "step": 2,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r0",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 2,
+ "max_segments": 60,
+ "jobs": [
+  "816359",
+  "816413"
+ ],
+ "dependents": [],
+ "status": "cancelled",
+ "smoke_skipped": null,
+ "created": "20261203-000547",
+ "history": [
+  {
+   "job": "816359",
+   "segment": 1,
+   "rc": 1,
+   "minutes": 5.1,
+   "units": 1
+  },
+  {
+   "job": "816413",
+   "segment": 2,
+   "rc": 130,
+   "minutes": 3.6,
+   "units": 1
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "purpose": "r1abl",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "-m",
+  "rl.train",
+  "--loss",
+  "pg",
+  "--no-std-norm",
+  "--rollouts",
+  "data/r0/rollouts.jsonl",
+  "--prepass",
+  "data/r0/prepass_base.pt",
+  "--out",
+  "runs/r1_pg_nostd"
+ ],
+ "steps": [
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--no-std-norm",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_nostd"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "kto",
+   "--kto-data",
+   "pairs",
+   "--pairs",
+   "data/r0/pairs_tok.jsonl",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_kto_pairs"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "kto",
+   "--kto-data",
+   "signal",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_kto_signal"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r1abl",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816430"
+ ],
+ "dependents": [
+  "816431"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261203-035244",
+ "history": [
+  {
+   "job": "816430",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 6.1,
+   "units": 3
+  }
+ ]
+}

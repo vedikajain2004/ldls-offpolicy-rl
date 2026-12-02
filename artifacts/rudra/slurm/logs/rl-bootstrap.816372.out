@@ -1,0 +1,806 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816372
+SLURM_JOB_NAME = rl-bootstrap
+SLURM_JOB_NODELIST = rpcn033
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 647969
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 647969
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816372 on rpcn033 (restart 0): bootstrap (cpu), segment 6, step 1/1
+== deadline 2026-12-03 01:24:30 (squeue time left: 38:09)
++ bash rudra/bootstrap_compute.sh 0
+bootstrap on rpcn033, 48 cores: Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz
+compiler: g++ (GCC) 12.4.0
+cmake: cmake version 3.31.6, generator: Unix Makefiles
++ cmake -S /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp -B /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=OFF -DGGML_VULKAN=OFF -DGGML_METAL=OFF -DGGML_HIP=OFF -DGGML_SYCL=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc
+-- The C compiler identification is GNU 12.4.0
+-- The CXX compiler identification is GNU 12.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /home/apps/Compiler/gcc/gcc-12.4.0/executables/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /home/apps/Compiler/gcc/gcc-12.4.0/executables/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- llama.cpp version: 0.9.0-dev
+CMAKE_BUILD_TYPE=Release
+-- Could NOT find Git (missing: GIT_EXECUTABLE) 
+-- Could NOT find Git (missing: GIT_EXECUTABLE) 
+CMake Warning at cmake/build-info.cmake:14 (message):
+  Git not found.  Build info will not be accurate.
+Call Stack (most recent call first):
+  CMakeLists.txt:151 (include)
+
+
+-- The ASM compiler identification is GNU
+-- Found assembler: /home/apps/Compiler/gcc/gcc-12.4.0/executables/bin/gcc
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: x86_64
+-- GGML_SYSTEM_ARCH: x86
+-- Found OpenMP_C: -fopenmp (found version "4.5")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- Including CPU backend
+-- x86 detected
+-- Adding CPU backend variant ggml-cpu: -march=native 
+-- ggml version: 0.29.0
+-- ggml commit:  unknown
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - found
+-- Found OpenSSL: /usr/lib64/libcrypto.so (found version "1.1.1k")
+-- Performing Test OPENSSL_VERSION_SUPPORTED
+-- Performing Test OPENSSL_VERSION_SUPPORTED - Failed
+-- Generating embedded license file for target: llama-app
+-- Configuring done (10.4s)
+-- Generating done (1.5s)
+-- Build files have been written to: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build
++ cmake --build /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build --config Release -j 48 --target llama-rl-sampler llama-quantize llama-perplexity llama-tokenize llama-bench
+[  0%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o
+[  4%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o
+[  4%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o
+[  4%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o
+[  8%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o
+[  8%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o
+[  8%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o
+[ 12%] Building C object ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o
+[ 12%] Building CXX object ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o
+[ 12%] Linking CXX static library libggml-base.a
+[ 12%] Built target ggml-base
+[ 16%] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o
+[ 16%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o
+[ 16%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o
+[ 20%] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o
+[ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o
+[ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o
+[ 20%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o
+[ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o
+[ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o
+[ 25%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o
+[ 29%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o
+[ 29%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o
+[ 29%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o
+[ 33%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o
+[ 33%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o
+[ 33%] Building C object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o
+[ 37%] Building CXX object ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.o
+[ 37%] Linking CXX static library libggml-cpu.a
+[ 37%] Built target ggml-cpu
+[ 37%] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o
+[ 41%] Building CXX object ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o
+[ 41%] Linking CXX static library libggml.a
+[ 41%] Built target ggml
+[ 41%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o
+[ 45%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o
+[ 45%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o
+[ 45%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o
+[ 50%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o
+[ 54%] Building CXX object src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o
+[ 58%] Building CXX object src/CMakeFiles/llama.dir/llama-adapter.cpp.o
+[ 58%] Building CXX object src/CMakeFiles/llama.dir/llama.cpp.o
+[ 58%] Building CXX object src/CMakeFiles/llama.dir/llama-arch.cpp.o
+[ 62%] Building CXX object src/CMakeFiles/llama.dir/llama-chat.cpp.o
+[ 62%] Building CXX object src/CMakeFiles/llama.dir/llama-batch.cpp.o
+[ 66%] Building CXX object src/CMakeFiles/llama.dir/llama-context.cpp.o
+[ 66%] Building CXX object src/CMakeFiles/llama.dir/llama-cparams.cpp.o
+[ 66%] Building CXX object src/CMakeFiles/llama.dir/llama-grammar.cpp.o
+[ 66%] Building CXX object src/CMakeFiles/llama.dir/llama-graph.cpp.o
+[ 70%] Building CXX object src/CMakeFiles/llama.dir/llama-impl.cpp.o
+[ 70%] Building CXX object src/CMakeFiles/llama.dir/llama-hparams.cpp.o
+[ 70%] Building CXX object src/CMakeFiles/llama.dir/llama-io.cpp.o
+[ 75%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o
+[ 75%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o
+[ 75%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o
+[ 79%] Building CXX object src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o
+[ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o
+[ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-memory.cpp.o
+[ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o
+[ 83%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o
+[ 87%] Building CXX object src/CMakeFiles/llama.dir/llama-mmap.cpp.o
+[ 87%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o
+[ 87%] Building CXX object src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/llama-model-loader.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/llama-model-saver.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/llama-model.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/unicode.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/llama-sampler.cpp.o
+[ 91%] Building CXX object src/CMakeFiles/llama.dir/llama-vocab.cpp.o
+[100%] Building CXX object src/CMakeFiles/llama.dir/unicode-data.cpp.o
+[100%] Building CXX object src/CMakeFiles/llama.dir/llama-quant.cpp.o
+In file included from /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/string:50,
+                 from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-arch.h:5,
+                 from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-batch.h:5,
+                 from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-kv-cache.h:3,
+                 from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-kv-cache.cpp:1:
+In static member function ‘static _Up* std::__copy_move<_IsMove, true, std::random_access_iterator_tag>::__copy_m(_Tp*, _Tp*, _Up*) [with _Tp = const int; _Up = int; bool _IsMove = false]’,
+    inlined from ‘_OI std::__copy_move_a2(_II, _II, _OI) [with bool _IsMove = false; _II = const int*; _OI = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_algobase.h:501:30,
+    inlined from ‘_OI std::__copy_move_a1(_II, _II, _OI) [with bool _IsMove = false; _II = const int*; _OI = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_algobase.h:528:42,
+    inlined from ‘_OI std::__copy_move_a(_II, _II, _OI) [with bool _IsMove = false; _II = const int*; _OI = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_algobase.h:535:31,
+    inlined from ‘_OI std::copy(_II, _II, _OI) [with _II = const int*; _OI = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_algobase.h:626:7,
+    inlined from ‘static _ForwardIterator std::__uninitialized_copy<true>::__uninit_copy(_InputIterator, _InputIterator, _ForwardIterator) [with _InputIterator = const int*; _ForwardIterator = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_uninitialized.h:147:27,
+    inlined from ‘_ForwardIterator std::uninitialized_copy(_InputIterator, _InputIterator, _ForwardIterator) [with _InputIterator = const int*; _ForwardIterator = int*]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_uninitialized.h:185:15,
+    inlined from ‘_ForwardIterator std::__uninitialized_copy_a(_InputIterator, _InputIterator, _ForwardIterator, allocator<_Tp>&) [with _InputIterator = const int*; _ForwardIterator = int*; _Tp = int]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_uninitialized.h:372:37,
+    inlined from ‘void std::vector<_Tp, _Alloc>::_M_assign_aux(_ForwardIterator, _ForwardIterator, std::forward_iterator_tag) [with _ForwardIterator = const int*; _Tp = int; _Alloc = std::allocator<int>]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/vector.tcc:339:35,
+    inlined from ‘std::vector<_Tp, _Alloc>& std::vector<_Tp, _Alloc>::operator=(std::initializer_list<_Tp>) [with _Tp = int; _Alloc = std::allocator<int>]’ at /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_vector.h:787:21,
+    inlined from ‘std::vector<llama_kv_rows_slice> get_kv_rows_slices(const llama_ubatch&, uint32_t, uint32_t, llama_swa_type)’ at /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-kv-cache.cpp:1366:58:
+/home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/stl_algobase.h:434:30: warning: ‘void* __builtin_memcpy(void*, const void*, long unsigned int)’ reading between 5 and 9223372036854775807 bytes from a region of size 4 [-Wstringop-overread]
+  434 |             __builtin_memmove(__result, __first, sizeof(_Tp) * _Num);
+      |             ~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-kv-cache.cpp: In function ‘std::vector<llama_kv_rows_slice> get_kv_rows_slices(const llama_ubatch&, uint32_t, uint32_t, llama_swa_type)’:
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/src/llama-kv-cache.cpp:1366:58: note: at offset [0, 3] into source object ‘<anonymous>’ of size 4
+ 1366 |             res[s].seq_ids = { ubatch.seq_id[s*n_tps][0] };
+      |                                                          ^
+[100%] Linking CXX static library libllama.a
+[100%] Built target llama
+[100%] Building CXX object examples/rl_sampler/CMakeFiles/llama-rl-sampler.dir/rl_sampler.cpp.o
+In file included from /home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/random:51,
+                 from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/examples/rl_sampler/rl_sampler.cpp:40:
+In member function ‘std::mersenne_twister_engine<_UIntType, __w, __n, __m, __r, __a, __u, __d, __s, __b, __t, __c, __l, __f>::result_type std::mersenne_twister_engine<_UIntType, __w, __n, __m, __r, __a, __u, __d, __s, __b, __t, __c, __l, __f>::operator()() [with _UIntType = long unsigned int; long unsigned int __w = 64; long unsigned int __n = 312; long unsigned int __m = 156; long unsigned int __r = 31; _UIntType __a = 13043109905998158313; long unsigned int __u = 29; _UIntType __d = 6148914691236517205; long unsigned int __s = 17; _UIntType __b = 8202884508482404352; long unsigned int __t = 37; _UIntType __c = 18444473444759240704; long unsigned int __l = 43; _UIntType __f = 6364136223846793005]’,
+    inlined from ‘double uniform01(std::mt19937_64&)’ at /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/examples/rl_sampler/rl_sampler.cpp:176:70,
+    inlined from ‘StepOut Stepper::step(const float*, Grammar*, std::mt19937_64*, llama_token, bool)’ at /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/examples/rl_sampler/rl_sampler.cpp:339:43,
+    inlined from ‘Completion rescore_batch(const Args&, Engine&, Stepper&, const Prompts&, const Task&, const std::string&, const std::vector<int>&)’ at /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/examples/rl_sampler/rl_sampler.cpp:551:27,
+    inlined from ‘int main(int, char**)’ at /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/examples/rl_sampler/rl_sampler.cpp:646:46:
+/home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/random.tcc:459:20: warning: ‘this’ pointer is null [-Wnonnull]
+  459 |         _M_gen_rand();
+      |         ~~~~~~~~~~~^~
+/home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/random.tcc: In function ‘int main(int, char**)’:
+/home/apps/Compiler/gcc/gcc-12.4.0/executables/include/c++/12.4.0/bits/random.tcc:397:5: note: in a call to non-static member function ‘void std::mersenne_twister_engine<_UIntType, __w, __n, __m, __r, __a, __u, __d, __s, __b, __t, __c, __l, __f>::_M_gen_rand() [with _UIntType = long unsigned int; long unsigned int __w = 64; long unsigned int __n = 312; long unsigned int __m = 156; long unsigned int __r = 31; _UIntType __a = 13043109905998158313; long unsigned int __u = 29; _UIntType __d = 6148914691236517205; long unsigned int __s = 17; _UIntType __b = 8202884508482404352; long unsigned int __t = 37; _UIntType __c = 18444473444759240704; long unsigned int __l = 43; _UIntType __f = 6364136223846793005]’
+  397 |     mersenne_twister_engine<_UIntType, __w, __n, __m, __r, __a, __u, __d,
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  398 |                             __s, __b, __t, __c, __l, __f>::
+      |                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[100%] Linking CXX executable ../../bin/llama-rl-sampler
+[100%] Built target llama-rl-sampler
+[  0%] Building CXX object common/CMakeFiles/llama-common-base.dir/build-info.cpp.o
+[  0%] Building CXX object vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o
+[  6%] Built target ggml-base
+[ 20%] Built target ggml-cpu
+[ 22%] Built target ggml
+[ 53%] Built target llama
+[ 55%] Linking CXX static library libllama-common-base.a
+[ 55%] Built target llama-common-base
+[ 55%] Linking CXX static library libcpp-httplib.a
+[ 55%] Built target cpp-httplib
+[ 55%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o
+[ 55%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o
+[ 57%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o
+[ 57%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o
+[ 57%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o
+[ 60%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o
+[ 60%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o
+[ 60%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o
+[ 62%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o
+[ 62%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o
+[ 62%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o
+[ 64%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o
+[ 64%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o
+[ 64%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o
+[ 64%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o
+[ 66%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o
+[ 66%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o
+[ 66%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o
+[ 68%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o
+[ 68%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o
+[ 68%] Building CXX object common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o
+[ 71%] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o
+[ 71%] Building CXX object common/CMakeFiles/llama-common.dir/arg.cpp.o
+[ 73%] Building CXX object common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o
+[ 73%] Building CXX object common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o
+[ 73%] Building CXX object common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o
+[ 73%] Building CXX object common/CMakeFiles/llama-common.dir/chat.cpp.o
+[ 75%] Building CXX object common/CMakeFiles/llama-common.dir/debug.cpp.o
+[ 75%] Building CXX object common/CMakeFiles/llama-common.dir/console.cpp.o
+[ 77%] Building CXX object common/CMakeFiles/llama-common.dir/common.cpp.o
+[ 77%] Building CXX object common/CMakeFiles/llama-common.dir/file-lock.cpp.o
+[ 77%] Building CXX object common/CMakeFiles/llama-common.dir/fit.cpp.o
+[ 77%] Building CXX object common/CMakeFiles/llama-common.dir/download.cpp.o
+[ 80%] Building CXX object common/CMakeFiles/llama-common.dir/hf-cache.cpp.o
+[ 80%] Building CXX object common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o
+[ 80%] Building CXX object common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o
+[ 80%] Building CXX object common/CMakeFiles/llama-common.dir/json-schema.cpp.o
+[ 82%] Building CXX object common/CMakeFiles/llama-common.dir/log.cpp.o
+[ 82%] Building CXX object common/CMakeFiles/llama-common.dir/json.cpp.o
+[ 82%] Building CXX object common/CMakeFiles/llama-common.dir/llguidance.cpp.o
+[ 84%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-map.cpp.o
+[ 84%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o
+[ 84%] Building CXX object common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o
+[ 86%] Building CXX object common/CMakeFiles/llama-common.dir/preset.cpp.o
+[ 86%] Building CXX object common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o
+[ 86%] Building CXX object common/CMakeFiles/llama-common.dir/peg-parser.cpp.o
+[ 86%] Building CXX object common/CMakeFiles/llama-common.dir/speculative.cpp.o
+[ 88%] Building CXX object common/CMakeFiles/llama-common.dir/sampling.cpp.o
+[ 88%] Building CXX object common/CMakeFiles/llama-common.dir/subproc.cpp.o
+[ 91%] Building CXX object common/CMakeFiles/llama-common.dir/trie.cpp.o
+[ 91%] Building CXX object common/CMakeFiles/llama-common.dir/unicode.cpp.o
+[ 91%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o
+[ 93%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o
+[ 93%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o
+[ 93%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/value.cpp.o
+[ 93%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/string.cpp.o
+[ 95%] Building CXX object common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o
+[ 95%] Linking CXX static library libllama-common.a
+[ 95%] Built target llama-common
+[ 95%] Building CXX object tools/quantize/CMakeFiles/llama-quantize-impl.dir/quantize.cpp.o
+[ 97%] Linking CXX static library libllama-quantize-impl.a
+[ 97%] Built target llama-quantize-impl
+[100%] Building CXX object tools/quantize/CMakeFiles/llama-quantize.dir/main.cpp.o
+[100%] Linking CXX executable ../../bin/llama-quantize
+[100%] Built target llama-quantize
+[  2%] Built target llama-common-base
+[  4%] Built target cpp-httplib
+[  8%] Built target ggml-base
+[ 22%] Built target ggml-cpu
+[ 24%] Built target ggml
+[ 55%] Built target llama
+[ 95%] Built target llama-common
+[ 95%] Building CXX object tools/perplexity/CMakeFiles/llama-perplexity-impl.dir/perplexity.cpp.o
+[ 97%] Linking CXX static library libllama-perplexity-impl.a
+[ 97%] Built target llama-perplexity-impl
+[100%] Building CXX object tools/perplexity/CMakeFiles/llama-perplexity.dir/main.cpp.o
+[100%] Linking CXX executable ../../bin/llama-perplexity
+[100%] Built target llama-perplexity
+[  2%] Built target llama-common-base
+[  2%] Built target cpp-httplib
+[  9%] Built target ggml-base
+[ 23%] Built target ggml-cpu
+[ 25%] Built target ggml
+[ 58%] Built target llama
+[100%] Built target llama-common
+[100%] Building CXX object tools/tokenize/CMakeFiles/llama-tokenize.dir/tokenize.cpp.o
+[100%] Linking CXX executable ../../bin/llama-tokenize
+[100%] Built target llama-tokenize
+[  2%] Built target llama-common-base
+[  2%] Built target cpp-httplib
+[  8%] Built target ggml-base
+[ 22%] Built target ggml-cpu
+[ 24%] Built target ggml
+[ 55%] Built target llama
+[ 95%] Built target llama-common
+[ 95%] Building CXX object tools/llama-bench/CMakeFiles/llama-bench-impl.dir/llama-bench.cpp.o
+[ 97%] Linking CXX static library libllama-bench-impl.a
+[ 97%] Built target llama-bench-impl
+[100%] Building CXX object tools/llama-bench/CMakeFiles/llama-bench.dir/main.cpp.o
+[100%] Linking CXX executable ../../bin/llama-bench
+[100%] Built target llama-bench
+
+built: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/llama-rl-sampler
+usage:
+  llama-rl-sampler -m model.gguf --prompts prompts.json --out raw.jsonl [options]
+sampler runs without the compiler module
+INFO:hf-to-gguf:Loading model: Llama-3.2-1B-Instruct
+INFO:hf-to-gguf:Model architecture: LlamaForCausalLM
+INFO:hf-to-gguf:gguf: indexing model part 'model.safetensors'
+INFO:gguf.gguf_writer:gguf: This GGUF file is for Little Endian only
+INFO:hf-to-gguf:Exporting model...
+INFO:hf-to-gguf:rope_freqs.weight,           torch.float32 --> F32, shape = {32}
+INFO:hf-to-gguf:token_embd.weight,           torch.bfloat16 --> BF16, shape = {2048, 128256}
+INFO:hf-to-gguf:blk.0.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.0.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.0.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.0.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.0.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.0.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.0.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.0.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.0.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.1.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.1.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.1.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.1.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.1.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.1.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.1.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.1.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.1.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.10.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.10.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.10.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.10.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.10.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.10.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.10.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.10.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.10.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.11.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.11.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.11.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.11.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.11.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.11.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.11.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.11.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.11.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.12.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.12.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.12.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.12.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.12.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.12.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.12.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.12.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.12.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.13.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.13.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.13.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.13.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.13.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.13.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.13.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.13.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.13.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.14.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.14.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.14.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.14.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.14.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.14.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.14.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.14.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.14.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.15.attn_norm.weight,     torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.15.ffn_down.weight,      torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.15.ffn_gate.weight,      torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.15.ffn_up.weight,        torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.15.ffn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.15.attn_k.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.15.attn_output.weight,   torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.15.attn_q.weight,        torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.15.attn_v.weight,        torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.2.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.2.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.2.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.2.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.2.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.2.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.2.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.2.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.2.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.3.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.3.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.3.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.3.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.3.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.3.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.3.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.3.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.3.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.4.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.4.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.4.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.4.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.4.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.4.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.4.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.4.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.4.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.5.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.5.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.5.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.5.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.5.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.5.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.5.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.5.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.5.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.6.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.6.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.6.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.6.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.6.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.6.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.6.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.6.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.6.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.7.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.7.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.7.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.7.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.7.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.7.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.7.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.7.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.7.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.8.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.8.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.8.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.8.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.8.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.8.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.8.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.8.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.8.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.9.attn_norm.weight,      torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.9.ffn_down.weight,       torch.bfloat16 --> BF16, shape = {8192, 2048}
+INFO:hf-to-gguf:blk.9.ffn_gate.weight,       torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.9.ffn_up.weight,         torch.bfloat16 --> BF16, shape = {2048, 8192}
+INFO:hf-to-gguf:blk.9.ffn_norm.weight,       torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:blk.9.attn_k.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:blk.9.attn_output.weight,    torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.9.attn_q.weight,         torch.bfloat16 --> BF16, shape = {2048, 2048}
+INFO:hf-to-gguf:blk.9.attn_v.weight,         torch.bfloat16 --> BF16, shape = {2048, 512}
+INFO:hf-to-gguf:output_norm.weight,          torch.bfloat16 --> F32, shape = {2048}
+INFO:hf-to-gguf:Set meta model
+INFO:hf-to-gguf:Set model parameters
+INFO:hf-to-gguf:gguf: context length = 131072
+INFO:hf-to-gguf:gguf: embedding length = 2048
+INFO:hf-to-gguf:gguf: feed forward length = 8192
+INFO:hf-to-gguf:gguf: head count = 32
+INFO:hf-to-gguf:gguf: key-value head count = 8
+INFO:hf-to-gguf:gguf: rope scaling type = NONE
+INFO:hf-to-gguf:gguf: rope theta = 500000.0
+INFO:hf-to-gguf:gguf: rms norm epsilon = 1e-05
+INFO:hf-to-gguf:gguf: file type = 32
+INFO:hf-to-gguf:Set model quantization version
+INFO:hf-to-gguf:Set model tokenizer
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+WARNING:gguf.vocab:Unknown separator token '<|begin_of_text|>' in TemplateProcessing<pair>
+INFO:gguf.vocab:Adding 280147 merge(s).
+INFO:gguf.vocab:Setting special token type bos to 128000
+INFO:gguf.vocab:Setting special token type eos to 128009
+INFO:gguf.vocab:Setting special token type pad to 128004
+INFO:gguf.vocab:Setting add_bos_token to True
+INFO:gguf.vocab:Setting add_eos_token to False
+INFO:gguf.vocab:Setting add_sep_token to False
+INFO:gguf.vocab:Setting chat_template to {{- bos_token }}
+{%- if custom_tools is defined %}
+    {%- set tools = custom_tools %}
+{%- endif %}
+{%- if not tools_in_user_message is defined %}
+    {%- set tools_in_user_message = true %}
+{%- endif %}
+{%- if not date_string is defined %}
+    {%- if strftime_now is defined %}
+        {%- set date_string = strftime_now("%d %b %Y") %}
+    {%- else %}
+        {%- set date_string = "26 Jul 2024" %}
+    {%- endif %}
+{%- endif %}
+{%- if not tools is defined %}
+    {%- set tools = none %}
+{%- endif %}
+
+{#- This block extracts the system message, so we can slot it into the right place. #}
+{%- if messages[0]['role'] == 'system' %}
+    {%- set system_message = messages[0]['content']|trim %}
+    {%- set messages = messages[1:] %}
+{%- else %}
+    {%- set system_message = "" %}
+{%- endif %}
+
+{#- System message #}
+{{- "<|start_header_id|>system<|end_header_id|>\n\n" }}
+{%- if tools is not none %}
+    {{- "Environment: ipython\n" }}
+{%- endif %}
+{{- "Cutting Knowledge Date: December 2023\n" }}
+{{- "Today Date: " + date_string + "\n\n" }}
+{%- if tools is not none and not tools_in_user_message %}
+    {{- "You have access to the following functions. To call a function, please respond with JSON for a function call." }}
+    {{- 'Respond in the format {"name": function name, "parameters": dictionary of argument name and its value}.' }}
+    {{- "Do not use variables.\n\n" }}
+    {%- for t in tools %}
+        {{- t | tojson(indent=4) }}
+        {{- "\n\n" }}
+    {%- endfor %}
+{%- endif %}
+{{- system_message }}
+{{- "<|eot_id|>" }}
+
+{#- Custom tools are passed in a user message with some extra guidance #}
+{%- if tools_in_user_message and not tools is none %}
+    {#- Extract the first user message so we can plug it in here #}
+    {%- if messages | length != 0 %}
+        {%- set first_user_message = messages[0]['content']|trim %}
+        {%- set messages = messages[1:] %}
+    {%- else %}
+        {{- raise_exception("Cannot put tools in the first user message when there's no first user message!") }}
+{%- endif %}
+    {{- '<|start_header_id|>user<|end_header_id|>\n\n' -}}
+    {{- "Given the following functions, please respond with a JSON for a function call " }}
+    {{- "with its proper arguments that best answers the given prompt.\n\n" }}
+    {{- 'Respond in the format {"name": function name, "parameters": dictionary of argument name and its value}.' }}
+    {{- "Do not use variables.\n\n" }}
+    {%- for t in tools %}
+        {{- t | tojson(indent=4) }}
+        {{- "\n\n" }}
+    {%- endfor %}
+    {{- first_user_message + "<|eot_id|>"}}
+{%- endif %}
+
+{%- for message in messages %}
+    {%- if not (message.role == 'ipython' or message.role == 'tool' or 'tool_calls' in message) %}
+        {{- '<|start_header_id|>' + message['role'] + '<|end_header_id|>\n\n'+ message['content'] | trim + '<|eot_id|>' }}
+    {%- elif 'tool_calls' in message %}
+        {%- if not message.tool_calls|length == 1 %}
+            {{- raise_exception("This model only supports single tool-calls at once!") }}
+        {%- endif %}
+        {%- set tool_call = message.tool_calls[0].function %}
+        {{- '<|start_header_id|>assistant<|end_header_id|>\n\n' -}}
+        {{- '{"name": "' + tool_call.name + '", ' }}
+        {{- '"parameters": ' }}
+        {{- tool_call.arguments | tojson }}
+        {{- "}" }}
+        {{- "<|eot_id|>" }}
+    {%- elif message.role == "tool" or message.role == "ipython" %}
+        {{- "<|start_header_id|>ipython<|end_header_id|>\n\n" }}
+        {%- if message.content is mapping or message.content is iterable %}
+            {{- message.content | tojson }}
+        {%- else %}
+            {{- message.content }}
+        {%- endif %}
+        {{- "<|eot_id|>" }}
+    {%- endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}
+    {{- '<|start_header_id|>assistant<|end_header_id|>\n\n' }}
+{%- endif %}
+
+INFO:gguf.vocab:Setting clean_spaces to True
+INFO:gguf.gguf_writer:Writing the following files:
+INFO:gguf.gguf_writer:/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-BF16.gguf: n_tensors = 147, total_size = 2.5G
+Writing:   0%|          | 0.00/2.47G [00:00<?, ?byte/s]Writing:  21%|██▏       | 525M/2.47G [00:05<00:21, 90.4Mbyte/s]Writing:  23%|██▎       | 559M/2.47G [00:06<00:20, 91.8Mbyte/s]Writing:  24%|██▍       | 592M/2.47G [00:06<00:20, 93.1Mbyte/s]Writing:  25%|██▌       | 626M/2.47G [00:06<00:19, 94.6Mbyte/s]Writing:  26%|██▌       | 637M/2.47G [00:06<00:20, 89.0Mbyte/s]Writing:  26%|██▌       | 647M/2.47G [00:07<00:20, 89.3Mbyte/s]Writing:  28%|██▊       | 681M/2.47G [00:07<00:18, 95.6Mbyte/s]Writing:  29%|██▉       | 714M/2.47G [00:07<00:17, 100Mbyte/s] Writing:  30%|███       | 748M/2.47G [00:07<00:16, 103Mbyte/s]Writing:  31%|███       | 767M/2.47G [00:08<00:17, 96.3Mbyte/s]Writing:  32%|███▏      | 802M/2.47G [00:08<00:16, 102Mbyte/s] Writing:  34%|███▍      | 836M/2.47G [00:08<00:15, 106Mbyte/s]Writing:  35%|███▌      | 869M/2.47G [00:09<00:14, 109Mbyte/s]Writing:  36%|███▌      | 888M/2.47G [00:09<00:14, 106Mbyte/s]Writing:  37%|███▋      | 924M/2.47G [00:09<00:14, 105Mbyte/s]Writing:  39%|███▊      | 957M/2.47G [00:09<00:13, 109Mbyte/s]Writing:  40%|████      | 991M/2.47G [00:10<00:13, 106Mbyte/s]Writing:  41%|████      | 1.01G/2.47G [00:10<00:14, 101Mbyte/s]Writing:  42%|████▏     | 1.05G/2.47G [00:10<00:13, 106Mbyte/s]Writing:  44%|████▎     | 1.08G/2.47G [00:11<00:12, 110Mbyte/s]Writing:  45%|████▌     | 1.11G/2.47G [00:11<00:12, 112Mbyte/s]Writing:  46%|████▌     | 1.13G/2.47G [00:11<00:13, 99.9Mbyte/s]Writing:  47%|████▋     | 1.17G/2.47G [00:11<00:12, 102Mbyte/s] Writing:  49%|████▊     | 1.20G/2.47G [00:12<00:12, 105Mbyte/s]Writing:  50%|████▉     | 1.23G/2.47G [00:12<00:11, 109Mbyte/s]Writing:  51%|█████     | 1.25G/2.47G [00:12<00:11, 108Mbyte/s]Writing:  52%|█████▏    | 1.29G/2.47G [00:13<00:10, 113Mbyte/s]Writing:  53%|█████▎    | 1.32G/2.47G [00:13<00:10, 110Mbyte/s]Writing:  55%|█████▍    | 1.36G/2.47G [00:13<00:10, 111Mbyte/s]Writing:  56%|█████▌    | 1.37G/2.47G [00:13<00:10, 105Mbyte/s]Writing:  57%|█████▋    | 1.41G/2.47G [00:14<00:09, 107Mbyte/s]Writing:  58%|█████▊    | 1.44G/2.47G [00:14<00:09, 110Mbyte/s]Writing:  60%|█████▉    | 1.48G/2.47G [00:14<00:08, 111Mbyte/s]Writing:  61%|██████    | 1.50G/2.47G [00:14<00:09, 105Mbyte/s]Writing:  62%|██████▏   | 1.53G/2.47G [00:15<00:09, 102Mbyte/s]Writing:  63%|██████▎   | 1.57G/2.47G [00:15<00:08, 106Mbyte/s]Writing:  65%|██████▍   | 1.60G/2.47G [00:15<00:08, 109Mbyte/s]Writing:  65%|██████▌   | 1.62G/2.47G [00:16<00:09, 91.5Mbyte/s]Writing:  67%|██████▋   | 1.65G/2.47G [00:16<00:08, 99.7Mbyte/s]Writing:  68%|██████▊   | 1.69G/2.47G [00:16<00:07, 108Mbyte/s] Writing:  70%|██████▉   | 1.72G/2.47G [00:17<00:06, 113Mbyte/s]Writing:  70%|███████   | 1.74G/2.47G [00:17<00:06, 108Mbyte/s]Writing:  72%|███████▏  | 1.78G/2.47G [00:17<00:06, 114Mbyte/s]Writing:  73%|███████▎  | 1.81G/2.47G [00:17<00:05, 117Mbyte/s]Writing:  75%|███████▍  | 1.84G/2.47G [00:18<00:05, 119Mbyte/s]Writing:  75%|███████▌  | 1.86G/2.47G [00:18<00:05, 109Mbyte/s]Writing:  77%|███████▋  | 1.90G/2.47G [00:18<00:05, 111Mbyte/s]Writing:  78%|███████▊  | 1.93G/2.47G [00:18<00:04, 112Mbyte/s]Writing:  79%|███████▉  | 1.96G/2.47G [00:19<00:04, 114Mbyte/s]Writing:  80%|████████  | 1.98G/2.47G [00:19<00:04, 108Mbyte/s]Writing:  82%|████████▏ | 2.02G/2.47G [00:19<00:04, 107Mbyte/s]Writing:  83%|████████▎ | 2.05G/2.47G [00:20<00:03, 111Mbyte/s]Writing:  84%|████████▍ | 2.09G/2.47G [00:20<00:03, 114Mbyte/s]Writing:  85%|████████▌ | 2.10G/2.47G [00:20<00:03, 102Mbyte/s]Writing:  87%|████████▋ | 2.14G/2.47G [00:20<00:03, 109Mbyte/s]Writing:  88%|████████▊ | 2.17G/2.47G [00:21<00:02, 114Mbyte/s]Writing:  89%|████████▉ | 2.21G/2.47G [00:21<00:02, 116Mbyte/s]Writing:  90%|█████████ | 2.23G/2.47G [00:21<00:02, 111Mbyte/s]Writing:  92%|█████████▏| 2.26G/2.47G [00:21<00:01, 117Mbyte/s]Writing:  93%|█████████▎| 2.30G/2.47G [00:22<00:01, 119Mbyte/s]Writing:  94%|█████████▍| 2.33G/2.47G [00:22<00:01, 120Mbyte/s]Writing:  95%|█████████▍| 2.35G/2.47G [00:22<00:01, 113Mbyte/s]Writing:  96%|█████████▋| 2.38G/2.47G [00:22<00:00, 117Mbyte/s]Writing:  98%|█████████▊| 2.42G/2.47G [00:23<00:00, 118Mbyte/s]Writing:  99%|█████████▉| 2.45G/2.47G [00:23<00:00, 121Mbyte/s]Writing: 100%|█████████▉| 2.47G/2.47G [00:23<00:00, 112Mbyte/s]Writing: 100%|██████████| 2.47G/2.47G [00:23<00:00, 104Mbyte/s]
+INFO:hf-to-gguf:Model successfully exported to /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-BF16.gguf
+version: 0.9.0-dev (build 0, commit unknown)
+built with GNU 12.4.0 for Linux x86_64
+llama_quantize: quantizing '/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-BF16.gguf' to '/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf' as Q4_K_M
+llama_model_loader: loaded meta data with 35 key-value pairs and 147 tensors from /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/Llama-3.2-1B-Instruct-BF16.gguf (version GGUF V3 (latest))
+llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+llama_model_loader: - kv   0:                       general.architecture str              = llama
+llama_model_loader: - kv   1:                               general.type str              = model
+llama_model_loader: - kv   2:                     general.sampling.top_p f32              = 0.900000
+llama_model_loader: - kv   3:                      general.sampling.temp f32              = 0.600000
+llama_model_loader: - kv   4:                               general.name str              = Llama 3.2 1B Instruct
+llama_model_loader: - kv   5:                           general.finetune str              = Instruct
+llama_model_loader: - kv   6:                           general.basename str              = Llama-3.2
+llama_model_loader: - kv   7:                         general.size_label str              = 1B
+llama_model_loader: - kv   8:                          llama.block_count u32              = 16
+llama_model_loader: - kv   9:                       llama.context_length u32              = 131072
+llama_model_loader: - kv  10:                     llama.embedding_length u32              = 2048
+llama_model_loader: - kv  11:                  llama.feed_forward_length u32              = 8192
+llama_model_loader: - kv  12:                 llama.attention.head_count u32              = 32
+llama_model_loader: - kv  13:              llama.attention.head_count_kv u32              = 8
+llama_model_loader: - kv  14:                       llama.rope.freq_base f32              = 500000.000000
+llama_model_loader: - kv  15:     llama.attention.layer_norm_rms_epsilon f32              = 0.000010
+llama_model_loader: - kv  16:                 llama.attention.key_length u32              = 64
+llama_model_loader: - kv  17:               llama.attention.value_length u32              = 64
+llama_model_loader: - kv  18:                          general.file_type u32              = 32
+llama_model_loader: - kv  19:                           llama.vocab_size u32              = 128256
+llama_model_loader: - kv  20:                 llama.rope.dimension_count u32              = 64
+llama_model_loader: - kv  21:               general.quantization_version u32              = 2
+llama_model_loader: - kv  22:                       tokenizer.ggml.model str              = gpt2
+llama_model_loader: - kv  23:                         tokenizer.ggml.pre str              = llama-bpe
+llama_model_loader: - kv  24:                      tokenizer.ggml.tokens arr[str,128256]  = ["!", "\"", "#", "$", "%", "&", "'", ...
+llama_model_loader: - kv  25:                  tokenizer.ggml.token_type arr[i32,128256]  = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, ...
+llama_model_loader: - kv  26:                      tokenizer.ggml.merges arr[str,280147]  = ["Ġ Ġ", "Ġ ĠĠĠ", "ĠĠ ĠĠ", "...
+llama_model_loader: - kv  27:                tokenizer.ggml.bos_token_id u32              = 128000
+llama_model_loader: - kv  28:                tokenizer.ggml.eos_token_id u32              = 128009
+llama_model_loader: - kv  29:            tokenizer.ggml.padding_token_id u32              = 128004
+llama_model_loader: - kv  30:               tokenizer.ggml.add_bos_token bool             = true
+llama_model_loader: - kv  31:               tokenizer.ggml.add_eos_token bool             = false
+llama_model_loader: - kv  32:               tokenizer.ggml.add_sep_token bool             = false
+llama_model_loader: - kv  33:                    tokenizer.chat_template str              = {{- bos_token }}\n{%- if custom_tools ...
+llama_model_loader: - kv  34:                tokenizer.ggml.clean_spaces bool             = true
+llama_model_loader: - type  f32:   34 tensors
+llama_model_loader: - type bf16:  113 tensors
+[   1/ 147] output_norm.weight                   - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[   2/ 147] rope_freqs.weight                    - [    32,      1,      1,      1], type =    f32, size =    0.000 MiB
+[   3/ 147] token_embd.weight                    - [  2048, 128256,      1,      1], type =   bf16, converting to q6_K .. size =   501.00 MiB ->   205.49 MiB
+[   4/ 147] blk.0.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[   5/ 147] blk.0.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[   6/ 147] blk.0.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[   7/ 147] blk.0.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[   8/ 147] blk.0.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[   9/ 147] blk.0.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[  10/ 147] blk.0.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  11/ 147] blk.0.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  12/ 147] blk.0.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  13/ 147] blk.1.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  14/ 147] blk.1.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  15/ 147] blk.1.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  16/ 147] blk.1.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  17/ 147] blk.1.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[  18/ 147] blk.1.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[  19/ 147] blk.1.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  20/ 147] blk.1.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  21/ 147] blk.1.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  22/ 147] blk.2.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  23/ 147] blk.2.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  24/ 147] blk.2.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  25/ 147] blk.2.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  26/ 147] blk.2.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  27/ 147] blk.2.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  28/ 147] blk.2.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  29/ 147] blk.2.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  30/ 147] blk.2.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  31/ 147] blk.3.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  32/ 147] blk.3.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  33/ 147] blk.3.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  34/ 147] blk.3.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  35/ 147] blk.3.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  36/ 147] blk.3.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  37/ 147] blk.3.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  38/ 147] blk.3.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  39/ 147] blk.3.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  40/ 147] blk.4.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  41/ 147] blk.4.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  42/ 147] blk.4.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  43/ 147] blk.4.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  44/ 147] blk.4.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[  45/ 147] blk.4.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[  46/ 147] blk.4.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  47/ 147] blk.4.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  48/ 147] blk.4.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  49/ 147] blk.5.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  50/ 147] blk.5.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  51/ 147] blk.5.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  52/ 147] blk.5.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  53/ 147] blk.5.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  54/ 147] blk.5.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  55/ 147] blk.5.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  56/ 147] blk.5.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  57/ 147] blk.5.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  58/ 147] blk.6.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  59/ 147] blk.6.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  60/ 147] blk.6.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  61/ 147] blk.6.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  62/ 147] blk.6.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  63/ 147] blk.6.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  64/ 147] blk.6.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  65/ 147] blk.6.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  66/ 147] blk.6.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  67/ 147] blk.7.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  68/ 147] blk.7.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  69/ 147] blk.7.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  70/ 147] blk.7.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  71/ 147] blk.7.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[  72/ 147] blk.7.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[  73/ 147] blk.7.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  74/ 147] blk.7.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  75/ 147] blk.7.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  76/ 147] blk.8.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  77/ 147] blk.8.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  78/ 147] blk.8.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  79/ 147] blk.8.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  80/ 147] blk.8.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  81/ 147] blk.8.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  82/ 147] blk.8.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  83/ 147] blk.8.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  84/ 147] blk.8.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  85/ 147] blk.9.attn_k.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  86/ 147] blk.9.attn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  87/ 147] blk.9.attn_output.weight             - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  88/ 147] blk.9.attn_q.weight                  - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  89/ 147] blk.9.attn_v.weight                  - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  90/ 147] blk.9.ffn_down.weight                - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  91/ 147] blk.9.ffn_gate.weight                - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  92/ 147] blk.9.ffn_norm.weight                - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  93/ 147] blk.9.ffn_up.weight                  - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[  94/ 147] blk.10.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[  95/ 147] blk.10.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[  96/ 147] blk.10.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  97/ 147] blk.10.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[  98/ 147] blk.10.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[  99/ 147] blk.10.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[ 100/ 147] blk.10.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 101/ 147] blk.10.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 102/ 147] blk.10.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 103/ 147] blk.11.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 104/ 147] blk.11.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 105/ 147] blk.11.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 106/ 147] blk.11.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 107/ 147] blk.11.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 108/ 147] blk.11.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 109/ 147] blk.11.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 110/ 147] blk.11.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 111/ 147] blk.11.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 112/ 147] blk.12.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 113/ 147] blk.12.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 114/ 147] blk.12.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 115/ 147] blk.12.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 116/ 147] blk.12.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 117/ 147] blk.12.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 118/ 147] blk.12.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 119/ 147] blk.12.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 120/ 147] blk.12.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 121/ 147] blk.13.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 122/ 147] blk.13.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 123/ 147] blk.13.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 124/ 147] blk.13.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 125/ 147] blk.13.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[ 126/ 147] blk.13.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[ 127/ 147] blk.13.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 128/ 147] blk.13.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 129/ 147] blk.13.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 130/ 147] blk.14.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 131/ 147] blk.14.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 132/ 147] blk.14.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 133/ 147] blk.14.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 134/ 147] blk.14.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[ 135/ 147] blk.14.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[ 136/ 147] blk.14.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 137/ 147] blk.14.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 138/ 147] blk.14.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 139/ 147] blk.15.attn_k.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q4_K .. size =     2.00 MiB ->     0.56 MiB
+[ 140/ 147] blk.15.attn_norm.weight              - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 141/ 147] blk.15.attn_output.weight            - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 142/ 147] blk.15.attn_q.weight                 - [  2048,   2048,      1,      1], type =   bf16, converting to q4_K .. size =     8.00 MiB ->     2.25 MiB
+[ 143/ 147] blk.15.attn_v.weight                 - [  2048,    512,      1,      1], type =   bf16, converting to q6_K .. size =     2.00 MiB ->     0.82 MiB
+[ 144/ 147] blk.15.ffn_down.weight               - [  8192,   2048,      1,      1], type =   bf16, converting to q6_K .. size =    32.00 MiB ->    13.12 MiB
+[ 145/ 147] blk.15.ffn_gate.weight               - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+[ 146/ 147] blk.15.ffn_norm.weight               - [  2048,      1,      1,      1], type =    f32, size =    0.008 MiB
+[ 147/ 147] blk.15.ffn_up.weight                 - [  2048,   8192,      1,      1], type =   bf16, converting to q4_K .. size =    32.00 MiB ->     9.00 MiB
+llama_model_quantize_impl: model size  =  2357.26 MiB (16.00 BPW)
+llama_model_quantize_impl: quant size  =   762.81 MiB (5.18 BPW)
+
+llama_quantize: quantize time =  4860.75 ms
+llama_quantize:    total time =  4860.75 ms
+{
+  "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct",
+  "hf_revision": "5a8abab4a5d6f164389b1079fb721cfab8d7126c",
+  "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
+  "hf_files_sha256": {
+    "model.safetensors": "1ff795ff6a07e6a68085d206fb84417da2f083f68391c2843cd2b8ac6df8538f"
+  },
+  "gguf_bf16": "Llama-3.2-1B-Instruct-BF16.gguf",
+  "gguf_bf16_sha256": "bba5c9cb0ee9e0fc91c71f994c6ee16ca2a333e908c23ff3b29bf6e13ef69cda",
+  "gguf_quant": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+  "gguf_quant_sha256": "e9de8d8b9ecfc4b455de1e2a96822af88189eb3963bbd756a6cf858fab61f29f",
+  "gguf_quant_bytes": 807694176
+}
+Traceback (most recent call last):
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 144, in <module>
+    main()
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 80, in main
+    tok = build_tokenizer(lc / "models" / "ggml-vocab-llama-bpe.gguf", template)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/tests/make_tiny_model.py", line 36, in build_tokenizer
+    toks = r.fields["tokenizer.ggml.tokens"].contents()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'ReaderField' object has no attribute 'contents'
+== exit 1 after 5 min

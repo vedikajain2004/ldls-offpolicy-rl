@@ -1,0 +1,16 @@
+config,rep,rollouts_per_hour,prefill_tokens_per_task,decode_tok_per_s,generated_tok_per_s,mean_completion_tokens,peak_rss_gb,swapped,mean_reward,file,identical_to_naive
+naive,0,1320.8452813589663,4725.6,43.553231013190775,31.764494509347916,86.575,1.498591232,False,0.15,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep0.jsonl,
+naive,1,1203.3364422139487,4725.6,41.103681368013916,28.938570134631274,86.575,1.49018624,False,0.15,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep1.jsonl,
+naive,2,1144.99130728516,4725.6,38.570503044466676,27.535450674503537,86.575,1.490665472,False,0.15,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep2.jsonl,
+A1,0,2806.0289570132986,86.6,52.07347906017533,47.488142835009775,60.925,2.182762496,False,0.6125,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep0.jsonl,0.025
+A1,1,2506.7206553933243,86.6,45.897735213310646,42.42276553606619,60.925,2.1828608,False,0.6125,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep1.jsonl,0.025
+A1,2,3275.8377148513373,86.6,61.92662485955374,55.43900354925493,60.925,2.183102464,False,0.6125,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_L10_N384_rep2.jsonl,0.025
+A1+A2,0,4702.931622382576,86.6,53.73667537524675,44.54721342312384,34.1,2.208268288,False,0.725,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep0.jsonl,0.0375
+A1+A2,1,4756.227881853827,86.6,58.15196443528193,45.05204743644875,34.1,2.2081536,False,0.725,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep1.jsonl,0.0375
+A1+A2,2,6432.187681939056,86.6,80.5216571400074,60.92711109836718,34.1,2.208342016,False,0.725,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_L10_N384_rep2.jsonl,0.0375
+A1+A2 unified,0,7427.6382545023625,86.6,97.52926607868464,66.64242100567398,32.3,1.739722752,False,0.6875,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep0.jsonl,0.0375
+A1+A2 unified,1,6996.423221763732,86.6,90.14681331792902,62.773463906380144,32.3,1.746161664,False,0.6875,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep1.jsonl,0.0375
+A1+A2 unified,2,7476.755544652277,86.6,91.60355754190483,67.08311224785238,32.3,1.737834496,False,0.6875,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1pA2_unified_L10_N384_rep2.jsonl,0.0375
+A1 f16-KV FA,0,3409.949958703945,86.6,49.5251651814899,43.062458332660576,45.4625,1.801170944,False,0.55,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep0.jsonl,0.025
+A1 f16-KV FA,1,5161.039597872025,86.6,73.74850768880988,65.17604519951581,45.4625,1.803145216,False,0.55,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep1.jsonl,0.025
+A1 f16-KV FA,2,2515.0119645342998,77.7,81.68371294696588,69.9313049027454,100.1,1.725632512,False,0.1625,/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep2.jsonl,0.175

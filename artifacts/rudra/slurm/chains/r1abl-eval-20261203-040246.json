@@ -1,0 +1,79 @@
+{
+ "purpose": "r1abl-eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "pgnostd-r1",
+  "--lora",
+  "runs/r1_pg_nostd/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pgnostd-r1",
+   "--lora",
+   "runs/r1_pg_nostd/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "kto-pairs-r1",
+   "--lora",
+   "runs/r1_kto_pairs/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "kto-signal-r1",
+   "--lora",
+   "runs/r1_kto_signal/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 4,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r1abl-eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816430",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816431"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-040246",
+ "history": [
+  {
+   "job": "816431",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 15.6,
+   "units": 4
+  }
+ ]
+}

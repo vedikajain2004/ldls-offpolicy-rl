@@ -326,7 +326,7 @@ def fig_heldout():
         ax.grid(axis="x", visible=False)
     from matplotlib.patches import Patch
     used = list(dict.fromkeys(n.split("-")[0] for n in order))
-    labels = {"base": "base", "dpo": "DPO", "pg": "B2", "naive": "naive B2", "kto": "KTO", "async": "async B2"}
+    labels = {"base": "base", "dpo": "DPO", "pg": "B2", "naive": "naive B2", "kto": "KTO", "async": "async B2", "pgnostd": "B2, no std-norm"}
     axs[1].legend(handles=[Patch(color=METHOD_COLOR.get(m, SLOTS[5]), label=labels.get(m, m)) for m in used], fontsize=7)
     save(fig, "fig_heldout.png")
     OUT["heldout"] = {n: {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"],
@@ -434,7 +434,7 @@ def fig_async(root: Path):
     axs[1].set_xlabel("policy lag")
     axs[1].set_ylim(0, 1.1)
     axs[1].set_title("Importance weights vs lag", loc="left")
-    axs[1].legend(fontsize=7, loc="lower left")
+    axs[1].legend(fontsize=7, loc="center right")
     for ax in axs:
         ax.set_xticks(lags)
     save(fig, "fig_async_lag_ess.png")

@@ -1,0 +1,33 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816415
+SLURM_JOB_NAME = rl-bench
+SLURM_JOB_NODELIST = rpcn040
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 3418205
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 3418205
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816415 on rpcn040 (restart 0): bench (cpu), segment 1, step 1/1
+== deadline 2026-12-03 02:53:32 (squeue time left: 37:57)
++ python scripts/bench_sampler.py --limit 10 --reps 3
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep0.jsonl --mode naive
+Traceback (most recent call last):
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/bench_sampler.py", line 94, in <module>
+    main()
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/bench_sampler.py", line 54, in main
+    rc = runctl.run_children([cmd], logs=[str(out.with_suffix(".bench.log"))])[0]   # forwards SLURM's signal
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/rl/runctl.py", line 110, in run_children
+    out = open(logs[i], "a") if logs else None
+          ^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_L10_N384_rep0.bench.log'
+== exit 1 after 2 min

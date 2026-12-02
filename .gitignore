@@ -13,11 +13,11 @@ third_party/*
 *.gguf
 *.pt
 *.sha256
-gpu_budget.csv
-slurm/logs/
-slurm/smoke/
-slurm/chains/
-slurm/site.env
+/gpu_budget.csv
+/slurm/logs/
+/slurm/smoke/
+/slurm/chains/
+/slurm/site.env
 lab/out/
 tests/.smoke_*
 /outbox/

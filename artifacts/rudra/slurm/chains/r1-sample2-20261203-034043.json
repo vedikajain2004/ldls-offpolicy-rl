@@ -1,0 +1,67 @@
+{
+ "purpose": "r1-sample2",
+ "kind": "cpu",
+ "cmd": [
+  "bash",
+  "rudra/bootstrap_compute.sh",
+  "0"
+ ],
+ "steps": [
+  [
+   "bash",
+   "rudra/bootstrap_compute.sh",
+   "0"
+  ],
+  [
+   "python",
+   "scripts/sample_shards.py",
+   "--parallel",
+   "4",
+   "--split",
+   "train",
+   "--round",
+   "1",
+   "--grammar",
+   "--lora",
+   "runs/r1_pg/adapter.gguf",
+   "--out",
+   "data/r1/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "scripts/calibrate_round.py",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--outdir",
+   "data/r1"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r1-sample2",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816427"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-034043",
+ "history": [
+  {
+   "job": "816427",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 12.1,
+   "units": 3
+  }
+ ]
+}

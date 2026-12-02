@@ -1,0 +1,69 @@
+{
+ "purpose": "r3eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "dpo-r3",
+  "--lora",
+  "runs/r3_dpo/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "dpo-r3",
+   "--lora",
+   "runs/r3_dpo/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r3",
+   "--lora",
+   "runs/r3_pg/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r3eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816444",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816445"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-043321",
+ "history": [
+  {
+   "job": "816445",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 9.3,
+   "units": 3
+  }
+ ]
+}

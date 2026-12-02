@@ -1,0 +1,43 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816368
+SLURM_JOB_NAME = rl-bootstrap
+SLURM_JOB_NODELIST = rpcn033
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 646742
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 646742
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816368 on rpcn033 (restart 0): bootstrap (cpu), segment 5, step 1/1
+== deadline 2026-12-03 01:18:54 (squeue time left: 38:29)
++ bash rudra/bootstrap_compute.sh 0
+bootstrap on rpcn033, 48 cores: Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.29' not found (required by third_party/llama.cpp/build/bin/llama-rl-sampler)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.26' not found (required by third_party/llama.cpp/build/bin/llama-rl-sampler)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.29' not found (required by /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libllama.so.0)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `CXXABI_1.3.13' not found (required by /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libllama.so.0)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.26' not found (required by /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml.so.0)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.29' not found (required by /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml-cpu.so.0)
+third_party/llama.cpp/build/bin/llama-rl-sampler: /lib64/libstdc++.so.6: version `GLIBCXX_3.4.29' not found (required by /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml-base.so.0)
+	linux-vdso.so.1 (0x00007ffd8d9b1000)
+	libllama.so.0 => /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libllama.so.0 (0x00007f3542a59000)
+	libpthread.so.0 => /lib64/libpthread.so.0 (0x00007f3542839000)
+	libggml.so.0 => /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml.so.0 (0x00007f354262f000)
+	libggml-cpu.so.0 => /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml-cpu.so.0 (0x00007f354224b000)
+	libggml-base.so.0 => /scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/llama.cpp/build/bin/libggml-base.so.0 (0x00007f3541f78000)
+	libstdc++.so.6 => /lib64/libstdc++.so.6 (0x00007f3541be3000)
+	libm.so.6 => /lib64/libm.so.6 (0x00007f3541861000)
+	libgcc_s.so.1 => /lib64/libgcc_s.so.1 (0x00007f3541649000)
+	libc.so.6 => /lib64/libc.so.6 (0x00007f3541284000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f35430b7000)
+	libdl.so.2 => /lib64/libdl.so.2 (0x00007f3541080000)
+	libgomp.so.1 => /lib64/libgomp.so.1 (0x00007f3540e48000)
+== exit 1 after 1 min

@@ -1,0 +1,13 @@
+{
+  "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/tiny-hf",
+  "hf_revision": "unknown",
+  "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
+  "hf_files_sha256": {
+    "model.safetensors": "ce14f06aa311d99a7a385f5caaacbe4987a12bb2982afa88a579b972cec82779"
+  },
+  "gguf_bf16": "tiny-BF16.gguf",
+  "gguf_bf16_sha256": "aa135139d3c257de3946fb9df09743e03ab78a3140c4ada28a80092ab40360c4",
+  "gguf_quant": "tiny-Q4_K_M.gguf",
+  "gguf_quant_sha256": "8790732ec278b703e7e8acce4dfdd4ebe464bf43ded4a2fd9cf1222af13e2213",
+  "gguf_quant_bytes": 35468448
+}

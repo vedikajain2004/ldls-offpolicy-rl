@@ -1,0 +1,29 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816413
+SLURM_JOB_NAME = rl-r0
+SLURM_JOB_NODELIST = rpcn034
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 236044
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 236044
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816413 on rpcn034 (restart 0): r0 (cpu), segment 2, step 2/6
+== deadline 2026-12-03 02:48:57 (squeue time left: 38:08)
++ python tests/test_c1_behavior_logprobs.py --rollouts data/c1/rollouts.jsonl
+batch : 20 completions, 1239 tokens, max |diff| 4.45e-01, mean |diff| 2.23e-02
+replay: 8 completions, 651 tokens, max |diff| 0.00e+00, mean |diff| 0.00e+00
+C1 PASS (replay layout, tolerance 0.001); single-pass layout differs: batch-shape numerics, reported
++ python scripts/bench_sampler.py --limit 10 --reps 3
++ /scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-bhaskera/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/naive_rep0.jsonl --mode naive
+slurmstepd: error: *** JOB 816413 ON rpcn034 CANCELLED AT 2026-12-03T02:12:28 ***
+== cancelled (scancel): the chain stops here; --resume continues it
+== exit 130 after 3 min

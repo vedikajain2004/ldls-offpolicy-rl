@@ -1,0 +1,120 @@
+{
+ "batch": {
+  "completions": 6,
+  "tokens": 298,
+  "max_abs_diff": 0.5755913191532329,
+  "mean_abs_diff": 0.026704658463945524,
+  "tokens_over_tol": 6,
+  "per_completion": [
+   {
+    "task_id": "T01-01",
+    "completion": 0,
+    "tokens": 64,
+    "max_abs": 0.24664095353323745,
+    "mean_abs": 0.022270173698038465
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 1,
+    "tokens": 52,
+    "max_abs": 0.24121572112171208,
+    "mean_abs": 0.020884056673367013
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 2,
+    "tokens": 64,
+    "max_abs": 0.5755913191532329,
+    "mean_abs": 0.06008474111126641
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 3,
+    "tokens": 64,
+    "max_abs": 0.218739217972864,
+    "mean_abs": 0.012768895049339923
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 4,
+    "tokens": 30,
+    "max_abs": 0.29069724690324605,
+    "mean_abs": 0.01899773938337598
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 5,
+    "tokens": 24,
+    "max_abs": 0.16617237694845244,
+    "mean_abs": 0.008923385949422288
+   }
+  ]
+ },
+ "replay": {
+  "completions": 8,
+  "tokens": 387,
+  "max_abs_diff": 0.0,
+  "mean_abs_diff": 0.0,
+  "tokens_over_tol": 0,
+  "per_completion": [
+   {
+    "task_id": "T01-01",
+    "completion": 0,
+    "tokens": 64,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 1,
+    "tokens": 52,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 2,
+    "tokens": 64,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 3,
+    "tokens": 64,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 4,
+    "tokens": 30,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 5,
+    "tokens": 24,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 6,
+    "tokens": 64,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 7,
+    "tokens": 25,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   }
+  ]
+ },
+ "tolerance": 0.001,
+ "pass": false
+}

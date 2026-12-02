@@ -1,0 +1,172 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816434
+SLURM_JOB_NAME = rl-r2
+SLURM_JOB_NODELIST = rpgpu006
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 391599
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 391599
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816434 on rpgpu006 (restart 0): r2 (gpu), segment 1, step 1/3
+== deadline 2026-12-03 04:52:20 (squeue time left: 38:43)
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
++ python -m rl.prepass --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --old-adapter runs/r1_pg/adapter --out data/r1/prepass_r1.pt
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+rollouts.jsonl: batch 1/106
+rollouts.jsonl: batch 21/106
+rollouts.jsonl: batch 41/106
+rollouts.jsonl: batch 61/106
+rollouts.jsonl: batch 81/106
+rollouts.jsonl: batch 101/106
+rollouts.jsonl: batch 1/106
+rollouts.jsonl: batch 21/106
+rollouts.jsonl: batch 41/106
+rollouts.jsonl: batch 61/106
+rollouts.jsonl: batch 81/106
+rollouts.jsonl: batch 101/106
+{
+ "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct",
+ "old_adapter": "runs/r1_pg/adapter",
+ "device": "cuda",
+ "dtype": "torch.bfloat16",
+ "rollouts": [
+  "data/r1/rollouts.jsonl",
+  "data/r0/rollouts.jsonl"
+ ],
+ "qlora": false,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": false,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 0,
+  "lora_modules": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "lora_param_dtype": "torch.float32"
+ },
+ "seconds": 141.87017369270325,
+ "n_completions": 3392
+}
++ python -m rl.train --loss dpo --init-adapter runs/r1_pg/adapter --dpo-ref init --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --pairs data/r1/pairs_tok.jsonl --out runs/r2_dpo
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+{
+ "loss": "dpo",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 36,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "pairs": 138,
+ "completions_used": 276,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
+step=0 pass=0 lr=2e-05 grad_norm=3.423 sec=3.608 loss=0.6898 margin=0.006646 accuracy=0.5 chosen_reward=-0.0008727 rejected_reward=-0.007519 start_loss_minus_log2=-0.003302
+step=5 pass=0 lr=2e-05 grad_norm=3.594 sec=0.6877 loss=0.6838 margin=0.02163 accuracy=0.5 chosen_reward=-0.03806 rejected_reward=-0.05969
+step=10 pass=0 lr=2e-05 grad_norm=3.464 sec=0.7027 loss=0.6671 margin=0.05509 accuracy=0.625 chosen_reward=0.002782 rejected_reward=-0.05231
+step=15 pass=0 lr=2e-05 grad_norm=3.242 sec=0.6728 loss=0.5846 margin=0.2393 accuracy=0.875 chosen_reward=0.1056 rejected_reward=-0.1337
+step=20 pass=1 lr=2e-05 grad_norm=3.055 sec=0.7416 loss=0.4986 margin=0.4638 accuracy=1 chosen_reward=0.09314 rejected_reward=-0.3707
+step=25 pass=1 lr=2e-05 grad_norm=3.302 sec=0.7278 loss=0.3407 margin=1.011 accuracy=1 chosen_reward=0.03176 rejected_reward=-0.9788
+step=30 pass=1 lr=2e-05 grad_norm=5.521 sec=0.7399 loss=0.3709 margin=1.165 accuracy=0.875 chosen_reward=-0.1049 rejected_reward=-1.27
+step=35 pass=1 lr=2e-05 grad_norm=6.739 sec=0.1826 loss=0.2446 margin=1.326 accuracy=1 chosen_reward=-0.693 rejected_reward=-2.019
+{
+ "minutes": 0.6580545504887899,
+ "steps": 36,
+ "resumed": false,
+ "pairs": 138,
+ "completions_used": 276,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
++ python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --stale data/r0/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out runs/r2_pg
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 94,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 188,
+ "completions_used": 1504,
+ "stale_completions_used": 656,
+ "groups_total": 424,
+ "completions_total": 3392
+}
+step=0 pass=0 lr=1e-05 grad_norm=0.3898 sec=2.42 pg_loss=0.1099 kl=0.005171 clip_frac=0 outside_trust_frac=0 mean_w=0.9818 trunc_frac=0.01174 ratio_mean=1 stale_frac=0.5 mean_reward=0.2188
+step=5 pass=0 lr=2e-05 grad_norm=0.4596 sec=1.501 pg_loss=0.2198 kl=0.01165 clip_frac=0.01943 outside_trust_frac=0.03534 mean_w=0.977 trunc_frac=0.01119 ratio_mean=0.9971 stale_frac=0.5 mean_reward=0.375
+step=10 pass=0 lr=2e-05 grad_norm=0.6037 sec=1.51 pg_loss=0.2281 kl=0.01657 clip_frac=0.02324 outside_trust_frac=0.04842 mean_w=0.985 trunc_frac=0.01356 ratio_mean=0.9977 stale_frac=0.25 mean_reward=0.4062
+step=15 pass=0 lr=2e-05 grad_norm=0.529 sec=1.589 pg_loss=0.3012 kl=0.01803 clip_frac=0.02539 outside_trust_frac=0.04754 mean_w=0.9956 trunc_frac=0.01675 ratio_mean=1.001 stale_frac=0 mean_reward=0.2812
+step=20 pass=0 lr=2e-05 grad_norm=0.3812 sec=1.471 pg_loss=0.1052 kl=0.02372 clip_frac=0.04167 outside_trust_frac=0.0581 mean_w=0.9812 trunc_frac=0.01174 ratio_mean=0.9911 stale_frac=1 mean_reward=0.2188
+step=25 pass=0 lr=2e-05 grad_norm=0.4652 sec=1.484 pg_loss=0.2037 kl=0.04235 clip_frac=0.04161 outside_trust_frac=0.06685 mean_w=0.9843 trunc_frac=0.01296 ratio_mean=0.9956 stale_frac=1 mean_reward=0.4375
+step=30 pass=0 lr=2e-05 grad_norm=0.4196 sec=1.508 pg_loss=0.01383 kl=0.02499 clip_frac=0.03401 outside_trust_frac=0.04714 mean_w=0.984 trunc_frac=0.008353 ratio_mean=0.997 stale_frac=0.5 mean_reward=0.2188
+step=35 pass=0 lr=2e-05 grad_norm=0.4905 sec=1.505 pg_loss=0.3128 kl=0.01666 clip_frac=0.04317 outside_trust_frac=0.0654 mean_w=0.9861 trunc_frac=0.008889 ratio_mean=0.9958 stale_frac=0.25 mean_reward=0.4062
+step=40 pass=0 lr=2e-05 grad_norm=0.5751 sec=1.426 pg_loss=0.2129 kl=0.02495 clip_frac=0.04975 outside_trust_frac=0.06307 mean_w=0.9899 trunc_frac=0.01331 ratio_mean=0.995 stale_frac=0.5 mean_reward=0.4062
+step=45 pass=0 lr=2e-05 grad_norm=0.6508 sec=1.606 pg_loss=0.3554 kl=0.02141 clip_frac=0.03489 outside_trust_frac=0.05314 mean_w=0.9825 trunc_frac=0.007515 ratio_mean=0.9972 stale_frac=0.5 mean_reward=0.375
+step=50 pass=1 lr=2e-05 grad_norm=0.4263 sec=1.46 pg_loss=-0.0322 kl=0.01943 clip_frac=0.04978 outside_trust_frac=0.08113 mean_w=0.982 trunc_frac=0.01045 ratio_mean=0.9971 stale_frac=0.25 mean_reward=0.2812
+step=55 pass=1 lr=2e-05 grad_norm=0.3819 sec=1.48 pg_loss=0.0457 kl=0.0226 clip_frac=0.05941 outside_trust_frac=0.0761 mean_w=0.9836 trunc_frac=0.01469 ratio_mean=0.9856 stale_frac=0.5 mean_reward=0.1875
+step=60 pass=1 lr=2e-05 grad_norm=0.4337 sec=1.569 pg_loss=0.1473 kl=0.02156 clip_frac=0.05614 outside_trust_frac=0.0787 mean_w=0.986 trunc_frac=0.01417 ratio_mean=0.9881 stale_frac=0.75 mean_reward=0.2188
+step=65 pass=1 lr=2e-05 grad_norm=0.3327 sec=1.607 pg_loss=0.2185 kl=0.01946 clip_frac=0.04745 outside_trust_frac=0.06031 mean_w=0.9723 trunc_frac=0.007095 ratio_mean=0.9886 stale_frac=0.75 mean_reward=0.2188
+step=70 pass=1 lr=2e-05 grad_norm=0.3914 sec=1.458 pg_loss=0.06992 kl=0.02773 clip_frac=0.05673 outside_trust_frac=0.07363 mean_w=0.9833 trunc_frac=0.01569 ratio_mean=0.9914 stale_frac=0.25 mean_reward=0.3438
+step=75 pass=1 lr=2e-05 grad_norm=0.3008 sec=1.583 pg_loss=0.3106 kl=0.02566 clip_frac=0.05284 outside_trust_frac=0.06593 mean_w=0.9874 trunc_frac=0.01057 ratio_mean=0.9887 stale_frac=0.25 mean_reward=0.5
+step=80 pass=1 lr=2e-05 grad_norm=0.3402 sec=1.441 pg_loss=0.09496 kl=0.02368 clip_frac=0.04653 outside_trust_frac=0.05866 mean_w=0.9814 trunc_frac=0.01011 ratio_mean=0.9915 stale_frac=0.5 mean_reward=0.3125
+step=85 pass=1 lr=2e-05 grad_norm=0.3321 sec=1.543 pg_loss=0.1277 kl=0.03062 clip_frac=0.0563 outside_trust_frac=0.06917 mean_w=0.9792 trunc_frac=0.01072 ratio_mean=0.9855 stale_frac=0.75 mean_reward=0.375
+step=90 pass=1 lr=2e-05 grad_norm=0.5154 sec=1.449 pg_loss=0.342 kl=0.03384 clip_frac=0.04953 outside_trust_frac=0.06628 mean_w=0.9932 trunc_frac=0.00874 ratio_mean=0.9921 stale_frac=0.5 mean_reward=0.5625
+step=93 pass=1 lr=2e-05 grad_norm=0.4974 sec=1.382 pg_loss=0.2187 kl=0.04996 clip_frac=0.05978 outside_trust_frac=0.07259 mean_w=0.9745 trunc_frac=0.007686 ratio_mean=0.9971 stale_frac=0.25 mean_reward=0.6562
+{
+ "minutes": 2.6004371007283527,
+ "steps": 94,
+ "resumed": false,
+ "groups_with_signal": 188,
+ "completions_used": 1504,
+ "stale_completions_used": 656,
+ "groups_total": 424,
+ "completions_total": 3392
+}
+== exit 0 after 7 min

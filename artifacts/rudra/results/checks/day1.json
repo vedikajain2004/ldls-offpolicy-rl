@@ -1,0 +1,18 @@
+{
+ "hf_forward_ok": true,
+ "hf_revision": "5a8abab4a5d6f164389b1079fb721cfab8d7126c",
+ "chat_template_identical": true,
+ "gguf_pre_tokenizer": "llama-bpe",
+ "gguf_built_from_this_checkpoint": true,
+ "prompt_has_fixed_date": true,
+ "token_check": {
+  "tasks": 252,
+  "mismatches": 0,
+  "n_vocab": 128256
+ },
+ "gguf_generates": true,
+ "detokenise_mismatches": 0,
+ "detokenise_cut_utf8": 0,
+ "detokenise_examples": [],
+ "pass": true
+}

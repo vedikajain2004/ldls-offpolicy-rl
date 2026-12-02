@@ -1,0 +1,69 @@
+{
+ "purpose": "r2-sample",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/export_adapter.py",
+  "--adapter",
+  "runs/r2_pg/adapter"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r2_pg/adapter"
+  ],
+  [
+   "python",
+   "scripts/sample_shards.py",
+   "--parallel",
+   "4",
+   "--split",
+   "train",
+   "--round",
+   "2",
+   "--grammar",
+   "--lora",
+   "runs/r2_pg/adapter.gguf",
+   "--out",
+   "data/r2/rollouts.jsonl"
+  ],
+  [
+   "python",
+   "scripts/calibrate_round.py",
+   "--rollouts",
+   "data/r2/rollouts.jsonl",
+   "--outdir",
+   "data/r2"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-r2-sample",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816434",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816436"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-041220",
+ "history": [
+  {
+   "job": "816436",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 11.0,
+   "units": 3
+  }
+ ]
+}

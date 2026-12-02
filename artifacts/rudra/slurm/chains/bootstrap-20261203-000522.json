@@ -1,0 +1,118 @@
+{
+ "purpose": "bootstrap",
+ "kind": "cpu",
+ "cmd": [
+  "bash",
+  "rudra/bootstrap_compute.sh",
+  "0"
+ ],
+ "steps": [
+  [
+   "bash",
+   "rudra/bootstrap_compute.sh",
+   "0"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-bootstrap",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 10,
+ "max_segments": 60,
+ "jobs": [
+  "816358",
+  "816360",
+  "816362",
+  "816367",
+  "816368",
+  "816372",
+  "816376",
+  "816378",
+  "816379",
+  "816390"
+ ],
+ "dependents": [
+  "816359"
+ ],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-000522",
+ "history": [
+  {
+   "job": "816358",
+   "segment": 1,
+   "rc": 1,
+   "minutes": 1.5,
+   "units": null
+  },
+  {
+   "job": "816360",
+   "segment": 2,
+   "rc": 1,
+   "minutes": 1.6,
+   "units": null
+  },
+  {
+   "job": "816362",
+   "segment": 3,
+   "rc": 2,
+   "minutes": 6.2,
+   "units": null
+  },
+  {
+   "job": "816367",
+   "segment": 4,
+   "rc": 99,
+   "minutes": 3.8,
+   "units": null
+  },
+  {
+   "job": "816368",
+   "segment": 5,
+   "rc": 1,
+   "minutes": 1.5,
+   "units": null
+  },
+  {
+   "job": "816372",
+   "segment": 6,
+   "rc": 1,
+   "minutes": 5.3,
+   "units": null
+  },
+  {
+   "job": "816376",
+   "segment": 7,
+   "rc": 1,
+   "minutes": 2.3,
+   "units": null
+  },
+  {
+   "job": "816378",
+   "segment": 8,
+   "rc": 1,
+   "minutes": 4.0,
+   "units": null
+  },
+  {
+   "job": "816379",
+   "segment": 9,
+   "rc": 1,
+   "minutes": 2.8,
+   "units": null
+  },
+  {
+   "job": "816390",
+   "segment": 10,
+   "rc": 0,
+   "minutes": 5.0,
+   "units": 1
+  }
+ ]
+}

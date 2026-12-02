@@ -47,7 +47,9 @@ def main() -> None:
     gguf_tpl = f.contents() if f is not None else None
     res["chat_template_identical"] = gguf_tpl == tok.chat_template
     res["gguf_pre_tokenizer"] = r.fields["tokenizer.ggml.pre"].contents()
-    info = config.GGUF_DIR / "BUILD_INFO.json"
+    info = config.GGUF_DIR / f"BUILD_INFO-{config.MODEL_TAG}.json"
+    if not info.exists():
+        info = config.GGUF_DIR / "BUILD_INFO.json"       # written by older versions (1B only)
     if info.exists():
         b = json.loads(info.read_text())
         res["gguf_built_from_this_checkpoint"] = b.get("hf_revision") == envutil.hf_revision()

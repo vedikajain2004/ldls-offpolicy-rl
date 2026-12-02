@@ -4,7 +4,7 @@
     python scripts/build_gguf.py                       # uses config.HF_DIR -> config.GGUF_DIR
     RL_TINY=1 python scripts/build_gguf.py             # the tiny smoke-test model
 
-Writes <GGUF_DIR>/BUILD_INFO.json with the HF revision, the llama.cpp commit and file hashes, so the
+Writes <GGUF_DIR>/BUILD_INFO-<model>.json with the HF revision, the llama.cpp commit and file hashes, so the
 gap between mu and pi has no unmeasured source (a third-party GGUF could come from another revision).
 """
 from __future__ import annotations
@@ -42,9 +42,9 @@ def main() -> None:
         "gguf_quant": q.name, "gguf_quant_sha256": envutil.sha256_file(q),
         "gguf_quant_bytes": q.stat().st_size,
     }
-    (config.GGUF_DIR / "BUILD_INFO.json").write_text(json.dumps(info, indent=2))
+    (config.GGUF_DIR / f"BUILD_INFO-{config.MODEL_TAG}.json").write_text(json.dumps(info, indent=2))   # one per model
     if not args.keep_bf16:
-        config.GGUF_BF16.unlink()          # its sha256 is in BUILD_INFO.json; nothing reads it after quantizing
+        config.GGUF_BF16.unlink()          # its sha256 is in BUILD_INFO-<model>.json; nothing reads it after quantizing
     print(json.dumps(info, indent=2))
 
 

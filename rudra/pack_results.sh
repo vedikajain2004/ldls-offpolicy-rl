@@ -20,7 +20,7 @@ list=$(mktemp)
   find data -type f \( -name "*.run.json" -o -name "*.sampler.json" -o -name "calibration*.json" -o -name "*stats*.json" \
        -o -name "log.jsonl" -o -name "trainer_state.json" -o -name "BUILD_INFO.json" \) -size -5M 2>/dev/null
   find data -path "*/calibration/*" -type f -size -5M 2>/dev/null
-  ls models/*/BUILD_INFO.json models/hf/*/REVISION models/hf/*/SOURCE 2>/dev/null || true
+  ls models/*/BUILD_INFO*.json models/hf/*/REVISION models/hf/*/SOURCE 2>/dev/null || true
 } | sort -u > "$list"
 tar -czf "$out" -T "$list" || { echo "packing failed"; exit 1; }
 rm -f "$list"

@@ -278,7 +278,7 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | C2 | `tests/test_c2_toy_bandit.py` | B2 with samples from a fixed, different μ reaches π(best) > 0.9; DPO prefers the best action |
 | C3 | `tests/test_c3_dpo_reference.py` | loss = log 2 at π = π_ref; equals TRL DPOTrainer on 8 pairs within 1e-4 (tiny model on CPU: `models/tiny-hf`, built by `smoke_all.sh`) |
 | C4 | `tests/test_c4_onpolicy_limit.py` | with μ = π_old = π_θ, B2's gradient equals REINFORCE-with-baseline (also: micro-batching = full batch) |
-| C5 | `tests/test_c5_roundtrip.py` | greedy agreement on 20 prompts, perplexity of each on the held-out gold answers. The HF side is one teacher-forced pass over llama.cpp's greedy output (same agreement numbers as a second generation, checked: 0.65 / 0.84 both ways on the tiny model); `--stage llama` / `--stage hf` split it so the 3B HF side can run on Rudra |
+| C5 | `tests/test_c5_roundtrip.py` | greedy agreement on 20 prompts, the adapter's per-token effect in both engines, a no-adapter control, perplexity of each on the held-out gold answers; `--base-gguf bf16` repeats it on an unquantised base (finding 11). The HF side is one teacher-forced pass over llama.cpp's greedy output (same agreement numbers as a second generation, checked: 0.65 / 0.84 both ways on the tiny model); `--stage llama` / `--stage hf` split it so the 3B HF side can run on Rudra |
 | KTO (bonus) | `tests/test_kto.py` | loss = mean(λ)/2 at π = π_ref; bandit prefers the best action; equals TRL KTOTrainer within 1e-4 |
 
 ## 7. Where each analysis question is answered
@@ -290,9 +290,58 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | 4. dense family question | `results/bench_sampler.csv` + Project 1 roofline | `fig_rollouts_per_hour.png`, `analysis.json:q4_roofline_prediction`, `runs/*/config.json:lora_modules` |
 | 5. own ablation | `runs/r1_pg_nostd` (or another) | its eval row + curves |
 | bonus: rounds | `results/eval/{base,dpo-r*,pg-r*}.json` | `fig_pass_vs_round.png`, `analysis.json:bonus_pass_vs_round` |
-| bonus: KTO vs DPO | `runs/r1_kto`, `results/eval/kto-r1.json` | `fig_train_kto.png`, held-out table, `analysis.json:bonus_kto` + `q3_data_efficiency` |
+| bonus: KTO vs DPO | `runs/r1_kto{,_signal,_pairs}`, `results/eval/kto*-r1.json` | `fig_train_kto.png`, held-out table, `analysis.json:bonus_kto` + `q3_data_efficiency`; §8.2 |
 | bonus: 3B | `RL_MODEL=3b python analysis/report_figures.py` | everything above under `results/3b/`, compared with 1B in `results/compare_1b_3b.md` |
 | bonus: async | `data/async/log.jsonl` | `fig_async_lag_ess.png`, `analysis.json:bonus_async` |
+
+## 7a. Results so far (Param Rudra, Llama-3.2-1B)
+All numbers below come from `artifacts/rudra/` (pulled from Rudra; figures: `RL_OUTPUT_ROOT=artifacts/rudra
+python analysis/report_figures.py`, which writes `artifacts/rudra/results/plots/` and `analysis.json`).
+
+**Rounds** (train split, 212 tasks × G = 8, temperature 1, grammar on). Each round is sampled by the
+previous round's B2 policy.
+
+| round | sampled by | mean train reward | zero-variance groups | groups with signal | DPO pairs |
+|---|---|---|---|---|---|
+| 0 | base | 0.113 | 61% | 82 | 96 |
+| 1 | pg-r1 | 0.207 | 50% | 106 | 138 |
+| 2 | pg-r2 | 0.281 | 49% | 109 | 164 |
+
+**Held-out** (40 tasks, 10 per tier, 16 samples each). Intervals are 95% bootstrap over tasks; "vs base" is
+the paired difference on the same resampled tasks (`analysis.json:heldout`). Rounds 2 and 3 both start from
+the previous B2 policy: pg-rN continues B2 on the new data (plus the previous round's data as stale), and
+dpo-rN is one DPO pass on the round's pairs from that same start, with the start as reference.
+
+| model | pass@1 [95% CI] | vs base [95% CI] | pass@8 | format ok | length-capped |
+|---|---|---|---|---|---|
+| base | 0.122 [0.064, 0.189] | | 0.324 | 1.00 | 0.00 |
+| dpo-r1 | 0.155 [0.100, 0.212] | +0.033 [−0.003, 0.069] | 0.464 | 0.97 | 0.03 |
+| pg-r1 (B2) | 0.167 [0.095, 0.244] | +0.045 [0.023, 0.069] | 0.382 | 0.99 | 0.01 |
+| naive-r1 (no IS) | 0.145 [0.075, 0.227] | +0.023 [0.003, 0.048] | 0.320 | 0.99 | 0.01 |
+| pgnostd-r1 (ablation) | 0.169 [0.092, 0.248] | +0.047 [0.023, 0.072] | 0.369 | 0.99 | 0.01 |
+| kto-r1 (all labels) | 0.252 [0.169, 0.341] | +0.130 [0.066, 0.200] | 0.492 | **0.69** | **0.31** |
+| kto-pairs-r1 | 0.169 [0.105, 0.239] | +0.047 [0.016, 0.080] | 0.439 | 0.96 | 0.04 |
+| kto-signal-r1 | 0.314 [0.203, 0.427] | +0.192 [0.106, 0.284] | 0.493 | 0.99 | 0.01 |
+| dpo-r2 | 0.248 [0.166, 0.334] | +0.127 [0.062, 0.203] | 0.494 | 0.93 | 0.07 |
+| pg-r2 | 0.211 [0.128, 0.295] | +0.089 [0.052, 0.133] | 0.429 | 0.99 | 0.01 |
+| dpo-r3 | 0.367 [0.247, 0.492] | +0.245 [0.141, 0.356] | 0.500 | 0.97 | 0.03 |
+| pg-r3 | 0.217 [0.139, 0.300] | +0.095 [0.052, 0.144] | 0.449 | 1.00 | 0.00 |
+
+No model solves any held-out tier-3 or tier-4 task (pass@8 = 0 for every model), so pass@1 here is at most
+0.5 and every gain is on tiers 1–2 (dpo-r3: tier 1 0.84, tier 2 0.63; base: 0.04, 0.44).
+
+**Q1, quantisation as off-policyness** (round 0, 128,995 tokens, π_old = bf16 base, μ = Q4_K_M): per-token
+log(π_old/μ) has mean −0.05, sd 0.34, mean |·| 0.14; 1.3% of tokens exceed log C (C = 2). 96.8% of tokens are
+generated under the grammar; if the trainer ignored the mask, the sd would triple (0.99) and the mean would
+shift to −0.13 (−0.14 on grammar steps, −0.008 on free text), which is finding 3 on the real model. Treating
+μ as π_old (naive B2) clips 11% of tokens at step 0 (B2: 0%), ends at 4× B2's KL (0.032 vs 0.007) and
+gains half as much on held-out (+0.023 vs +0.045 over base).
+
+**Q2, staleness**: sequence-level importance weights are unusable here even for fresh data. ESS/N of the
+round-0 data under the round-1 policy is 0.0007, and of round-1 data under the policy that sampled it 0.033,
+because a sequence weight multiplies ~70 per-token Q4-vs-bf16 ratios (sd of log W: 5.2 stale, 4.0 fresh).
+The per-token truncated weights B2 uses keep ESS/N at 0.94 (mean w 0.98, 1.3% truncated); round 2 gives the
+same picture (sequence 0.053 stale / 0.087 fresh, per-token 0.94).
 
 ## 8. Bonus (all four)
 
@@ -320,8 +369,30 @@ python scripts/export_adapter.py --adapter runs/r1_kto/adapter
 python eval/evaluate.py --name kto-r1 --lora runs/r1_kto/adapter.gguf
 ```
 `--kto-data all` (default) learns from every labelled completion, zero-variance groups included, which DPO
-and B2 cannot use. `--kto-data pairs` restricts KTO to the completions DPO used, for an equal-data comparison
-(one more 15-minute job). `tests/test_kto.py` checks the loss against TRL's KTOTrainer.
+and B2 cannot use. `--kto-data signal` uses B2's data (every completion of the groups with 0 < k < G), and
+`--kto-data pairs` exactly DPO's completions, for equal-data comparisons. `tests/test_kto.py` checks the loss
+against TRL's KTOTrainer.
+
+**Result on Rudra: the data choice decides the outcome** (`fig_train_kto.png`, held-out table in §7a):
+
+| KTO data | completions (reward 1 / 0) | held-out pass@1 | format ok | length-capped |
+|---|---|---|---|---|
+| all labels | 1,696 (192 / 1,504) | 0.252 | 0.69 | 0.31 |
+| groups with signal (B2's data) | 656 (192 / 464) | **0.314** | 0.99 | 0.01 |
+| DPO's pair completions | 192 (96 / 96) | 0.169 | 0.96 | 0.04 |
+| *DPO-r1, same completions as pairs* | *96 pairs* | *0.155* | *0.97* | *0.03* |
+
+On exactly DPO's completions, KTO matches DPO (0.169 vs 0.155), so the loss itself is not the advantage. With
+B2's data it is the best round-1 model, ahead of B2 itself (0.167) on the same 656 completions, with the same
+2 passes and learning rate. Two differences remain, so this is not a pure loss comparison: KTO takes 82
+optimiser steps of 16 completions where B2 takes 42 of 32, and its sequence-level sigmoid has no clip or KL
+term, so it moves further from the reference than B2's clipped, KL-penalised token steps.
+With all labels it degenerates: 1,040 of the 1,504 undesirable completions come from tasks where all 8 failed,
+and KTO pushes them down until the sigmoid saturates (β·log π/π_ref ≈ −9.5 at the end, about 95 nats per
+sequence), while z₀, the mismatched-pair KL estimate, stays near 0 (max 0.08) because those log-ratios are
+negative and z₀ is clamped. On held-out, 31% of completions then run to the 384-token limit inside nested
+subqueries with corrupted tokens (`ANDstu_id`, `WHEREdept_id`); its pass@1 stays high only because the
+completions that do finish are right 37% of the time.
 
 ### 8.3 Llama-3.2-3B-Instruct with QLoRA, within the same GPU budget
 `RL_MODEL=3b` switches every path (model, GGUF names, outputs under `data/3b`, `runs/3b`, `results/3b`). It
@@ -443,6 +514,17 @@ falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token wei
    | A1 (shared prefix, one batch) | 2,860 | 87 | 60.9 |
    | A1 + A2 (grammar) | 5,300 | 87 | 34.1 |
    | A1 + A2, unified KV cache | 7,300 | 87 | 32.3 |
+
+11. **C5 on Rudra: the adapter converts exactly; greedy disagreement is Q4_K_M's.** With the Q4_K_M base,
+   llama.cpp + `adapter.gguf` and HF fp32 + merged adapter agree on 0 of 20 greedy outputs, diverging after
+   about 5 tokens, mostly at a formatting choice (Q4 continues `SELECT name FROM`, fp32 prefers
+   `SELECT name \nFROM`; HF's margin at the split: median 0.73 nats). The control without any adapter gives
+   the same 0/20 (median margin 0.57), and the adapter's per-token effect on the 40 held-out gold answers
+   (2,154 tokens) correlates 0.87 between the engines with equal size (mean |Δ log p| 0.068 vs 0.069). On an
+   unquantised BF16 base (`--base-gguf bf16`), the same adapter.gguf gives 19/20 identical greedy outputs (the
+   20th splits at a 0.03-nat tie; control 18/20), effect correlation 0.998 and an engine gap of 0.003
+   nats/token, against 0.12 with Q4_K_M. So path A is the right conversion, and "greedy agreement" between a
+   4-bit sampler and a bf16 trainer measures quantisation, not the adapter.
 
 ## 10. Troubleshooting
 | Symptom | Fix |

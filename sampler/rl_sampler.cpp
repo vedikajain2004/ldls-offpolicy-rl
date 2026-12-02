@@ -219,6 +219,19 @@ static Grammar * make_grammar_state(const std::string & gbnf, const std::string 
     return G;
 }
 
+// Accept a sampled token into the grammar.  The lazy grammar is inactive until the trigger ("```sql") appears;
+// a token that completes the trigger and goes on with text the grammar forbids (e.g. "```" + "sqlite": the
+// trigger matches "```sql", then "ite" is rejected) cannot be masked beforehand, and llama.cpp throws.  That
+// completion ends there (finish "grammar"; its answer block is malformed, so the verifier gives 0).
+static bool grammar_accept(Grammar * G, llama_token t) {
+    try {
+        llama_grammar_accept_impl(*G->g, t);
+        return true;
+    } catch (const std::exception &) {
+        return false;
+    }
+}
+
 // exact, position-independent key of the parse state
 static std::string grammar_key(const Grammar & G) {
     std::vector<std::string> st;
@@ -499,7 +512,7 @@ static std::vector<Completion> run_group_a1(const Args & a, Engine & E, Stepper 
                 active[g] = 0;
                 continue;
             }
-            if (gram[g]) llama_grammar_accept_impl(*gram[g]->g, o.tok);
+            if (gram[g] && !grammar_accept(gram[g], o.tok)) { c.finish = "grammar"; active[g] = 0; continue; }
             out_idx[g] = E.batch.n_tokens;
             E.add(o.tok, pos_first + step, g + 1, true);
         }
@@ -529,7 +542,7 @@ static std::vector<Completion> run_group_naive(const Args & a, Engine & E, Stepp
             c.toks.push_back(o.tok); c.lp.push_back(o.lp); c.lp_un.push_back(o.lp_unmasked); c.mask.push_back(o.mask_id);
             const bool eog = llama_vocab_is_eog(E.vocab, o.tok);
             if (eog || (int) c.toks.size() >= a.max_new) { c.finish = eog ? "stop" : "length"; break; }
-            if (gram) llama_grammar_accept_impl(*gram->g, o.tok);
+            if (gram && !grammar_accept(gram, o.tok)) { c.finish = "grammar"; break; }
             E.clear_batch();
             E.add(o.tok, (llama_pos) full.size() + step, 0, true);
             E.decode(false);
@@ -557,7 +570,7 @@ static Completion rescore_batch(const Args & a, Engine & E, Stepper & S, const P
     for (size_t t = 0; t < y.size(); t++) {
         StepOut o = S.step(L[t].data(), gram, nullptr, y[t], false);
         c.toks.push_back(y[t]); c.lp.push_back(o.lp); c.lp_un.push_back(o.lp_unmasked); c.mask.push_back(o.mask_id);
-        if (gram && !llama_vocab_is_eog(E.vocab, y[t]) && t + 1 < y.size()) llama_grammar_accept_impl(*gram->g, y[t]);
+        if (gram && !llama_vocab_is_eog(E.vocab, y[t]) && t + 1 < y.size() && !grammar_accept(gram, y[t])) break;
     }
     delete gram;
     return c;

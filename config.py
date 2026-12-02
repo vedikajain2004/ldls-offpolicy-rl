@@ -87,8 +87,11 @@ KV_BYTES_PER_TOKEN = 114688 if MODEL == "3b" else 32768    # 3B: 28 layers x 8 x
 
 # ---------------------------------------------------------------- folders
 _SUB = ("tiny",) if TINY else (("3b",) if MODEL == "3b" else ())   # tiny / 3B outputs never mix with 1B results
-DATA_DIR = ROOT.joinpath("data", *_SUB)          # prompts, rollouts, pairs, prepass outputs
-RUNS_DIR = ROOT.joinpath("runs", *_SUB)          # adapters and training logs
-RESULTS_DIR = ROOT.joinpath("results", *_SUB)    # csv / json results that go in the report
+# RL_OUTPUT_ROOT: read/write data, runs and results under another folder, e.g. the results pulled from Rudra
+# (RL_OUTPUT_ROOT=artifacts/rudra python analysis/report_figures.py draws the figures from the GitHub copy)
+OUTPUT_ROOT = Path(os.environ.get("RL_OUTPUT_ROOT", ROOT)).resolve()
+DATA_DIR = OUTPUT_ROOT.joinpath("data", *_SUB)          # prompts, rollouts, pairs, prepass outputs
+RUNS_DIR = OUTPUT_ROOT.joinpath("runs", *_SUB)          # adapters and training logs
+RESULTS_DIR = OUTPUT_ROOT.joinpath("results", *_SUB)    # csv / json results that go in the report
 PLOTS_DIR = RESULTS_DIR / "plots"
-GPU_BUDGET = ROOT / "gpu_budget.csv"
+GPU_BUDGET = OUTPUT_ROOT / "gpu_budget.csv"

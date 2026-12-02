@@ -37,7 +37,7 @@ import numpy as np  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config  # noqa: E402
-from rl.data import completion_key  # noqa: E402
+from analysis import figdata  # noqa: E402
 from rl.envutil import read_jsonl  # noqa: E402
 
 # reference categorical palette, fixed order; colour follows the entity in every figure
@@ -115,30 +115,11 @@ def fig_bench():
 
 
 # ------------------------------------------------------------------------------------------- Q1
-def token_logratios(rollouts: Path, prepass: Path, which: str = "old"):
-    import torch
-    pre = torch.load(prepass, weights_only=False)["lp"]
-    masked, unmasked, grammar_step, seq_sum = [], [], [], []
-    for ri, r in enumerate(read_jsonl(rollouts)):
-        for ci, mu in enumerate(r["behavior_logprobs"]):
-            k = completion_key(rollouts, ri, ci)
-            if k not in pre or not mu:
-                continue
-            o, ou = pre[k][which].numpy(), pre[k][which + "_un"].numpy()
-            mu = np.asarray(mu)
-            masked.append(o - mu)
-            unmasked.append(ou - mu)
-            m = r.get("mask_ids", [None] * len(r["behavior_logprobs"]))[ci]
-            grammar_step.append(np.asarray(m) >= 0 if m is not None else np.zeros(len(mu), bool))
-            seq_sum.append(float((o - mu).sum()))
-    return masked, unmasked, grammar_step, seq_sum
-
-
 def fig_logratio(root: Path):
-    r0, pp = root / "r0" / "rollouts.jsonl", root / "r0" / "prepass_base.pt"
-    if not (r0.exists() and pp.exists()):
-        return skip("log-ratio histogram", [r0, pp])
-    masked, unmasked, gstep, _ = token_logratios(r0, pp)
+    d = figdata.load(root, "q1_r0")
+    if d is None:
+        return skip("log-ratio histogram", [root / x for x in figdata.SPECS["q1_r0"]])
+    masked, unmasked, gstep, _ = d
     x = np.concatenate(masked)
     xu = np.concatenate(unmasked)
     g = np.concatenate(gstep)
@@ -254,24 +235,26 @@ def ess(logw: np.ndarray) -> float:
 
 
 def fig_ess(root: Path):
-    r0, r1, pp = root / "r0" / "rollouts.jsonl", root / "r1" / "rollouts.jsonl", root / "r1" / "prepass_r1.pt"
-    if not (r0.exists() and pp.exists()):
-        return skip("ESS", [r0, pp])
-    out = {}
-    stale_tok, stale_seq, _, stale_sum = token_logratios(r0, pp)
-    out["stale_r0_under_r1"] = stale_sum
-    if r1.exists():
-        _, _, _, fresh_sum = token_logratios(r1, pp)
-        out["fresh_r1_under_r1"] = fresh_sum
+    stale = figdata.load(root, "stale_r0_under_r1")
+    if stale is None:
+        return skip("ESS", [root / x for x in figdata.SPECS["stale_r0_under_r1"]])
     C = config.PG["C"]
-    stats = {}
-    for n, s in out.items():
-        lw = np.asarray(s)
+    out, stats = {}, {}
+    for n in ("stale_r0_under_r1", "fresh_r1_under_r1", "stale_r1_under_r2", "fresh_r2_under_r2"):
+        d = stale if n == "stale_r0_under_r1" else figdata.load(root, n)
+        if d is None:
+            continue
+        out[n] = d[3]
+        lw = np.asarray(d[3])
         stats[n] = {"N": len(lw), "ess_frac_sequence": ess(lw), "log_W_std": float(lw.std())}
-    tok = np.concatenate(stale_tok)
-    w = np.minimum(np.exp(tok), C)
-    stats["stale_r0_under_r1"].update({"per_token_mean_w": float(w.mean()), "per_token_trunc_frac": float((np.exp(tok) > C).mean()),
-                                       "per_token_ess_frac": float(w.sum() ** 2 / (w ** 2).sum() / len(w))})
+        if n.startswith("stale"):
+            tok = np.concatenate(d[0])
+            w = np.minimum(np.exp(tok), C)
+            stats[n].update({"per_token_mean_w": float(w.mean()), "per_token_trunc_frac": float((np.exp(tok) > C).mean()),
+                             "per_token_ess_frac": float(w.sum() ** 2 / (w ** 2).sum() / len(w))})
+    # the figure shows round 1's pair (the brief's question); round 2's numbers go to analysis.json
+    stats_all, out = stats, {n: out[n] for n in ("stale_r0_under_r1", "fresh_r1_under_r1") if n in out}
+    stats = {n: stats_all[n] for n in out}
     fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.7))
     names = list(stats)
     labels = {"stale_r0_under_r1": "stale (round-0 data)", "fresh_r1_under_r1": "fresh (round-1 data)"}
@@ -292,7 +275,7 @@ def fig_ess(root: Path):
     axs[1].set_title("sequence-level log-weights", loc="left")
     axs[1].legend(fontsize=7)
     save(fig, "fig_ess_stale.png")
-    OUT["q2_staleness"] = stats
+    OUT["q2_staleness"] = stats_all
 
 
 # ------------------------------------------------------------------------------------------- held-out
@@ -482,7 +465,7 @@ def roofline():
 
 def compare_1b_3b():
     """Bonus 3B: one table next to the 1B results (run without RL_MODEL after both analyses exist)."""
-    base = config.ROOT / "results"
+    base = config.OUTPUT_ROOT / "results"
     a1, a3 = base / "analysis.json", base / "3b" / "analysis.json"
     if config.MODEL != "1b" or not (a1.exists() and a3.exists()):
         return skip("1B vs 3B comparison", [a1, a3])

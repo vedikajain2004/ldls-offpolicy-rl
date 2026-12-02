@@ -452,7 +452,7 @@ Output: `fig_async_lag_ess.png` (how much of the data is how stale; ESS/N agains
 per-token) and `analysis.json:bonus_async`. Expected shape (tiny-model smoke test): sequence-level ESS/N
 falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token weights stay near 1.
 
-## 9. Findings while building it (smoke tests on the tiny model; re-measure on the real model)
+## 9. Findings while building and running it (1–7: tiny-model smoke tests; 8–11: the real model on Rudra)
 1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**
    Rescoring a completion in one forward pass and comparing it with the batched decode that sampled it gave
    max |Δ log μ| = 0.14 with FA auto, 0.014 with FA off and f16 KV, and **8e-7 with FA off and f32 KV**. The

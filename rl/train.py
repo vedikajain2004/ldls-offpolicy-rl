@@ -99,7 +99,9 @@ def main() -> None:
     ap.add_argument("--kto-lambda-d", type=float, default=None, help="KTO desirable weight (default: balance classes)")
     ap.add_argument("--kto-lambda-u", type=float, default=None)
     ap.add_argument("--kto-per-step", type=int, default=16, help="KTO: completions per optimiser step")
-    ap.add_argument("--grad-ckpt", action="store_true")
+    ap.add_argument("--grad-ckpt", action=argparse.BooleanOptionalAction, default=config.QLORA,
+                    help="gradient checkpointing (default on for the 3B QLoRA run: without it a 12k-token micro-batch "
+                         "of the 3B model needs > 80 GB of activations)")
     ap.add_argument("--max-steps", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true", help="CPU smoke test: 2 optimiser steps, tiny batches")

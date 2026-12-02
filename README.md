@@ -332,8 +332,10 @@ weights. Q1's histogram for 3B shows how much bigger that gap is than 1B's bf16-
 ```bash
 export RL_MODEL=3b                                   # in this shell; the jobs inherit it
 bash rudra/bootstrap.sh --with-3b                    # if not done at setup: 3B checkpoint + GGUF
-# QLoRA needs bitsandbytes, which the shared environment lacks: its wheel comes from the bitsandbytes GitHub
-# release into group_1/cache and is put on RL_PYTHONPATH_EXTRA (PyPI is unreachable from Rudra)
+# QLoRA needs bitsandbytes >= 0.46.1 (transformers 5's minimum), which the shared environment lacks, and Rudra
+# cannot reach PyPI. The official 0.48.2 wheel, cut down on a laptop to its CUDA 12.4 and CPU libraries
+# (5 MB instead of 59 MB; torch here is 2.5.1+cu124), is copied to group_1/cache and unpacked into
+# group_1/cache/pyextra, which rudra/env.sh puts on PYTHONPATH (17 MB; removed by cleanup.sh)
 python slurm/submit.py --cpu 3b-r0-sample -- python scripts/sample_shards.py --parallel 4 --split train --round 0 \
        --grammar --out data/3b/r0/rollouts.jsonl
 python slurm/submit.py --cpu 3b-r0-calib --after <J> -- python scripts/calibrate_round.py --rollouts data/3b/r0/rollouts.jsonl --outdir data/3b/r0
@@ -455,7 +457,7 @@ falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token wei
 | a job waits forever (`DependencyNeverSatisfied`) | its upstream chain failed; `scancel` it, fix the upstream, resubmit both |
 | swap warning / RSS > 4.5 GB | close other programs; lower `-G` only for timing runs, never for training rollouts |
 | `the shared environment cannot import what we need` in a job log | the course's `master/Bhaskera/.venv-bhaskera` changed: see R6 |
-| QLoRA: `bitsandbytes` import error | the bitsandbytes wheel is not on `RL_PYTHONPATH_EXTRA` (§8.3) |
+| QLoRA: "requires bitsandbytes >= 0.46.1" | bitsandbytes is missing from `group_1/cache/pyextra` or older than transformers 5 accepts (§8.3) |
 | async trainer idles ("waiting for more") | no new chunks with reward variance yet: check the sampler chain is running, or lower `--min-new-tasks` |
 | a file appeared under `$HOME` | `rudra/env.sh` was not sourced in that shell (every job sources it); move it into `group_1/cache` |
 

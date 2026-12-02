@@ -394,6 +394,11 @@ falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token wei
 7. **A2's speed depends on the model.** On the tiny model, decode is so cheap that the grammar's per-step mask
    costs more than it saves. On the 1B model, decode (~25 ms per step for 8 sequences) should dominate, and A2
    saves the post-answer tokens. `bench_sampler.py` measures it; report what it finds.
+8. **llama.cpp's detokeniser edits Llama-3 text; the verifier must not see that.** `llama_detokenize` applies
+   Hugging Face's old `clean_up_tokenization_spaces` rule, hard-coded for Llama-3's BPE vocabulary, so
+   `the 'students'` became `the'students'` (and `x = 'a'` would become `x ='a'`). transformers 5 dropped that
+   rule for BPE tokenizers. The day-1 check on the real model caught it on Rudra; the sampler now joins the
+   tokens' pieces, which equals the HF decode of the same ids (80/80 completions on the tiny model).
 
 ## 10. Troubleshooting
 | Symptom | Fix |

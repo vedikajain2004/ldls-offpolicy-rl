@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 LLAMA_CPP_COMMIT = "2bc46baa9207d098d03741ac394e7faaf1a955b6"
 LLAMA_CPP_DIR = Path(os.environ.get("RL_LLAMA_CPP", ROOT / "third_party" / "llama.cpp"))
 BIN_DIR = LLAMA_CPP_DIR / "build" / "bin"
-SAMPLER_BIN = BIN_DIR / "llama-rl-sampler"
+SAMPLER_BIN = Path(os.environ.get("RL_SAMPLER_BIN", BIN_DIR / "llama-rl-sampler"))   # override: diagnostics
 # llama.cpp's own gguf package (matches the pinned commit); preferred over any `gguf` installed in the env
 GGUF_PY = LLAMA_CPP_DIR / "gguf-py"
 

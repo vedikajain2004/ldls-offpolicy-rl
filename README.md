@@ -193,9 +193,10 @@ $S --cpu r0main -- python scripts/sample_shards.py --parallel 4 --split train --
   ::: python eval/evaluate.py --name base --parallel 4
 $S --cpu bench -- python scripts/bench_sampler.py --limit 10 --reps 3      # naive vs A1 vs A1+A2 (Part A)
 ```
-C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`. If `calibrate_round.py`
-reports more than 60% zero-variance tasks, re-sample with `RL_FEWSHOT=2` in front (`--fresh`), and keep it for
-every later sampling and evaluation command.
+C2–C4 do not depend on the model or the cluster; they pass in `docs/smoke_test.md`. The zero-shot round 0
+on Rudra gave mean reward 0.113 and 61% zero-variance tasks (> 60%, the brief's retune line), so the shared
+prefix now carries two worked examples by default (`RL_FEWSHOT=2`, `config.FEWSHOT_K`); the zero-shot round is
+kept as `data/r0-zeroshot` and `base-zeroshot` for the report.
 
 **3 Dec: round 1 on the GPU (one chain), then export, C5 and evaluation on CPU (one chain)**
 ```bash

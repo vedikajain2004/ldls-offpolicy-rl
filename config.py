@@ -46,7 +46,9 @@ ENV_FILE = ROOT / "env" / "rl_sql_env.py"
 # The Llama-3.2 chat template prints "Today Date: <today>" unless date_string is given.  Fix it, or
 # the prompt (and therefore mu and pi) would change from one day to the next.
 CHAT_DATE = "26 Jul 2024"
-FEWSHOT_K = int(os.environ.get("RL_FEWSHOT", "0"))   # worked examples in the shared prefix (0 = none)
+FEWSHOT_K = int(os.environ.get("RL_FEWSHOT", "2"))   # worked examples in the shared prefix (0 = none).
+# 2: the zero-shot round 0 on the real 1B left 61% of train tasks with no reward variance (> 60%: the brief
+# asks to retune), so the shared prefix carries two worked examples (env/rl_sql_env.py FEWSHOT_IDS).
 
 # ---------------------------------------------------------------- the behaviour policy mu (common rules)
 SAMPLER = {

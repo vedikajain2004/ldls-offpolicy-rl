@@ -296,29 +296,62 @@ def fig_ess(root: Path):
 
 
 # ------------------------------------------------------------------------------------------- held-out
+def task_bootstrap(res: dict, names: list, k: str = "pass@1", n_boot: int = 5000, seed: int = 0) -> dict:
+    """95% intervals over tasks (the 40 held-out tasks are the unit of sampling), and paired differences
+    against the base model on the same resampled tasks."""
+    rng = np.random.default_rng(seed)
+    ids = [t["task_id"] for t in res["base"]["per_task"]] if "base" in res else None
+    out = {}
+    for n in names:
+        per = {t["task_id"]: t[k] for t in res[n]["per_task"]}
+        tids = ids if ids and set(ids) == set(per) else sorted(per)
+        v = np.array([per[t] for t in tids])
+        idx = rng.integers(0, len(v), size=(n_boot, len(v)))
+        m = v[idx].mean(1)
+        rec = {"mean": float(v.mean()), "ci95": [float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))]}
+        if ids and n != "base" and set(ids) == set(per):
+            b = np.array([{t["task_id"]: t[k] for t in res["base"]["per_task"]}[t] for t in tids])
+            dm = (v - b)[idx].mean(1)
+            rec["minus_base"] = float((v - b).mean())
+            rec["minus_base_ci95"] = [float(np.quantile(dm, 0.025)), float(np.quantile(dm, 0.975))]
+        out[n] = rec
+    return out
+
+
 def fig_heldout():
     d = config.RESULTS_DIR / "eval"
     res = {p.stem: json.loads(p.read_text()) for p in d.glob("*.json")} if d.exists() else {}
+    res = {n: r for n, r in res.items() if "per_task" in r and n != "table"}
     if not res:
         return skip("held-out table", d)
-    pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "dpo-r2", "pg-r2", "dpo-r3", "pg-r3")
-    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref)
-    fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.6), sharey=False)
+    pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "kto-pairs-r1", "kto-signal-r1", "pgnostd-r1",
+            "dpo-r2", "pg-r2", "dpo-r3", "pg-r3")
+    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith("twoshot"))
+    boot = {k: task_bootstrap(res, order, k) for k in ("pass@1", "pass@8")}
+    fig, axs = plt.subplots(1, 2, figsize=(max(7.5, 0.62 * len(order) * 2), 2.9), sharey=False)
     for ax, k in zip(axs, ("pass@1", "pass@8")):
         v = [res[n][k] for n in order]
+        lo = [v[i] - boot[k][n]["ci95"][0] for i, n in enumerate(order)]
+        hi = [boot[k][n]["ci95"][1] - v[i] for i, n in enumerate(order)]
         ax.bar(range(len(order)), v, color=[mcolor(n) for n in order], width=0.6, edgecolor="white", linewidth=2)
+        ax.errorbar(range(len(order)), v, yerr=[lo, hi], fmt="none", ecolor=TEXT2, elinewidth=1, capsize=2)
         for i, y in enumerate(v):
-            ax.text(i, y, f"{y:.2f}", ha="center", va="bottom", fontsize=7)
-        ax.set_xticks(range(len(order)), order, fontsize=7, rotation=20)
-        ax.set_ylim(0, min(1.05, max(v) * 1.3 + 0.02))
-        ax.set_title(f"held-out {k} (40 tasks, 16 samples)", loc="left")
+            ax.text(i + 0.32, y, f"{y:.2f}", ha="left", va="bottom", fontsize=6.5, color=TEXT)
+        ax.set_xticks(range(len(order)), order, fontsize=7, rotation=30, ha="right")
+        ax.set_ylim(0, min(1.05, max(boot[k][n]["ci95"][1] for n in order) * 1.15 + 0.02))
+        ax.set_title(f"held-out {k} (40 tasks × 16 samples; 95% task bootstrap)", loc="left", fontsize=8.5)
         ax.grid(axis="x", visible=False)
     from matplotlib.patches import Patch
     used = list(dict.fromkeys(n.split("-")[0] for n in order))
     labels = {"base": "base", "dpo": "DPO", "pg": "B2", "naive": "naive B2", "kto": "KTO", "async": "async B2"}
     axs[1].legend(handles=[Patch(color=METHOD_COLOR.get(m, SLOTS[5]), label=labels.get(m, m)) for m in used], fontsize=7)
     save(fig, "fig_heldout.png")
-    OUT["heldout"] = {n: {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"]} for n in order}
+    OUT["heldout"] = {n: {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"],
+                          "format_ok": res[n].get("format_ok"), "length_capped": res[n].get("length_capped"),
+                          "mean_tokens": res[n].get("mean_tokens"),
+                          "pass@1_ci95": boot["pass@1"][n]["ci95"], "pass@8_ci95": boot["pass@8"][n]["ci95"],
+                          "pass@1_minus_base": boot["pass@1"][n].get("minus_base"),
+                          "pass@1_minus_base_ci95": boot["pass@1"][n].get("minus_base_ci95")} for n in order}
 
 
 # ------------------------------------------------------------------------------------------- bonus figures
@@ -338,10 +371,11 @@ def fig_pass_vs_round():
         if len(xs) > 1:
             ax.plot(xs, ys, color=METHOD_COLOR[m], marker="o", markersize=5, label=f"{lab} (round {xs[-1]}: {ys[-1]:.3f})")
             out[m] = dict(zip(xs, ys))
-    for m, lab in (("naive", "naive B2"), ("kto", "KTO")):
-        if f"{m}-r1" in res:
-            ax.plot([1], [res[f"{m}-r1"]["pass@1"]], linestyle="none", marker="D", markersize=6, color=METHOD_COLOR[m], label=lab)
-            out[m] = {1: res[f"{m}-r1"]["pass@1"]}
+    for name, lab, mk in (("naive-r1", "naive B2", "D"), ("kto-r1", "KTO, all labels", "D"),
+                          ("kto-signal-r1", "KTO, groups with signal", "^"), ("kto-pairs-r1", "KTO, DPO's completions", "v")):
+        if name in res:
+            ax.plot([1], [res[name]["pass@1"]], linestyle="none", marker=mk, markersize=6, color=mcolor(name), label=lab)
+            out[name.rsplit("-", 1)[0]] = {1: res[name]["pass@1"]}
     ax.set_xlabel("round (0 = base model)")
     ax.set_ylabel("held-out pass@1")
     ax.set_xticks(sorted({x for v in out.values() for x in v} | {0}))
@@ -351,28 +385,42 @@ def fig_pass_vs_round():
     OUT["bonus_pass_vs_round"] = out
 
 
+KTO_RUNS = (("r1_kto", "all labels (1,696; 89% undesirable)"), ("r1_kto_signal", "groups with signal (656)"),
+            ("r1_kto_pairs", "DPO's pair completions (192)"))
+
+
 def fig_kto(runs: Path):
-    log = load_log(runs / "r1_kto")
-    if not log:
+    """The three KTO data choices side by side: implicit rewards of desirable and undesirable completions over
+    training.  Colour = data choice; line style = desirable (solid) / undesirable (dashed)."""
+    logs = {r: load_log(runs / r) for r, _ in KTO_RUNS}
+    logs = {r: v for r, v in logs.items() if v}
+    if not logs:
         return skip("KTO curves", runs / "r1_kto/log.jsonl")
-    fig, axs = plt.subplots(1, 3, figsize=(9, 2.6))
-    st = [d["step"] for d in log]
-    axs[0].plot(st, smooth([d["loss"] for d in log]), color=METHOD_COLOR["kto"])
+    fig, axs = plt.subplots(1, 2, figsize=(9, 2.8))
+    out = {}
+    for i, (r, lab) in enumerate(KTO_RUNS):
+        if r not in logs:
+            continue
+        log, col = logs[r], SLOTS[i]
+        x = np.linspace(0, 1, len(log))
+        axs[0].plot(x, smooth([d["loss"] for d in log]), color=col, label=lab)
+        for key, ls in (("reward_desirable", "-"), ("reward_undesirable", "--")):
+            axs[1].plot(x, smooth([d.get(key, float("nan")) for d in log]), color=col, linestyle=ls)
+        sm = json.loads((runs / r / "summary.json").read_text()) if (runs / r / "summary.json").exists() else {}
+        last = log[-max(1, len(log) // 10):]
+        out[r] = {"steps": len(log), "final_loss": log[-1]["loss"],
+                  "z0_max": max(d["z0"] for d in log),
+                  "reward_desirable_last10pct": float(np.nanmean([d.get("reward_desirable", float("nan")) for d in last])),
+                  "reward_undesirable_last10pct": float(np.nanmean([d.get("reward_undesirable", float("nan")) for d in last])),
+                  **{k: sm.get(k) for k in ("completions_used", "desirable", "undesirable", "lambda_d", "lambda_u", "kto_data")}}
     axs[0].set_title("KTO loss", loc="left")
-    for key, lab, col in (("reward_desirable", "desirable (reward 1)", SLOTS[0]),
-                          ("reward_undesirable", "undesirable (reward 0)", SLOTS[1])):
-        v = [d.get(key, float("nan")) for d in log]
-        axs[1].plot(st, smooth(v), color=col, label=lab)
-    axs[1].set_title("implicit reward β·log π/π_ref", loc="left")
-    axs[1].legend(fontsize=7)
-    axs[2].plot(st, smooth([d["z0"] for d in log]), color=METHOD_COLOR["kto"])
-    axs[2].set_title("reference point z0 (KL estimate)", loc="left")
+    axs[0].legend(fontsize=7, title="KTO data", title_fontsize=7)
+    axs[1].set_title("implicit reward β·log π/π_ref (solid: reward 1, dashed: reward 0)", loc="left", fontsize=8.5)
+    axs[1].axhline(0, color=NEUTRAL, linewidth=0.8)
     for ax in axs:
-        ax.set_xlabel("optimiser step")
+        ax.set_xlabel("fraction of training")
     save(fig, "fig_train_kto.png")
-    sm = json.loads((runs / "r1_kto" / "summary.json").read_text()) if (runs / "r1_kto" / "summary.json").exists() else {}
-    OUT["bonus_kto"] = {"final_loss": log[-1]["loss"], "steps": len(log),
-                        **{k: sm.get(k) for k in ("completions_used", "desirable", "undesirable", "lambda_d", "lambda_u", "kto_data")}}
+    OUT["bonus_kto"] = out
 
 
 def fig_async(root: Path):

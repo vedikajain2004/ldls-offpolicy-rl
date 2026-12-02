@@ -20,6 +20,15 @@ if [ ! -x third_party/llama.cpp/build/bin/llama-rl-sampler ]; then
   type module >/dev/null 2>&1 || source /etc/profile.d/modules.sh 2>/dev/null || true
   if module load compiler/gcc/12.4 2>/dev/null; then export CC=gcc CXX=g++; fi
   echo "compiler: $(g++ --version | head -1)"
+  # compute nodes have no cmake (and maybe no make): CMake's release from GitHub, in this job's temp folder
+  # (deleted when the job ends); ninja comes with the shared Python environment
+  if ! command -v cmake >/dev/null; then
+    v=3.31.6
+    curl -sSfL "https://github.com/Kitware/CMake/releases/download/v$v/cmake-$v-linux-x86_64.tar.gz" | tar -xz -C "$TMPDIR"
+    export PATH="$TMPDIR/cmake-$v-linux-x86_64/bin:$PATH"
+  fi
+  command -v make >/dev/null || export CMAKE_GENERATOR=Ninja
+  echo "cmake: $(cmake --version | head -1), generator: ${CMAKE_GENERATOR:-Unix Makefiles}"
   python scripts/build_llamacpp.py --no-clone --jobs "$J"
 fi
 

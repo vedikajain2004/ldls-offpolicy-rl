@@ -24,6 +24,9 @@ export RL_PYENV="${RL_PYENV:-/scratch/ldls-iiitd/ldls2026/master/Bhaskera/.venv-
 export RL_PY="$RL_PYENV/bin/python"
 export PATH="$RL_PYENV/bin:$PATH"
 export PYTHONPATH="$RL_REPO/third_party/pydeps${RL_PYTHONPATH_EXTRA:+:$RL_PYTHONPATH_EXTRA}"
+# compiled extras that cannot come through git (bitsandbytes for the 3B QLoRA bonus), unpacked from their
+# official wheels into the team cache; deleted with it
+[ -d "$RL_CACHE/pyextra" ] && export PYTHONPATH="$PYTHONPATH:$RL_CACHE/pyextra"
 export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 export RL_REQUIRE_BHASKERA=1                     # never silently fall back to plain transformers
 

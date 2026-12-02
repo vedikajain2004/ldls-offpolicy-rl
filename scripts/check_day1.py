@@ -73,11 +73,23 @@ def main() -> None:
                        check=True, capture_output=True)
         rows = envutil.read_jsonl(out)
         res["gguf_generates"] = all(len(t) > 0 for r_ in rows for t in r_["token_ids"])
-        mism = 0
+        mism, benign, examples = 0, 0, []
         for r_ in rows:
-            for ids_, text in zip(r_["token_ids"], r_["texts"]):
-                mism += tok.decode(ids_, skip_special_tokens=True) != text
+            for ids_, text, fin in zip(r_["token_ids"], r_["texts"], r_.get("finish_reasons", [""] * len(r_["texts"]))):
+                hf = tok.decode(ids_, skip_special_tokens=True)
+                if hf == text:
+                    continue
+                # cut off by --max-new in the middle of a multi-byte character: HF shows U+FFFD, llama.cpp
+                # holds the bytes back.  Harmless (the verifier only sees finished SQL blocks).
+                if fin == "length" and hf.rstrip("\ufffd") == text.rstrip("\ufffd"):
+                    benign += 1
+                    continue
+                mism += 1
+                k = next((i for i, (a, b) in enumerate(zip(hf, text)) if a != b), min(len(hf), len(text)))
+                examples.append({"finish": fin, "at": k, "hf": hf[max(0, k - 30):k + 30], "llama": text[max(0, k - 30):k + 30]})
         res["detokenise_mismatches"] = mism
+        res["detokenise_cut_utf8"] = benign
+        res["detokenise_examples"] = examples[:3]
 
     ok = (res["hf_forward_ok"] and res["chat_template_identical"] and res["prompt_has_fixed_date"]
           and res["token_check"].get("mismatches") == 0 and res["gguf_generates"] and res["detokenise_mismatches"] == 0

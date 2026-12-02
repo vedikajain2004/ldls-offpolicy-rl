@@ -45,7 +45,8 @@ eval/evaluate.py             held-out pass@1 / pass@8 (unbiased), table for the 
 analysis/report_figures.py   every required plot + results/analysis.json (numbers for the 5 questions)
 slurm/                       submit.py (job chains; GPU: CPU smoke test first), job.sbatch, chain.py, site.env.example, job_env.sh
 rudra/                       env.sh (shared Python env + every file in the team folder), bootstrap.sh (+ _compute.sh),
-                             pack_results.sh (small results -> GitHub), cleanup.sh (caches / intermediate / all)
+                             pack_results.sh (small results -> GitHub), cleanup.sh (caches / intermediate / all),
+                             laptop/rudra.ps1 (runs queued scripts on Rudra over the laptop's ssh login)
 third_party/pydeps/          peft 0.22.0 and accelerate 1.15.0 (pure Python; missing from the shared env)
 rl/runctl.py                 time-limit control: stop in time, save, exit 99
 gpu_budget.csv               one row per GPU job segment, written automatically (failed ones too)
@@ -159,6 +160,11 @@ bash rudra/cleanup.sh all                  # end of project (after the results a
 ```
 The packed results go to GitHub through a laptop (Rudra has no GitHub credentials; the account is shared):
 they are committed under `artifacts/`. Models, adapters and rollouts stay on Rudra until `cleanup.sh all`.
+
+`rudra/laptop/rudra.ps1` is how this project was driven from a Windows laptop: started in a PowerShell window,
+it runs the shell scripts dropped into its `rudra\queue\` folder *on Rudra* over the laptop's own ssh login
+(`ssh -p 4422 … bash -s < file`), saves the output next to them, and copies files with `scp` (`.pull` /
+`.push`). It runs nothing on the laptop itself, and retries connections that Rudra's busy login node drops.
 
 ### R6. If the shared environment changes
 It belongs to the course, not to us. Every job logs the versions it imports and stops if Bhaskera, torch,

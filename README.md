@@ -244,8 +244,12 @@ $S r1-ablation -- python -m rl.train --loss pg --no-std-norm --rollouts data/r0/
 bash rudra/pack_results.sh                 # then the results go to GitHub (artifacts/); figures are drawn there
 ```
 
-**7 Dec.** Report and talk from `artifacts/` (figures: `python analysis/report_figures.py` on any machine with
-matplotlib); then `bash rudra/cleanup.sh all --yes` on Rudra.
+**7 Dec.** Report and talk from `artifacts/rudra/` (figures: `RL_OUTPUT_ROOT=artifacts/rudra python
+analysis/report_figures.py`, and again with `RL_MODEL=3b`, on any machine with matplotlib); then
+`bash rudra/cleanup.sh all --yes` on Rudra.
+
+**Status (3 Dec):** everything above, every bonus and the extra ablations ran, and `cleanup.sh intermediate`
+brought group_1 from 14 GB to 4.8 GB (the 1B model and GGUF, rollouts, adapters and logs remain).
 
 ### GPU budget plan (measure the first job and adjust)
 | Job | Estimate | Notes |
@@ -315,7 +319,7 @@ previous round's B2 policy.
 **Held-out** (40 tasks, 10 per tier, 16 samples each). Intervals are 95% bootstrap over tasks; "vs base" is
 the paired difference on the same resampled tasks (`analysis.json:heldout`). Rounds 2 and 3 both start from
 the previous B2 policy: pg-rN continues B2 on the new data (plus the previous round's data as stale), and
-dpo-rN is one DPO pass on the round's pairs from that same start, with the start as reference.
+dpo-rN is DPO (2 passes) on the round's pairs from that same start, with the start as reference.
 
 | model | pass@1 [95% CI] | vs base [95% CI] | pass@8 | format ok | length-capped |
 |---|---|---|---|---|---|

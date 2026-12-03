@@ -363,7 +363,7 @@ def fig_pass_vs_round():
     ax.set_ylabel("held-out pass@1")
     ax.set_xticks(sorted({x for v in out.values() for x in v} | {0}))
     ax.set_title("Held-out pass@1 against round", loc="left")
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.01, 0.5))
     save(fig, "fig_pass_vs_round.png")
     OUT["bonus_pass_vs_round"] = out
 

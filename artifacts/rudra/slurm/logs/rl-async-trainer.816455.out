@@ -1,0 +1,34 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816455
+SLURM_JOB_NAME = rl-async-trainer
+SLURM_JOB_NODELIST = rpgpu006
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 394862
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 394862
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816455 on rpgpu006 (restart 0): async-trainer (gpu), segment 2, step 1/1
+== deadline 2026-12-03 05:55:01 (squeue time left: 38:38)
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
++ python -m rl.async_train --root data/async --target-versions 12
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/rl/async_train.py:155: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  opt.load_state_dict(torch.load(of, map_location=device))
+resumed trainer state at v9: 9 chunks already used
+async trainer: start at version 9, backend bhaskera, device cuda
+v9->v10: 384 completions from 6 chunks, mean lag 3.50, ESS/N by lag 1:0.13, 2:0.14, 3:0.03, 4:0.08, 5:0.02, 6:0.02
+v10->v11: 384 completions from 6 chunks, mean lag 3.50, ESS/N by lag 1:0.04, 2:0.10, 3:0.13, 4:0.02, 5:0.08, 6:0.02
+v11->v12: 384 completions from 6 chunks, mean lag 3.50, ESS/N by lag 1:0.10, 2:0.03, 3:0.09, 4:0.15, 5:0.02, 6:0.09
+{"final_version": 12, "minutes": 10.300060697396596}
+== exit 0 after 11 min

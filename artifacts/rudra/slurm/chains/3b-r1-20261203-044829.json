@@ -53,7 +53,7 @@
    "runs/3b/r1_dpo"
   ]
  ],
- "step": 0,
+ "step": 3,
  "time": "00:40:00",
  "sbatch": [
   "--job-name=rl-3b-r1",
@@ -65,15 +65,32 @@
   "--reservation=bhaskera"
  ],
  "after": null,
- "segment": 1,
+ "segment": 2,
  "max_segments": 60,
  "jobs": [
-  "816451"
+  "816451",
+  "816457"
  ],
  "dependents": [
   "816452"
  ],
- "status": "queued",
+ "status": "done",
  "smoke_skipped": false,
- "created": "20261203-044829"
+ "created": "20261203-044829",
+ "history": [
+  {
+   "job": "816451",
+   "segment": 1,
+   "rc": 1,
+   "minutes": 4.0,
+   "units": 1
+  },
+  {
+   "job": "816457",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 11.4,
+   "units": 2
+  }
+ ]
 }

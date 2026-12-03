@@ -262,6 +262,11 @@ matplotlib); then `bash rudra/cleanup.sh all --yes` on Rudra.
 | bonus: 3B QLoRA round 1 (prepass, B2, DPO, C5 HF side) | ≈ 70 | NF4 is slower than bf16; needs bitsandbytes (R6) |
 | **with every bonus** | **≈ 5 h** | each chain segment re-loads the model (~1 min), counted in `gpu_budget.csv` |
 
+**Used on Rudra** (`artifacts/rudra/gpu_budget.csv`, whole jobs including model loads): round 1 (prepass +
+DPO + B2 + naive + KTO) 12 min · ablation + two KTO variants 7 · round 2 8 · round 3 8 · async run 1
+30 + 12 · async run 2 33 · 3B round 1 5 (out of memory) + 12 · 3B C5 HF side 5. **Total 132 GPU minutes**,
+well under the plan: B2 and DPO take 0.5–3 min per run on the 1B model.
+
 ## 5. Rollout format
 Lec27 row (`task_id, model, temperature, max_tokens, completions`) plus `token_ids`, `behavior_logprobs`
 (masked μ), `rewards`, `sampler` (model file + sha256, quantisation, settings, engine flags, round, seed,
@@ -294,7 +299,7 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | bonus: 3B | `RL_MODEL=3b python analysis/report_figures.py` | everything above under `results/3b/`, compared with 1B in `results/compare_1b_3b.md` |
 | bonus: async | `data/async/log.jsonl` | `fig_async_lag_ess.png`, `analysis.json:bonus_async` |
 
-## 7a. Results so far (Param Rudra, Llama-3.2-1B)
+## 7a. Results (Param Rudra, Llama-3.2-1B; 3B in §8.3)
 All numbers below come from `artifacts/rudra/` (pulled from Rudra; figures: `RL_OUTPUT_ROOT=artifacts/rudra
 python analysis/report_figures.py`, which writes `artifacts/rudra/results/plots/` and `analysis.json`).
 
@@ -326,6 +331,8 @@ dpo-rN is one DPO pass on the round's pairs from that same start, with the start
 | pg-r2 | 0.211 [0.128, 0.295] | +0.089 [0.052, 0.133] | 0.429 | 0.99 | 0.01 |
 | dpo-r3 | 0.367 [0.247, 0.492] | +0.245 [0.141, 0.356] | 0.500 | 0.97 | 0.03 |
 | pg-r3 | 0.217 [0.139, 0.300] | +0.095 [0.052, 0.144] | 0.449 | 1.00 | 0.00 |
+| async-v12 (fixed 16 steps) | 0.056 [0.028, 0.089] | −0.066 [−0.128, −0.006] | 0.245 | 0.77 | 0.23 |
+| async2-v12 (`--steps auto`) | 0.359 [0.244, 0.470] | +0.237 [0.147, 0.334] | 0.500 | 1.00 | 0.00 |
 
 No model solves any held-out tier-3 or tier-4 task (pass@8 = 0 for every model), so pass@1 here is at most
 0.5 and every gain is on tiers 1–2 (dpo-r3: tier 1 0.84, tier 2 0.63; base: 0.04, 0.44).
@@ -423,6 +430,24 @@ python slurm/submit.py 3b-c5 -- python tests/test_c5_roundtrip.py --adapter runs
 python slurm/submit.py --cpu 3b-eval-base -- python eval/evaluate.py --name base --parallel 4      # and pg-r1, dpo-r1
 python analysis/report_figures.py          # results/3b/...; then without RL_MODEL for results/compare_1b_3b.md
 ```
+**Result on Rudra.** Round 0 with the 3B model: mean train reward 0.42 (1B: 0.11), 29% zero-variance groups
+(1B: 61%), 151 groups with signal and 200 DPO pairs. QLoRA needs gradient checkpointing (now the default with
+`--qlora`): the first attempt ran out of the 80 GB GPU on a 12k-token micro-batch. GPU time: prepass 1.5 min,
+B2 76 steps 6.8 min, DPO 50 steps; 17 min for the chain including model loads, plus 5 min for C5's HF side.
+
+| 3B, held-out | pass@1 [95% CI] | vs base | pass@8 | tier 3 / 4 pass@1 |
+|---|---|---|---|---|
+| base | 0.338 [0.247, 0.438] | | 0.709 | 0.138 / 0.031 |
+| dpo-r1 | 0.470 [0.356, 0.586] | +0.133 [0.075, 0.191] | 0.770 | 0.125 / 0.119 |
+| pg-r1 (B2) | 0.420 [0.319, 0.528] | +0.083 [0.050, 0.119] | 0.739 | 0.219 / 0.044 |
+
+Unlike 1B, the 3B model solves some held-out tier-3 and tier-4 tasks. Quantisation as off-policyness is
+about the same size as for 1B even though π_old is now an NF4 model, not bf16: sd of log(π_old/μ) 0.337 (1B
+0.345), mean |·| 0.108 (0.144), 1.2% truncated at C (1.3%); without the trainer mask the sd would be 0.57.
+C5 for 3B: 10/20 identical greedy outputs on the Q4_K_M base (control without adapter 7/20), and **20/20 on
+a BF16 base**, effect correlation 0.997, engine gap 0.002 nats/token (`results/3b/checks/`). Side by side with
+1B: `results/compare_1b_3b.md`.
+
 `--qlora` is written out in the GPU commands on purpose: `submit.py`'s CPU smoke test runs with the tiny model,
 and the flag makes it exercise the QLoRA path (bitsandbytes works on CPU). Budget: about 70 GPU minutes for
 round 1. 3B samples about 2.5× slower than 1B (Project 1, laptop: 16 vs 39 tok/s), so its round 0 is a
@@ -458,13 +483,22 @@ sequence-level vs per-token; what the sampler saw per policy version) and `analy
 8-task chunk (64 completions) per version, about every 2.5 min, most of it spent converting the new adapter
 and loading the model. The trainer kept up to 6 chunks (≈ 15 groups with reward variance) and ran 16 B2
 steps × 4 groups on them for every version, so each group was updated ~20 times during its stay in the window
-(the synchronous rounds update each group twice). The mean lag settled at 3.5 versions; per-token weights
-stayed near 1 (mean w ≈ 0.98 at lag 1, 0.88–0.94 at lag 3, ≤ 4.4% truncated), while sequence-level ESS/N
-ranged 0.01–0.34 per lag and iteration. From version 5 on the sampler's completions got longer (62 tokens on
-average at version 2, 120–174 from version 5; up to 28% cut at the 384-token limit), and version 12 scores
-held-out pass@1 0.056, below the base model (0.122), with 23% of completions length-capped.
-Run 2 (`--steps auto`) sets the steps of each version to passes × (new groups with signal) / groups-per-step,
-the same per-group budget as the synchronous rounds, and samples 16-task chunks to amortise the conversion.
+(the synchronous rounds update each group twice): 192 steps in all. Mean lag 2.7 versions, up to 6. The
+per-token weights registered the drift: mean w fell from 0.98 at lag 1 to 0.88 at lag 4 and 0.78 at lag 6
+(at most 3.1% truncated), while sequence-level ESS/N was 0.04–0.11 at every lag. From version 5 on, the sampler's
+completions got longer (62 tokens on average at version 2, 120–174 from version 5; up to 28% cut at the
+384-token limit), and version 12 scores held-out pass@1 0.056, below the base model (0.122), with 23% of its
+completions length-capped.
+
+**Run 2: the same loop with the B2 budget tied to the new data works.** `--steps auto` sets each version's
+steps to passes × (new groups with signal) / groups-per-step, the per-group budget of the synchronous rounds,
+and the sampler takes 16-task chunks to amortise the adapter conversion. 12 versions took 47 steps (3–5 per
+version, 5–10 new groups each) in one 33-minute GPU job. Mean lag 2.1 versions (up to 4); mean w stayed
+0.98 at every lag and sequence-level ESS/N 0.11–0.14. The sampler's mean reward rose from 0.11 (version 0) to
+0.30–0.45 (versions 8–10) with essentially no length-capped completions, and version 12 scores held-out
+pass@1 **0.359** [0.244, 0.470] (+0.237 over base), pass@8 0.50, format ok 1.00, mean length 40 tokens: as good
+as the best synchronous result (dpo-r3, 0.367) and better than B2's round 3 (0.217), after one pass over the
+train split (about 200 of its 212 tasks) and 47 GPU steps.
 
 ## 9. Findings while building and running it (1–7: tiny-model smoke tests; 8–11: the real model on Rudra)
 1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**
@@ -538,7 +572,8 @@ the same per-group budget as the synchronous rounds, and samples 16-task chunks 
    unquantised BF16 base (`--base-gguf bf16`), the same adapter.gguf gives 19/20 identical greedy outputs (the
    20th splits at a 0.03-nat tie; control 18/20), effect correlation 0.998 and an engine gap of 0.003
    nats/token, against 0.12 with Q4_K_M. So path A is the right conversion, and "greedy agreement" between a
-   4-bit sampler and a bf16 trainer measures quantisation, not the adapter.
+   4-bit sampler and a bf16 trainer measures quantisation, not the adapter. The 3B QLoRA adapter gives the
+   same picture: 10/20 on Q4_K_M (control 7/20), 20/20 on BF16 (§8.3).
 
 ## 10. Troubleshooting
 | Symptom | Fix |

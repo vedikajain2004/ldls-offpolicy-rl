@@ -1,0 +1,40 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 816461
+SLURM_JOB_NAME = rl-async2-trainer
+SLURM_JOB_NODELIST = rpgpu006
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 396920
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 396920
+==========================================
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+[env] python 3.11.15, torch 2.5.1+cu124, transformers 5.12.1, peft 0.22.0, accelerate 1.15.0, bhaskera ok
+== job 816461 on rpgpu006 (restart 0): async2-trainer (gpu), segment 1, step 1/1
+== deadline 2026-12-03 06:36:50 (squeue time left: 38:50)
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
++ python -m rl.async_train --root data/async2 --steps auto --target-versions 12
+/scratch/ldls-iiitd/ldls2026/group_1/rl-final/third_party/pydeps/peft/import_utils.py:60: FutureWarning: Support for PyTorch < 2.6 is deprecated in PEFT and will be removed in the next release, v1.0. You have PyTorch 2.5.1+cu124. Please upgrade to PyTorch >= 2.6.
+  warnings.warn(
+async trainer: start at version 0, backend bhaskera, device cuda
+v0->v1: 128 completions from 1 chunks, mean lag 0.00, ESS/N by lag 0:0.12
+v1->v2: 256 completions from 2 chunks, mean lag 1.00, ESS/N by lag 1:0.10
+v2->v3: 384 completions from 3 chunks, mean lag 1.67, ESS/N by lag 1:0.20, 2:0.10
+v3->v4: 512 completions from 4 chunks, mean lag 2.25, ESS/N by lag 1:0.10, 2:0.24, 3:0.10
+v4->v5: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.05, 2:0.11, 3:0.23, 4:0.15
+v5->v6: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.18, 2:0.07, 3:0.18, 4:0.20
+v6->v7: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.10, 2:0.13, 3:0.03, 4:0.19
+v7->v8: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.13, 2:0.10, 3:0.04, 4:0.01
+v8->v9: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.14, 2:0.14, 3:0.07, 4:0.02
+v9->v10: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.33, 2:0.13, 3:0.16, 4:0.06
+v10->v11: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.08, 2:0.29, 3:0.12, 4:0.15
+v11->v12: 512 completions from 4 chunks, mean lag 2.50, ESS/N by lag 1:0.19, 2:0.05, 3:0.25, 4:0.09
+{"final_version": 12, "minutes": 30.68190267086029}
+== exit 0 after 32 min

@@ -48,7 +48,7 @@
    "--table"
   ]
  ],
- "step": 0,
+ "step": 4,
  "time": "00:40:00",
  "sbatch": [
   "--job-name=rl-3b-r1eval",
@@ -63,8 +63,19 @@
  "jobs": [
   "816452"
  ],
- "dependents": [],
- "status": "queued",
+ "dependents": [
+  "816454"
+ ],
+ "status": "done",
  "smoke_skipped": null,
- "created": "20261203-044829"
+ "created": "20261203-044829",
+ "history": [
+  {
+   "job": "816452",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 18.3,
+   "units": 4
+  }
+ ]
 }

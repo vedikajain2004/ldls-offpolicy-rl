@@ -1,0 +1,66 @@
+{
+ "purpose": "async2-sampler",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "scripts/async_sampler.py",
+  "--root",
+  "data/async2",
+  "--chunk-tasks",
+  "16",
+  "--worker",
+  "0",
+  "--of",
+  "1"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/async_sampler.py",
+   "--root",
+   "data/async2",
+   "--chunk-tasks",
+   "16",
+   "--worker",
+   "0",
+   "--of",
+   "1"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-async2-sampler",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 2,
+ "max_segments": 60,
+ "jobs": [
+  "816459",
+  "816464"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-055434",
+ "history": [
+  {
+   "job": "816459",
+   "segment": 1,
+   "rc": 99,
+   "minutes": 33.7,
+   "units": 12
+  },
+  {
+   "job": "816464",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 1.8,
+   "units": 1
+  }
+ ]
+}

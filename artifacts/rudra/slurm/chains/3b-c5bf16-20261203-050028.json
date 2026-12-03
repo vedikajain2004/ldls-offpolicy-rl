@@ -1,0 +1,58 @@
+{
+ "purpose": "3b-c5bf16",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "tests/test_c5_roundtrip.py",
+  "--adapter",
+  "runs/3b/r1_pg/adapter",
+  "--gguf-adapter",
+  "runs/3b/r1_pg/adapter.gguf",
+  "--base-gguf",
+  "bf16",
+  "--stage",
+  "llama"
+ ],
+ "steps": [
+  [
+   "python",
+   "tests/test_c5_roundtrip.py",
+   "--adapter",
+   "runs/3b/r1_pg/adapter",
+   "--gguf-adapter",
+   "runs/3b/r1_pg/adapter.gguf",
+   "--base-gguf",
+   "bf16",
+   "--stage",
+   "llama"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-3b-c5bf16",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "816452",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816454"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-050028",
+ "history": [
+  {
+   "job": "816454",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 13.9,
+   "units": 1
+  }
+ ]
+}

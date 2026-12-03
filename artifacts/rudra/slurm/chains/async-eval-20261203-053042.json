@@ -1,0 +1,59 @@
+{
+ "purpose": "async-eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "async-v12",
+  "--lora",
+  "data/async/policies/v12/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "async-v12",
+   "--lora",
+   "data/async/policies/v12/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 2,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-async-eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816458"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261203-053042",
+ "history": [
+  {
+   "job": "816458",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 12.7,
+   "units": 2
+  }
+ ]
+}

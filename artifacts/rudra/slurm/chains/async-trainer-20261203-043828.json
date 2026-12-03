@@ -21,7 +21,7 @@
    "12"
   ]
  ],
- "step": 0,
+ "step": 1,
  "time": "00:40:00",
  "sbatch": [
   "--job-name=rl-async-trainer",
@@ -33,19 +33,30 @@
   "--reservation=bhaskera"
  ],
  "after": "816444",
- "segment": 1,
+ "segment": 2,
  "max_segments": 60,
  "jobs": [
-  "816448"
+  "816448",
+  "816455"
  ],
  "dependents": [],
- "status": "running",
+ "status": "done",
  "smoke_skipped": false,
  "created": "20261203-043828",
- "current": {
-  "job": "816448",
-  "start": 1796253111.9713318,
-  "node": "rpgpu006",
-  "restart": 0
- }
+ "history": [
+  {
+   "job": "816448",
+   "segment": 1,
+   "rc": 99,
+   "minutes": 29.8,
+   "units": 144
+  },
+  {
+   "job": "816455",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 11.9,
+   "units": 1
+  }
+ ]
 }

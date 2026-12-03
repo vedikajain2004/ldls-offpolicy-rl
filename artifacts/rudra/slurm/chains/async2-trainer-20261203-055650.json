@@ -1,0 +1,58 @@
+{
+ "purpose": "async2-trainer",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "-m",
+  "rl.async_train",
+  "--root",
+  "data/async2",
+  "--steps",
+  "auto",
+  "--target-versions",
+  "12"
+ ],
+ "steps": [
+  [
+   "python",
+   "-m",
+   "rl.async_train",
+   "--root",
+   "data/async2",
+   "--steps",
+   "auto",
+   "--target-versions",
+   "12"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-async2-trainer",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "816461"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261203-055650",
+ "history": [
+  {
+   "job": "816461",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 32.1,
+   "units": 1
+  }
+ ]
+}

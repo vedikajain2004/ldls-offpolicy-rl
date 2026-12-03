@@ -24,3 +24,11 @@ chunk 1 (8 tasks) with policy v0: mean reward 0.141
 chunk 2 (8 tasks) with policy v1: mean reward 0.141
 chunk 3 (8 tasks) with policy v2: mean reward 0.172
 chunk 4 (8 tasks) with policy v3: mean reward 0.062
+chunk 5 (8 tasks) with policy v4: mean reward 0.062
+chunk 6 (8 tasks) with policy v5: mean reward 0.141
+chunk 7 (8 tasks) with policy v6: mean reward 0.094
+chunk 8 (8 tasks) with policy v7: mean reward 0.203
+chunk 9 (8 tasks) with policy v8: mean reward 0.172
+[runctl] stopping early (10 chunks done: 457 s left, next unit may take 694 s); state saved, exit 99 -> the job script resubmits
+== exit 99 after 32 min
+[chain] segment 2 submitted as job 816456

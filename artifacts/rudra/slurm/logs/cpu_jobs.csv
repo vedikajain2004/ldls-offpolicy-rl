@@ -33,3 +33,11 @@ date,job_id,purpose,minutes,outcome,command
 2026-12-03,816439,3b-r0#1,18,ok,python scripts/sample_shards.py --parallel 4 --split train --round 0 --grammar --out data/3b/r0/rollouts.jsonl ::: python scripts/calibrate_round.py --rollouts data/3b/r0/rollouts.jsonl --outdir data/3b/r0 ::: python eval/evaluate.py --name base --parallel 4
 2026-12-03,816445,r3eval#1,10,ok,python eval/evaluate.py --name dpo-r3 --lora runs/r3_dpo/adapter --parallel 4 ::: python eval/evaluate.py --name pg-r3 --lora runs/r3_pg/adapter --parallel 4 ::: python eval/evaluate.py --table
 2026-12-03,816453,figdata#1,2,ok,python analysis/figdata.py
+2026-12-03,816446,async-sampler#1,33,incomplete; resubmitted as 816456,python scripts/async_sampler.py --worker 0 --of 1
+2026-12-03,816456,async-sampler#2,17,ok,python scripts/async_sampler.py --worker 0 --of 1
+2026-12-03,816458,async-eval#1,13,ok,python eval/evaluate.py --name async-v12 --lora data/async/policies/v12/adapter --parallel 4 ::: python eval/evaluate.py --table
+2026-12-03,816452,3b-r1eval#1,19,ok,python eval/evaluate.py --name pg-r1 --lora runs/3b/r1_pg/adapter --parallel 4 ::: python eval/evaluate.py --name dpo-r1 --lora runs/3b/r1_dpo/adapter --parallel 4 ::: python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --gguf-adapter runs/3b/r1_pg/adapter.gguf --stage llama ::: python eval/evaluate.py --table
+2026-12-03,816454,3b-c5bf16#1,14,ok,python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --gguf-adapter runs/3b/r1_pg/adapter.gguf --base-gguf bf16 --stage llama
+2026-12-03,816459,async2-sampler#1,34,incomplete; resubmitted as 816464,python scripts/async_sampler.py --root data/async2 --chunk-tasks 16 --worker 0 --of 1
+2026-12-03,816464,async2-sampler#2,2,ok,python scripts/async_sampler.py --root data/async2 --chunk-tasks 16 --worker 0 --of 1
+2026-12-03,816465,async2-eval#1,4,ok,python eval/evaluate.py --name async2-v12 --lora data/async2/policies/v12/adapter --parallel 4 ::: python eval/evaluate.py --table ::: python analysis/figdata.py ::: env RL_MODEL=3b python analysis/figdata.py

@@ -483,7 +483,7 @@ sequence-level vs per-token; what the sampler saw per policy version) and `analy
 8-task chunk (64 completions) per version, about every 2.5 min, most of it spent converting the new adapter
 and loading the model. The trainer kept up to 6 chunks (≈ 15 groups with reward variance) and ran 16 B2
 steps × 4 groups on them for every version, so each group was updated ~20 times during its stay in the window
-(the synchronous rounds update each group twice): 192 steps in all. Mean lag 2.7 versions, up to 6. The
+(the synchronous rounds update each group twice): 192 steps in all, on 104 tasks. Mean lag 2.7 versions, up to 6. The
 per-token weights registered the drift: mean w fell from 0.98 at lag 1 to 0.88 at lag 4 and 0.78 at lag 6
 (at most 3.1% truncated), while sequence-level ESS/N was 0.04–0.11 at every lag. From version 5 on, the sampler's
 completions got longer (62 tokens on average at version 2, 120–174 from version 5; up to 28% cut at the
@@ -498,7 +498,7 @@ version, 5–10 new groups each) in one 33-minute GPU job. Mean lag 2.1 versions
 0.30–0.45 (versions 8–10) with essentially no length-capped completions, and version 12 scores held-out
 pass@1 **0.359** [0.244, 0.470] (+0.237 over base), pass@8 0.50, format ok 1.00, mean length 40 tokens: as good
 as the best synchronous result (dpo-r3, 0.367) and better than B2's round 3 (0.217), after one pass over the
-train split (about 200 of its 212 tasks) and 47 GPU steps.
+train split (192 of its 212 tasks sampled once) and 47 GPU steps.
 
 ## 9. Findings while building and running it (1–7: tiny-model smoke tests; 8–11: the real model on Rudra)
 1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**

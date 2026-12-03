@@ -441,16 +441,30 @@ longer CPU chain; start it early.
 **Policy lag** = K − (the version that sampled the data), also logged in minutes. For every lag, the trainer
 logs the sequence-level ESS/N and the per-token truncated weights.
 ```bash
-# CPU chain first, so the first iteration has data; then the trainer chain (~15 min later)
+# run 1 (data/async): fixed 16 B2 steps per version, 8-task chunks
 python slurm/submit.py --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1
 python slurm/submit.py async-trainer -- python -m rl.async_train --root data/async --target-versions 12
+# run 2 (data/async2): 16-task chunks, steps per version from the new data
+python slurm/submit.py --cpu async2-sampler -- python scripts/async_sampler.py --root data/async2 --chunk-tasks 16 --worker 0 --of 1
+python slurm/submit.py async2-trainer -- python -m rl.async_train --root data/async2 --steps auto --target-versions 12
 # the trainer writes data/async/STOP when it reaches --target-versions; the sampler chain then ends too
 # (touch data/async/STOP by hand to stop both early)
 # afterwards: evaluate the last version like any adapter, e.g. --name async-v<K> --lora data/async/policies/v<K>/adapter.gguf
 ```
-Output: `fig_async_lag_ess.png` (how much of the data is how stale; ESS/N against lag, sequence-level vs
-per-token) and `analysis.json:bonus_async`. Expected shape (tiny-model smoke test): sequence-level ESS/N
-falls with lag (0.67 → 0.57 → 0.51 over lags 0–2), while the per-token weights stay near 1.
+Output: `fig_async_lag_ess.png` / `fig_async2_lag_ess.png` (how stale the data is; ESS/N against lag,
+sequence-level vs per-token; what the sampler saw per policy version) and `analysis.json:bonus_async{,2}`.
+
+**Run 1 on Rudra: a fixed number of steps per version overfits a slow sampler.** The sampler delivered one
+8-task chunk (64 completions) per version, about every 2.5 min, most of it spent converting the new adapter
+and loading the model. The trainer kept up to 6 chunks (≈ 15 groups with reward variance) and ran 16 B2
+steps × 4 groups on them for every version, so each group was updated ~20 times during its stay in the window
+(the synchronous rounds update each group twice). The mean lag settled at 3.5 versions; per-token weights
+stayed near 1 (mean w ≈ 0.98 at lag 1, 0.88–0.94 at lag 3, ≤ 4.4% truncated), while sequence-level ESS/N
+ranged 0.01–0.34 per lag and iteration. From version 5 on the sampler's completions got longer (62 tokens on
+average at version 2, 120–174 from version 5; up to 28% cut at the 384-token limit), and version 12 scores
+held-out pass@1 0.056, below the base model (0.122), with 23% of completions length-capped.
+Run 2 (`--steps auto`) sets the steps of each version to passes × (new groups with signal) / groups-per-step,
+the same per-group budget as the synchronous rounds, and samples 16-task chunks to amortise the conversion.
 
 ## 9. Findings while building and running it (1–7: tiny-model smoke tests; 8–11: the real model on Rudra)
 1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**

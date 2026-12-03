@@ -17,8 +17,10 @@ G="${RL_GROUP_DIR:-$(dirname "$PWD")}"
 targets=()
 add() { for p in "$@"; do [ -e "$p" ] && targets+=("$p"); done; }
 
-# level 1: caches
-add "$G/cache" slurm/smoke tests/.smoke_*
+# level 1: caches (the unpacked bitsandbytes in cache/pyextra and the CMake wheel are kept until later levels:
+# they came from a laptop, so recreating them is slow)
+while IFS= read -r p; do add "$p"; done < <(find "$G/cache" -mindepth 1 -maxdepth 1 ! -name pyextra ! -name "cmake-*.whl" 2>/dev/null)
+add slurm/smoke tests/.smoke_*
 while IFS= read -r d; do add "$d"; done < <(find . -name __pycache__ -type d -not -path "./third_party/pydeps/*" 2>/dev/null)
 
 if [ "$LEVEL" = intermediate ] || [ "$LEVEL" = all ]; then
@@ -49,6 +51,15 @@ EOF
     [ -n "$res" ] && add "$f" "$dir/$name.masks.json" "$dir/$name.prompts.json"
   done
   while IFS= read -r d; do add "$d"; done < <(find runs -name ckpt -type d 2>/dev/null)
+  # bonus 3B: its checkpoint and GGUF once its results exist (bootstrap.sh --with-3b downloads them again in ~4 min)
+  if [ -f results/3b/eval/pg-r1.json ] && [ -f results/3b/eval/dpo-r1.json ] && ls results/3b/checks/c5_roundtrip_*.json >/dev/null 2>&1; then
+    add models/hf/Llama-3.2-3B-Instruct models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf.sha256
+  fi
+  # finished asynchronous runs (their STOP file exists): the optimizer state the trainer would resume from
+  for r in data/async*; do
+    [ -e "$r/STOP" ] || continue
+    while IFS= read -r p; do add "$p"; done < <(find "$r/policies" -name optimizer.pt 2>/dev/null)
+  done
   # the llama.cpp source and build files (the binaries, convert scripts and gguf-py stay) and the CMake wheel;
   # after this, a change to sampler/ needs `bash rudra/bootstrap.sh` again (it re-fetches the source)
   add "$G"/cache/cmake-*.whl
@@ -62,7 +73,7 @@ fi
 
 if [ "$LEVEL" = all ]; then
   ls outbox/*.tar.gz >/dev/null 2>&1 && echo "note: outbox/ still has packed results; make sure they reached GitHub"
-  add models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/site.env outbox third_party/llama.cpp
+  add "$G/cache" models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/site.env outbox third_party/llama.cpp
 fi
 
 [ ${#targets[@]} -eq 0 ] && { echo "nothing to delete at level '$LEVEL'"; exit 0; }

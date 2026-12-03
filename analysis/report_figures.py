@@ -406,44 +406,68 @@ def fig_kto(runs: Path):
     OUT["bonus_kto"] = out
 
 
+ASYNC_RUNS = (("async", "fixed 16 B2 steps per version"), ("async2", "steps per version from the new data (auto)"))
+
+
 def fig_async(root: Path):
-    p = root / "async" / "log.jsonl"
-    if not p.exists():
-        return skip("async lag / ESS", p)
-    recs = read_jsonl(p)
-    agg: dict = {}
-    for r in recs:
-        for L, s in r["lag"].items():
-            a = agg.setdefault(int(L), {"n": 0, "ess": 0.0, "w": 0.0, "trunc": 0.0, "age": []})
-            n = s["completions"]
-            a["n"] += n
-            a["ess"] += n * (s["ess_frac_sequence"] if s["ess_frac_sequence"] == s["ess_frac_sequence"] else 0)
-            a["w"] += n * s["per_token_mean_w"]
-            a["trunc"] += n * s["per_token_trunc_frac"]
-            if s.get("mean_age_min") is not None:
-                a["age"].append(s["mean_age_min"])
-    lags = sorted(agg)
-    fig, axs = plt.subplots(1, 2, figsize=(7.5, 2.7))
-    axs[0].bar(lags, [agg[L]["n"] for L in lags], color=METHOD_COLOR["async"], width=0.6, edgecolor="white", linewidth=2)
-    axs[0].set_xlabel("policy lag (versions between sampler and π_old)")
-    axs[0].set_ylabel("completions used")
-    axs[0].set_title("Policy lag of the training data", loc="left")
-    axs[0].grid(axis="x", visible=False)
-    axs[1].plot(lags, [agg[L]["ess"] / agg[L]["n"] for L in lags], color=SLOTS[0], marker="o", label="sequence-level W: ESS / N")
-    axs[1].plot(lags, [agg[L]["w"] / agg[L]["n"] for L in lags], color=SLOTS[1], marker="s", label="per-token: mean w (≤ C)")
-    axs[1].set_xlabel("policy lag")
-    axs[1].set_ylim(0, 1.1)
-    axs[1].set_title("Importance weights vs lag", loc="left")
-    axs[1].legend(fontsize=7, loc="center right")
-    for ax in axs:
-        ax.set_xticks(lags)
-    save(fig, "fig_async_lag_ess.png")
-    OUT["bonus_async"] = {"versions": len(recs), "mean_lag": float(np.mean([r["mean_lag"] for r in recs])),
-                          "by_lag": {str(L): {"completions": agg[L]["n"], "ess_frac_sequence": agg[L]["ess"] / agg[L]["n"],
-                                              "per_token_mean_w": agg[L]["w"] / agg[L]["n"],
-                                              "per_token_trunc_frac": agg[L]["trunc"] / agg[L]["n"],
-                                              "mean_age_min": float(np.mean(agg[L]["age"])) if agg[L]["age"] else None}
-                                     for L in lags}}
+    """Per asynchronous run: how stale the data was, importance weights by lag, and what the sampler saw per
+    policy version (reward, share of completions cut at the token limit)."""
+    found = False
+    for name, desc in ASYNC_RUNS:
+        p = root / name / "log.jsonl"
+        if not p.exists():
+            continue
+        found = True
+        recs = read_jsonl(p)
+        agg: dict = {}
+        for r in recs:
+            for L, s in r["lag"].items():
+                a = agg.setdefault(int(L), {"n": 0, "ess": 0.0, "w": 0.0, "trunc": 0.0, "age": []})
+                n = s["completions"]
+                a["n"] += n
+                a["ess"] += n * (s["ess_frac_sequence"] if s["ess_frac_sequence"] == s["ess_frac_sequence"] else 0)
+                a["w"] += n * s["per_token_mean_w"]
+                a["trunc"] += n * s["per_token_trunc_frac"]
+                if s.get("mean_age_min") is not None:
+                    a["age"].append(s["mean_age_min"])
+        lags = sorted(agg)
+        vf = config.RESULTS_DIR / "figdata" / f"{name}_versions.json"
+        vers = json.loads(vf.read_text()) if vf.exists() else {}
+        fig, axs = plt.subplots(1, 3 if vers else 2, figsize=(11 if vers else 7.5, 2.7))
+        axs[0].bar(lags, [agg[L]["n"] for L in lags], color=METHOD_COLOR["async"], width=0.6, edgecolor="white", linewidth=2)
+        axs[0].set_xlabel("policy lag (versions between sampler and π_old)")
+        axs[0].set_ylabel("completions used")
+        axs[0].set_title("Policy lag of the training data", loc="left")
+        axs[0].grid(axis="x", visible=False)
+        axs[1].plot(lags, [agg[L]["ess"] / agg[L]["n"] for L in lags], color=SLOTS[0], marker="o", label="sequence-level W: ESS / N")
+        axs[1].plot(lags, [agg[L]["w"] / agg[L]["n"] for L in lags], color=SLOTS[1], marker="s", label="per-token: mean w (≤ C)")
+        axs[1].set_xlabel("policy lag")
+        axs[1].set_ylim(0, 1.1)
+        axs[1].set_title("Importance weights vs lag", loc="left")
+        axs[1].legend(fontsize=7, loc="center right")
+        for ax in axs[:2]:
+            ax.set_xticks(lags)
+        if vers:
+            vs = sorted(int(v) for v in vers)
+            axs[2].plot(vs, [vers[str(v)]["mean_reward"] for v in vs], color=SLOTS[0], marker="o", label="mean reward")
+            axs[2].plot(vs, [vers[str(v)]["length_capped"] for v in vs], color=SLOTS[1], marker="s", label="cut at token limit")
+            axs[2].set_xlabel("policy version that sampled")
+            axs[2].set_ylim(0, max(0.5, max(max(x["mean_reward"], x["length_capped"]) for x in vers.values()) * 1.15))
+            axs[2].set_title("What the sampler saw", loc="left")
+            axs[2].legend(fontsize=7, loc="upper left")
+        fig.suptitle(f"Asynchronous loop: {desc}", x=0.01, ha="left", fontsize=9, color=TEXT2)
+        save(fig, f"fig_{name}_lag_ess.png" if name != "async" else "fig_async_lag_ess.png")
+        OUT[f"bonus_{name}"] = {
+            "setting": desc, "versions": len(recs), "mean_lag": float(np.mean([r["mean_lag"] for r in recs])),
+            "steps_total": int(sum(r.get("steps", 0) for r in recs)),
+            "by_lag": {str(L): {"completions": agg[L]["n"], "ess_frac_sequence": agg[L]["ess"] / agg[L]["n"],
+                                "per_token_mean_w": agg[L]["w"] / agg[L]["n"],
+                                "per_token_trunc_frac": agg[L]["trunc"] / agg[L]["n"],
+                                "mean_age_min": float(np.mean(agg[L]["age"])) if agg[L]["age"] else None}
+                       for L in lags},
+            "sampler_by_version": vers}
+    if not found:
+        skip("async lag / ESS", root / "async" / "log.jsonl")
 
 
 # ------------------------------------------------------------------------------------------- Q4 roofline

@@ -79,8 +79,37 @@ def load(root: Path, name: str):
             list(z["seq_sum"]))
 
 
+def async_versions(root: Path, name: str) -> Path | None:
+    """Per policy version of an asynchronous run: what the sampler saw (mean reward, length-capped share, mean
+    completion tokens), from the chunk files, which stay on Rudra."""
+    import collections
+    import json
+    d = root / name / "rollouts"
+    if not d.exists():
+        return None
+    acc = collections.defaultdict(lambda: {"completions": 0, "reward": 0.0, "length_capped": 0, "tokens": 0})
+    for f in sorted(d.glob("chunk_*.jsonl")):
+        for r in read_jsonl(f):
+            v = int(r["sampler"].get("policy_version", 0))
+            a = acc[v]
+            a["completions"] += len(r["rewards"])
+            a["reward"] += sum(r["rewards"])
+            a["length_capped"] += sum(x == "length" for x in r["finish_reasons"])
+            a["tokens"] += sum(len(t) for t in r["token_ids"])
+    out = {str(v): {"completions": a["completions"], "mean_reward": a["reward"] / a["completions"],
+                    "length_capped": a["length_capped"] / a["completions"], "mean_tokens": a["tokens"] / a["completions"]}
+           for v, a in sorted(acc.items())}
+    p = config.RESULTS_DIR / "figdata" / f"{name}_versions.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(out, indent=1))
+    return p
+
+
 def main() -> None:
     root = config.DATA_DIR
+    for name in ("async", "async2"):
+        p = async_versions(root, name)
+        print(f"{name}: {p if p else 'skipped (no chunks)'}")
     for name, (ro, pp) in SPECS.items():
         if (root / ro).exists() and (root / pp).exists():
             p = save(name, token_logratios(root / ro, root / pp))

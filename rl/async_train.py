@@ -110,7 +110,11 @@ def main() -> None:
     ap.add_argument("--target-versions", type=int, default=12,
                     help="finish (exit 0) once this version exists; until then a job that hits its time limit "
                          "exits 99 and slurm/job.sbatch resubmits it.  A file <root>/STOP also finishes it.")
-    ap.add_argument("--steps", type=int, default=16, help="B2 optimiser steps per iteration (= per new version)")
+    ap.add_argument("--steps", default="16",
+                    help="B2 optimiser steps per new version: a number, or 'auto' = passes x (new groups with signal) / "
+                         "groups-per-step, so every group gets the synchronous rounds' budget over its time in the "
+                         "window, however slowly the samplers deliver (a fixed 16 overfits a slow sampler's few groups)")
+    ap.add_argument("--passes", type=float, default=config.PG["passes"], help="with --steps auto")
     ap.add_argument("--groups-per-step", type=int, default=config.PG["groups_per_step"])
     ap.add_argument("--window-tasks", type=int, default=64)
     ap.add_argument("--max-lag", type=int, default=6)
@@ -126,7 +130,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="CPU smoke test: one iteration, 2 steps, nothing published")
     args = ap.parse_args()
     if args.dry_run:
-        args.max_iterations, args.steps, args.groups_per_step, args.min_new_tasks = 1, 2, 2, 0
+        args.max_iterations, args.steps, args.groups_per_step, args.min_new_tasks = 1, "2", 2, 0
         args.micro_tokens, args.micro_items = 4096, 4
 
     root = Path(args.root)
@@ -180,8 +184,11 @@ def main() -> None:
             continue
         ti = time.time()
         items, tables, offset = [], [], 0
+        new_files = {str(c[0]) for c in new}
         for f, v, meta in chunks:
             its = load_items(f)
+            for x in its:
+                x["is_new"] = str(f) in new_files
             mf = masks_file_of(f)
             tab = load_mask_table(mf, n_vocab, device) if (mf and mf.exists()) else None
             for x in its:
@@ -245,7 +252,17 @@ def main() -> None:
         model.train()
         agg: dict = {}
         rng = random.Random(1000 + k)
-        for s in range(args.steps if units else 0):
+        new_units = sum(u[0].get("is_new", False) for u in units)
+        if str(args.steps) == "auto":
+            n_steps = max(1, math.ceil(args.passes * new_units / args.groups_per_step)) if new_units else 0
+        else:
+            n_steps = int(args.steps)
+        if n_steps == 0 and not args.dry_run:     # the new chunks brought no group with signal: nothing to learn yet
+            seen |= {str(c[0]) for c in chunks}
+            print(f"v{k}: new chunks without reward variance; waiting for more", flush=True)
+            time.sleep(20)
+            continue
+        for s in range(n_steps if units else 0):
             batch_units = rng.sample(units, min(args.groups_per_step, len(units)))
             flat = [x for u in batch_units for x in u]
             n_tok = sum(len(x["token_ids"]) for x in flat)
@@ -265,13 +282,14 @@ def main() -> None:
             opt.step()
             clock.tick()
             if not args.dry_run and clock.should_stop():      # publish what this iteration has, then stop
-                print(f"time limit: publishing after {s + 1}/{args.steps} steps", flush=True)
+                print(f"time limit: publishing after {s + 1}/{n_steps} steps", flush=True)
                 break
         k_new = k + 1
         vdir = root / "policies" / f"v{k_new}"
         rec = {"iteration": it, "version_in": k, "version_out": k_new, "time": datetime.datetime.now().isoformat(timespec="seconds"),
                "created": time.time(), "chunks": len(chunks), "new_chunks": len(new), "completions": len(items),
-               "groups_with_signal": len(units), "steps": args.steps if units else 0, "iteration_sec": time.time() - ti,
+               "groups_with_signal": len(units), "new_groups_with_signal": new_units,
+               "steps": n_steps if units else 0, "iteration_sec": time.time() - ti,
                "lag": lag_stats, "mean_lag": sum(x["lag"] for x in items) / len(items),
                "train": {key: sum(v) / len(v) for key, v in agg.items() if key != "tokens"}}
         if args.dry_run:      # smoke test (tiny model): never publish into the real policy folder

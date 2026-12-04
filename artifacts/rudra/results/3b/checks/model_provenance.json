@@ -1,0 +1,126 @@
+{
+ "model": "Llama-3.2-3B-Instruct",
+ "used": {
+  "dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-3B-Instruct",
+  "source": "unsloth/Llama-3.2-3B-Instruct",
+  "revision": "006f5dcd1393c3add266de40994ba96225e9689d"
+ },
+ "official": {
+  "dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/meta-llama-Llama-3.2-3B-Instruct",
+  "source": "meta-llama/Llama-3.2-3B-Instruct",
+  "revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95"
+ },
+ "weights": {
+  "files_official": [
+   "model-00001-of-00002.safetensors",
+   "model-00002-of-00002.safetensors"
+  ],
+  "files_used": [],
+  "sha256_official": {
+   "model-00001-of-00002.safetensors": "13cbd6d16e927a0c5bad54102514e6e18b4a47b3a6eb911e39d678d328d19f55",
+   "model-00002-of-00002.safetensors": "7b770216613ac5c34d7c54bdff1fa616bc4e338a9d0b20af6303e48c295ee23c"
+  },
+  "official_download_matches_hf_listing": true,
+  "sha256_mirror_hf_listing": {
+   "model-00001-of-00002.safetensors": "13cbd6d16e927a0c5bad54102514e6e18b4a47b3a6eb911e39d678d328d19f55",
+   "model-00002-of-00002.safetensors": "7b770216613ac5c34d7c54bdff1fa616bc4e338a9d0b20af6303e48c295ee23c"
+  },
+  "method": "official files' sha256 vs the sha256 recorded when the runs' GGUF was built (/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf/BUILD_INFO.json)",
+  "sha256_used": {
+   "model-00001-of-00002.safetensors": "13cbd6d16e927a0c5bad54102514e6e18b4a47b3a6eb911e39d678d328d19f55",
+   "model-00002-of-00002.safetensors": "7b770216613ac5c34d7c54bdff1fa616bc4e338a9d0b20af6303e48c295ee23c"
+  },
+  "identical_files": true,
+  "identical_tensors": true
+ },
+ "gguf": {
+  "runs": {
+   "gguf_bf16_sha256": "aa52d1bbaca0ef5c5d9bbad17f1d60d9aaa8051b55936353900ade2f955d8574",
+   "gguf_quant_sha256": "8caf1cc314962a21c80d4296d55923380f6829039841ef19f436c5c45a39c845",
+   "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6"
+  },
+  "official": {
+   "gguf_bf16_sha256": "7173e56136064e5870b4641b8601a05cbc181b3e45e90f1da6d399eb542e9018",
+   "gguf_quant_sha256": "22a4a188520f5cc63bfbb94b825cedc55ea2821ce7837db049b52296472b7390",
+   "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6"
+  },
+  "bf16_identical": false,
+  "quant_identical": false,
+  "identical_tensors": null,
+  "note": "the runs' GGUF is no longer on disk: only the file hashes could be compared"
+ },
+ "config.json": {
+  "eos_token_id": {
+   "used": 128009,
+   "official": [
+    128001,
+    128008,
+    128009
+   ]
+  },
+  "pad_token_id": {
+   "used": 128004,
+   "official": "<absent>"
+  },
+  "transformers_version": {
+   "used": "4.52.4",
+   "official": "4.45.0.dev0"
+  },
+  "unsloth_fixed": {
+   "used": true,
+   "official": "<absent>"
+  }
+ },
+ "generation_config.json": {
+  "max_length": {
+   "used": 131072,
+   "official": "<absent>"
+  },
+  "pad_token_id": {
+   "used": 128004,
+   "official": "<absent>"
+  },
+  "transformers_version": {
+   "used": "4.52.4",
+   "official": "4.45.0.dev0"
+  }
+ },
+ "special_tokens_map.json": {
+  "pad_token": {
+   "used": {
+    "content": "<|finetune_right_pad_id|>",
+    "lstrip": false,
+    "normalized": false,
+    "rstrip": false,
+    "single_word": false
+   },
+   "official": "<absent>"
+  }
+ },
+ "tokenizer": {
+  "vocab_identical": true,
+  "vocab_size": [
+   128256,
+   128256
+  ],
+  "special_tokens": {
+   "pad_token": [
+    "<|finetune_right_pad_id|>",
+    null
+   ]
+  },
+  "chat_template_identical": true
+ },
+ "prompts": {
+  "tasks": 252,
+  "identical_token_ids": 252,
+  "examples_of_differences": [],
+  "round0_stored_prompts": 212,
+  "official_equals_stored": 212
+ },
+ "round0_completions_decode_identical": {
+  "completions": 1696,
+  "identical": 1696
+ },
+ "same_model": true
+}

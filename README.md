@@ -20,7 +20,9 @@ the family question on an exclusive node, in 156 A100-minutes. Results are in §
 `artifacts/rudra/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 Before that, every stage ran end to end on a tiny stand-in model on CPU (`tests/smoke_all.sh`,
 `tests/smoke_bonus.sh`, see *Smoke-test record*) and the job chains under a fake SLURM (`tests/test_chain.sh`).
-Open: the provenance check against meta-llama's gated release (§3, needs a personal Hugging Face token).
+The runs used unsloth's ungated copies of the checkpoints (Meta's repos needed an access request on day 1);
+checked against Meta's release afterwards, their weights are byte-identical and Meta's files now replace them
+(§7a, *Model provenance*).
 
 ---
 
@@ -449,22 +451,38 @@ Re-evaluating six models (base, dpo-r1, pg-r1, naive-r1, dpo-r2, pg-r2) in the n
 per-task results on all 40 tasks: evaluation is deterministic (fixed seeds, llama.cpp on CPU), so the
 re-training differences above come from training, not evaluation.
 
-**Model provenance.** The runs used the ungated mirrors `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
-every file in `results/manifest.json`) and `unsloth/Llama-3.2-3B-Instruct` at `006f5dc`.
-`bash rudra/get_meta_llama.sh [1b|3b]` (your own token, typed at the prompt, not stored) fetches meta-llama's
-files. The check is one CPU chain per model: it builds the GGUF again from the official files (two steps, so each
-fits a 5-minute job) and compares weights, tokenizer, prompt ids and the GGUF that sampled the runs:
+**Model provenance.** The runs used the ungated copies `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` and
+`unsloth/Llama-3.2-3B-Instruct` at `006f5dc`, because Meta's gated repos needed an access request on day 1. Once
+access came, `bash rudra/get_meta_llama.sh [1b|3b]` (your own token, typed at the prompt, not stored) fetched
+Meta's files (1B at `9213176`, 3B at `0cb88a4`) and a CPU chain compared them (`results/checks/` and
+`results/3b/checks/model_provenance.json`):
+
+| | 1B | 3B |
+|---|---|---|
+| weight files (sha256) | identical | identical (against the sha256 recorded when the runs' GGUF was built; the copy was deleted after the bonus) |
+| vocabulary, chat template | identical | identical |
+| token ids of all 252 prompts; against the ids stored in round 0 | 252/252; 212/212 | 252/252; 212/212 |
+| round-0 completions decoded by both tokenizers | 1,696/1,696 | 1,696/1,696 |
+| config differences | the copy adds a padding token (128004), lists one end-of-sequence id instead of three, sets `max_length` | same |
+| Q4_K_M GGUF rebuilt from Meta's files | all 147 tensors identical; one metadata key less (`tokenizer.ggml.padding_token_id`), 64 bytes smaller | 32 bytes smaller (the runs' GGUF was deleted, so only sizes and hashes can be compared) |
+| held-out evaluation with that GGUF | base, pg-r1, dpo-r3: identical on all 40 tasks | base, dpo-r1: identical on all 40 tasks |
+
+So the runs used Meta's model: same weights, same tokens, same sampler tensors; the padding token the copy adds
+is the one our training code sets itself (`PAD = 128004`) and masks. Meta's 1B files and the GGUF built from them then
+replaced the copies on Rudra; the 3B checkpoint was deleted again, as `cleanup.sh intermediate` does once its results
+exist. The check, for the record:
 ```bash
 mkdir -p models/hf-official && ln -sfn ../hf/meta-llama-Llama-3.2-1B-Instruct models/hf-official/Llama-3.2-1B-Instruct
-$S --cpu provenance --time 00:05:00 -- env RL_GGUF_DIR=models/gguf-official python scripts/build_gguf.py \
-     --hf models/hf-official/Llama-3.2-1B-Instruct --stage convert \
-  ::: env RL_GGUF_DIR=models/gguf-official python scripts/build_gguf.py --hf models/hf-official/Llama-3.2-1B-Instruct --stage quantize \
-  ::: python scripts/compare_checkpoints.py           # -> results/checks/model_provenance.json
+G=$PWD/models/gguf-official
+$S --cpu provenance -- env RL_GGUF_DIR=$G python scripts/build_gguf.py --hf models/hf-official/Llama-3.2-1B-Instruct --stage convert \
+  ::: env RL_GGUF_DIR=$G python scripts/build_gguf.py --hf models/hf-official/Llama-3.2-1B-Instruct --stage quantize \
+  ::: python scripts/compare_checkpoints.py                                  # 3B: the same with RL_MODEL=3b
+$S --cpu meta-eval -- python eval/evaluate.py --name base-meta --model $G/Llama-3.2-1B-Instruct-Q4_K_M.gguf --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r1-meta --lora runs/r1_pg/adapter --model $G/Llama-3.2-1B-Instruct-Q4_K_M.gguf --parallel 4
 ```
-(the link gives the official folder the mirror's folder name, which the converter writes into the GGUF's
-metadata; 3B: the same with `3B` and `RL_MODEL=3b`, writing `results/3b/checks/`). If weights, vocabulary,
-chat template and every prompt's token ids match, the runs used Meta's model, and the official folder replaces
-the mirror's on Rudra; if not, the runs are repeated on the official model.
+(the link gives Meta's folder the copy's folder name, which the converter writes into the GGUF; the shared
+environment has no sentencepiece, which `build_gguf.py` replaces by a stand-in: Llama 3 converts from
+`tokenizer.json`, and on the tiny model the result is byte-identical to a build with sentencepiece).
 
 ## 8. Bonus (all four)
 

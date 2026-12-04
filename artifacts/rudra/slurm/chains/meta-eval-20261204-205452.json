@@ -1,0 +1,104 @@
+{
+ "purpose": "meta-eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--parallel",
+  "4",
+  "--name",
+  "base-meta",
+  "--model",
+  "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--parallel",
+   "4",
+   "--name",
+   "base-meta",
+   "--model",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--parallel",
+   "4",
+   "--name",
+   "pg-r1-meta",
+   "--lora",
+   "runs/r1_pg/adapter",
+   "--model",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--parallel",
+   "4",
+   "--name",
+   "dpo-r3-meta",
+   "--lora",
+   "runs/r3_dpo/adapter",
+   "--model",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+  ],
+  [
+   "env",
+   "RL_MODEL=3b",
+   "python",
+   "eval/evaluate.py",
+   "--parallel",
+   "4",
+   "--name",
+   "base-meta",
+   "--model",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+  ],
+  [
+   "env",
+   "RL_MODEL=3b",
+   "python",
+   "eval/evaluate.py",
+   "--parallel",
+   "4",
+   "--name",
+   "dpo-r1-meta",
+   "--lora",
+   "runs/3b/r1_dpo/adapter",
+   "--model",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-official/Llama-3.2-3B-Instruct-Q4_K_M.gguf"
+  ]
+ ],
+ "step": 5,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-meta-eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817616"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261204-205452",
+ "history": [
+  {
+   "job": "817616",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 22.1,
+   "units": 5
+  }
+ ]
+}

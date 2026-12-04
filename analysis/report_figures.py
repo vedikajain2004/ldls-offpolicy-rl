@@ -311,7 +311,7 @@ def fig_heldout():
     pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "kto-pairs-r1", "kto-signal-r1", "pgnostd-r1",
             "pg-r1-attn", "sft-r1", "dpo-r2", "pg-r2", "pg-r2-nostale", "dpo-r3", "pg-r3", "async-v12", "async2-v12")
     # the same models re-run (new environment, reproducibility) are in analysis.json:ablations, not in the figure
-    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith(("twoshot", "-repro", "-env2")))
+    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith(("twoshot", "-repro", "-env2", "-meta")))
     boot = {k: task_bootstrap(res, order, k) for k in ("pass@1", "pass@8")}
     fig, axs = plt.subplots(1, 2, figsize=(max(7.5, 0.62 * len(order) * 2), 2.9), sharey=False)
     for ax, k in zip(axs, ("pass@1", "pass@8")):
@@ -605,17 +605,20 @@ def ablations(runs: Path):
     sft = runs / "sft_r1" / "summary.json"
     if sft.exists():
         out["sft_run"] = json.loads(sft.read_text())
-    # the six held-out evaluations re-run from scratch (same seeds): do the per-task results repeat?
-    rep = {}
-    for n in ("base", "dpo-r1", "pg-r1", "naive-r1", "dpo-r2", "pg-r2"):
-        if n in res and f"{n}-repro" in res:
-            a = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[n]["per_task"]}
-            b = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[f"{n}-repro"]["per_task"]}
-            same = sum(a[t] == b.get(t) for t in a)
-            rep[n] = {"tasks": len(a), "identical_tasks": same, "pass@1": [res[n]["pass@1"], res[f"{n}-repro"]["pass@1"]],
-                      "pass@8": [res[n]["pass@8"], res[f"{n}-repro"]["pass@8"]]}
-    if rep:
-        out["reproducibility_rerun"] = rep
+    # held-out evaluations repeated from scratch (same seeds): do the per-task results repeat?
+    #   -repro: the same GGUF again;  -meta: the GGUF built from Meta's official files instead of the mirror's
+    for suffix, key in (("-repro", "reproducibility_rerun"), ("-meta", "official_checkpoint_rerun")):
+        rep = {}
+        for n in sorted(x for x in res if not x.endswith(("-repro", "-meta", "-env2", "twoshot"))):
+            if f"{n}{suffix}" in res:
+                a = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[n]["per_task"]}
+                b = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[f"{n}{suffix}"]["per_task"]}
+                same = sum(a[t] == b.get(t) for t in a)
+                rep[n] = {"tasks": len(a), "identical_tasks": same,
+                          "pass@1": [res[n]["pass@1"], res[f"{n}{suffix}"]["pass@1"]],
+                          "pass@8": [res[n]["pass@8"], res[f"{n}{suffix}"]["pass@8"]]}
+        if rep:
+            out[key] = rep
     OUT["ablations"] = out
     # one figure: each comparison as a paired difference with its interval
     keys = [k for k in pairs if k in out]

@@ -51,9 +51,12 @@ CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, 
 \textbf{Day-1 checks.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
 llama.cpp's token ids equal HF's for all 252 prompts. llama.cpp's detokeniser applied an old space-cleanup rule
 (\texttt{the 'students'} became \texttt{the'students'}), so the sampler joins token pieces instead. The checkpoint is
-the ungated \texttt{unsloth} mirror (revision 5a8abab; file hashes in \texttt{results/manifest.json});
-\texttt{compare\_checkpoints.py} checks it against meta-llama's gated release (weights, tokenizer, chat template, all
-252 prompt ids) but needs a personal Hugging Face token, and it had not been run at the time of writing.
+the ungated \texttt{unsloth} copy (revision 5a8abab), because Meta's gated repository needed an access request.
+Checked against Meta's release once access came (\texttt{compare\_checkpoints.py}), the weight files are
+byte-identical for 1B and 3B, and so are the vocabulary, the chat template and the token ids of all 252 prompts; the
+copy's config only adds a padding token. The Q4\_K\_M GGUF rebuilt from Meta's files has identical tensors and lacks
+only that padding entry, and evaluating with it reproduces the held-out results task for task (base, B2 round 1,
+DPO round 3; 3B base and DPO).
 
 \textbf{Deviations.} The shared Python environment on Rudra changed during the project (torch 2.6, transformers 5.11,
 peft 0.22, no TRL). The late ablations (marked $^*$ in Table~\ref{tab:heldout}) were therefore compared only with

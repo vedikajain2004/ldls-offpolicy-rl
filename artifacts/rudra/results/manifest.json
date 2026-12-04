@@ -1,5 +1,5 @@
 {
- "written": "2026-12-04 19:29:00",
+ "written": "2026-12-04 21:21:55",
  "root": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final",
  "files": {
   "data/3b/r0/pairs_tok.jsonl": {
@@ -334,49 +334,17 @@
    "bytes": 272378,
    "sha256": "b2f5c44b99b22e02288266b0bbaaa63a766439ab2c642dbd4527483032512b17"
   },
-  "data/eval/base-repro.jsonl": {
-   "bytes": 2989005,
-   "sha256": "bb73001aa9469644611e636cecab74293a7c2f4b5b33e0161d35d01f89ee1e05"
+  "data/eval/base-meta.jsonl": {
+   "bytes": 2988941,
+   "sha256": "d446ea17ff854bf281f3ef21d6cfad3c76dafc44ebc705b3c8df44a7d3c38c5c"
   },
-  "data/eval/dpo-r1-repro.jsonl": {
-   "bytes": 3779620,
-   "sha256": "3ae01dcceb37cf1e9cf61517d1a6d975ef3cbf89fc875acb7e4debbd04ae2834"
+  "data/eval/dpo-r3-meta.jsonl": {
+   "bytes": 3273579,
+   "sha256": "d790691227c5f0e6ef4da1b8281e38a598f279f4e871e053119e1a81e12274aa"
   },
-  "data/eval/dpo-r2-repro.jsonl": {
-   "bytes": 4361340,
-   "sha256": "f9db41d68920fb54acefb833db65cb0a3854053dc5a4149ca35e656871544870"
-  },
-  "data/eval/naive-r1-repro.jsonl": {
-   "bytes": 2692503,
-   "sha256": "b8e401fa6ffd9aaf910750fa3f609856f3b722ef9aee07fa9ae88ce090d8780c"
-  },
-  "data/eval/pg-r1-attn.jsonl": {
-   "bytes": 2878242,
-   "sha256": "b397d0551d759e2317f7b4a43d7c3cf6826aaaf36ddbc10d3098c709b6beacc1"
-  },
-  "data/eval/pg-r1-env2.jsonl": {
-   "bytes": 2854432,
-   "sha256": "91dd8ae1f8828ca7dc6b44889249eceed6ac58e082b416f450f1775155687db0"
-  },
-  "data/eval/pg-r1-repro.jsonl": {
-   "bytes": 2897829,
-   "sha256": "b179c056a90fc3962bb7b0c9cf74655f96fefe94581cc452410e550226eeec9e"
-  },
-  "data/eval/pg-r2-env2.jsonl": {
-   "bytes": 2871809,
-   "sha256": "5f1a5e0fd6dd9c9d4064955d3ae15cf97946c2cf20d0a5ac5c0e1a21b2a8dcca"
-  },
-  "data/eval/pg-r2-nostale.jsonl": {
-   "bytes": 3039763,
-   "sha256": "e22319250409f6aa49e27f47a25b313515a28f2d5f7cc55238fe4f62a4c3bc8e"
-  },
-  "data/eval/pg-r2-repro.jsonl": {
-   "bytes": 2722357,
-   "sha256": "0d37781ab215256ab022effa26456c4d6e7cd3942eb267de625f9847472507ee"
-  },
-  "data/eval/sft-r1.jsonl": {
-   "bytes": 2406596,
-   "sha256": "9b58efc9a8b3a85889eab93c1cd1f6fb1d6bb15acc13b7dd4618063983ee4dc4"
+  "data/eval/pg-r1-meta.jsonl": {
+   "bytes": 2897755,
+   "sha256": "c446adfb8d1e3630605ce27663b3c2cef3071d8397cda7bc6105102a7f3eb388"
   },
   "data/r0/pairs_tok.jsonl": {
    "bytes": 17574,
@@ -407,32 +375,36 @@
    "sha256": "6d5f45647989d1221d6a9094879b99e4e107a328f3c85c7260b57f389dab601c"
   },
   "models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf": {
-   "bytes": 807694176,
-   "sha256": "e9de8d8b9ecfc4b455de1e2a96822af88189eb3963bbd756a6cf858fab61f29f"
+   "bytes": 807694112,
+   "sha256": "e3b4e65b8cde67a54a8d9ea3081ca039fb8b742673b44bd7ac8ae5dc2e4ac01b"
+  },
+  "models/hf/Llama-3.2-1B-Instruct/SHA256.json": {
+   "bytes": 136,
+   "sha256": "0ac2d93296d074b55de753a842ab06115fb88f9e52a1b7285b7302094897d64e"
   },
   "models/hf/Llama-3.2-1B-Instruct/config.json": {
-   "bytes": 894,
-   "sha256": "dfb67fd8afe73a1c75245824ef9d64a6ba8983025447e3bf76aa1ea57ee46152"
+   "bytes": 877,
+   "sha256": "2febf68cea25bf4611be02b7536f2488a5ba523bb1134986e3610152abe74fdb"
   },
   "models/hf/Llama-3.2-1B-Instruct/generation_config.json": {
-   "bytes": 239,
-   "sha256": "6d4f979915331212d7672c68b22a4ddad9e21ed8126cf2bd1ea6b2b88f595c1c"
+   "bytes": 189,
+   "sha256": "88effbb63300dbbc7390143fbbdd9d9fa50587b37e8bfd16c8c90d4970a74a36"
   },
   "models/hf/Llama-3.2-1B-Instruct/model.safetensors": {
    "bytes": 2471645608,
    "sha256": "1ff795ff6a07e6a68085d206fb84417da2f083f68391c2843cd2b8ac6df8538f"
   },
   "models/hf/Llama-3.2-1B-Instruct/special_tokens_map.json": {
-   "bytes": 454,
-   "sha256": "94e708c3f5e64acf85bbe5ad01467a1248faadb73e83b41793087ecced586e8f"
+   "bytes": 296,
+   "sha256": "6f38c73729248f6c127296386e3cdde96e254636cc58b4169d3fd32328d9a8ec"
   },
   "models/hf/Llama-3.2-1B-Instruct/tokenizer.json": {
-   "bytes": 17209920,
-   "sha256": "6b9e4e7fb171f92fd137b777cc2714bf87d11576700a1dcd7a399e7bbe39537b"
+   "bytes": 9085657,
+   "sha256": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4"
   },
   "models/hf/Llama-3.2-1B-Instruct/tokenizer_config.json": {
-   "bytes": 54669,
-   "sha256": "9ddd255c19fe319c8d4e891163540382e9fbda99f394674f2a929efc47d57458"
+   "bytes": 54528,
+   "sha256": "9823dcfdc1121869029da45192238e85cf44f0b232a6d9dc20e4fe6f4242a14e"
   },
   "runs/3b/r1_dpo/adapter/adapter_model.safetensors": {
    "bytes": 97307544,
@@ -579,5 +551,5 @@
    "sha256": "3efdf94b7a0d51c258d55194eba0ea51aa962deae162ba27ed8df57de39287c2"
   }
  },
- "total_bytes": 5100853234
+ "total_bytes": 5068395456
 }

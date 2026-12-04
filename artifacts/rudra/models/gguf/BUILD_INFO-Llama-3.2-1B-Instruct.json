@@ -1,13 +1,28 @@
 {
   "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct",
-  "hf_revision": "5a8abab4a5d6f164389b1079fb721cfab8d7126c",
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
   "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
   "hf_files_sha256": {
     "model.safetensors": "1ff795ff6a07e6a68085d206fb84417da2f083f68391c2843cd2b8ac6df8538f"
   },
   "gguf_bf16": "Llama-3.2-1B-Instruct-BF16.gguf",
-  "gguf_bf16_sha256": "bba5c9cb0ee9e0fc91c71f994c6ee16ca2a333e908c23ff3b29bf6e13ef69cda",
+  "gguf_bf16_sha256": "49d34034a98f83ee3926073e8c6835cc5596a386563fc846ce275cd97590585c",
   "gguf_quant": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
-  "gguf_quant_sha256": "e9de8d8b9ecfc4b455de1e2a96822af88189eb3963bbd756a6cf858fab61f29f",
-  "gguf_quant_bytes": 807694176
+  "gguf_quant_sha256": "e3b4e65b8cde67a54a8d9ea3081ca039fb8b742673b44bd7ac8ae5dc2e4ac01b",
+  "gguf_quant_bytes": 807694112,
+  "source": "meta-llama/Llama-3.2-1B-Instruct",
+  "runs_gguf": {
+    "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct",
+    "hf_revision": "5a8abab4a5d6f164389b1079fb721cfab8d7126c",
+    "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
+    "hf_files_sha256": {
+      "model.safetensors": "1ff795ff6a07e6a68085d206fb84417da2f083f68391c2843cd2b8ac6df8538f"
+    },
+    "gguf_bf16": "Llama-3.2-1B-Instruct-BF16.gguf",
+    "gguf_bf16_sha256": "bba5c9cb0ee9e0fc91c71f994c6ee16ca2a333e908c23ff3b29bf6e13ef69cda",
+    "gguf_quant": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+    "gguf_quant_sha256": "e9de8d8b9ecfc4b455de1e2a96822af88189eb3963bbd756a6cf858fab61f29f",
+    "gguf_quant_bytes": 807694176
+  },
+  "provenance": "results/checks/model_provenance.json"
 }

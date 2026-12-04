@@ -204,33 +204,60 @@
    "1": 0.4203125
   }
  },
- "ablations": {},
+ "ablations": {
+  "official_checkpoint_rerun": {
+   "base": {
+    "tasks": 40,
+    "identical_tasks": 40,
+    "pass@1": [
+     0.3375,
+     0.3375
+    ],
+    "pass@8": [
+     0.7091647241647241,
+     0.7091647241647242
+    ]
+   },
+   "dpo-r1": {
+    "tasks": 40,
+    "identical_tasks": 40,
+    "pass@1": [
+     0.4703125,
+     0.4703125
+    ],
+    "pass@8": [
+     0.7704487179487179,
+     0.7704487179487179
+    ]
+   }
+  }
+ },
  "q4_roofline_prediction": {
   "stream_GBs": 162.94,
   "bandwidth_source": "node STREAM triad",
-  "weight_GB": 2.018181818181818,
+  "weight_GB": 2.019377376,
   "kv_bytes_per_token": 229376,
   "context_tokens": 750,
   "by_G": {
    "1": {
-    "tokens_per_s_pred": 74.39456305469886,
+    "tokens_per_s_pred": 74.35397593187993,
     "speedup_vs_G1": 1.0
    },
    "2": {
-    "tokens_per_s_pred": 137.9534667779937,
-    "speedup_vs_G1": 1.8543487738016946
+    "tokens_per_s_pred": 137.88368237486588,
+    "speedup_vs_G1": 1.8544224521522463
    },
    "4": {
-    "tokens_per_s_pred": 240.82978069298525,
-    "speedup_vs_G1": 3.237195983205309
+    "tokens_per_s_pred": 240.72343707139513,
+    "speedup_vs_G1": 3.2375328158905194
    },
    "8": {
-    "tokens_per_s_pred": 384.01646158249906,
-    "speedup_vs_G1": 5.161888796902398
+    "tokens_per_s_pred": 383.881254440821,
+    "speedup_vs_G1": 5.162888058501637
    },
    "16": {
-    "tokens_per_s_pred": 546.4697797339636,
-    "speedup_vs_G1": 7.345560714324914
+    "tokens_per_s_pred": 546.332866204315,
+    "speedup_vs_G1": 7.34772901323855
    }
   },
   "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and the grammar mask; compare with results/bench_sampler.csv"

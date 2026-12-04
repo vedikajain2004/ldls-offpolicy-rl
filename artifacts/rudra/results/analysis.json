@@ -1355,7 +1355,7 @@
   },
   "node_triad_GBs": 162.94,
   "laptop_triad_GBs_P1": 33.3,
-  "gguf_bytes": 807694176.0,
+  "gguf_bytes": 807694112.0,
   "kv_bytes_per_token": 65536,
   "context_tokens": 648.265234375,
   "measured_decode_tok_s": {
@@ -1392,41 +1392,41 @@
   },
   "roofline_node": {
    "1": {
-    "tok_s": 191.65378322902563,
+    "tok_s": 191.6537976563929,
     "gain": 1.0
    },
    "2": {
-    "tok_s": 365.0647356610118,
-    "gain": 1.9048136150005486
+    "tok_s": 365.0647618345276,
+    "gain": 1.9048136081761087
    },
    "4": {
-    "tok_s": 666.6714280988703,
-    "gain": 3.4785195307217083
+    "tok_s": 666.6714717420098,
+    "gain": 3.478519496583385
    },
    "8": {
-    "tok_s": 1135.8940092071578,
-    "gain": 5.926801913687079
+    "tok_s": 1135.8940725558884,
+    "gain": 5.926801798064965
    },
    "16": {
-    "tok_s": 1752.6913859501685,
-    "gain": 9.145091510433208
+    "tok_s": 1752.6914613626448,
+    "gain": 9.145091215489312
    }
   },
   "roofline_laptop": {
    "1": {
-    "tok_s": 39.16822745505433
+    "tok_s": 39.16823040357115
    },
    "2": {
-    "tok_s": 74.60817293182578
+    "tok_s": 74.60817828089952
    },
    "4": {
-    "tok_s": 136.24744418615674
+    "tok_s": 136.24745310549235
    },
    "8": {
-    "tok_s": 232.1423254363468
+    "tok_s": 232.14233838290832
    },
    "16": {
-    "tok_s": 358.1970243779342
+    "tok_s": 358.1970397899599
    }
   },
   "note": "decode only (prefill and the shared-prefix saving are in bench_sampler.csv); the roofline reads the weights once per step plus every sequence's own KV, and ignores compute"
@@ -1829,16 +1829,16 @@
      0.46364024864024866
     ]
    },
-   "pg-r1": {
+   "dpo-r2": {
     "tasks": 40,
     "identical_tasks": 40,
     "pass@1": [
-     0.1671875,
-     0.1671875
+     0.2484375,
+     0.2484375
     ],
     "pass@8": [
-     0.3823212898212899,
-     0.3823212898212898
+     0.4938073038073039,
+     0.4938073038073038
     ]
    },
    "naive-r1": {
@@ -1853,16 +1853,16 @@
      0.31970085470085474
     ]
    },
-   "dpo-r2": {
+   "pg-r1": {
     "tasks": 40,
     "identical_tasks": 40,
     "pass@1": [
-     0.2484375,
-     0.2484375
+     0.1671875,
+     0.1671875
     ],
     "pass@8": [
-     0.4938073038073039,
-     0.4938073038073038
+     0.3823212898212899,
+     0.3823212898212898
     ]
    },
    "pg-r2": {
@@ -1877,34 +1877,72 @@
      0.4288461538461538
     ]
    }
+  },
+  "official_checkpoint_rerun": {
+   "base": {
+    "tasks": 40,
+    "identical_tasks": 40,
+    "pass@1": [
+     0.121875,
+     0.121875
+    ],
+    "pass@8": [
+     0.3243395493395494,
+     0.32433954933954934
+    ]
+   },
+   "dpo-r3": {
+    "tasks": 40,
+    "identical_tasks": 40,
+    "pass@1": [
+     0.3671875,
+     0.3671875
+    ],
+    "pass@8": [
+     0.49966006216006215,
+     0.49966006216006215
+    ]
+   },
+   "pg-r1": {
+    "tasks": 40,
+    "identical_tasks": 40,
+    "pass@1": [
+     0.1671875,
+     0.1671875
+    ],
+    "pass@8": [
+     0.3823212898212899,
+     0.3823212898212898
+    ]
+   }
   }
  },
  "q4_roofline_prediction": {
   "stream_GBs": 162.94,
   "bandwidth_source": "node STREAM triad",
-  "weight_GB": 0.807694176,
+  "weight_GB": 0.807694112,
   "kv_bytes_per_token": 65536,
   "context_tokens": 750,
   "by_G": {
    "1": {
-    "tokens_per_s_pred": 190.16248722804593,
+    "tokens_per_s_pred": 190.16250143176234,
     "speedup_vs_G1": 1.0
    },
    "2": {
-    "tokens_per_s_pred": 359.69167337484794,
-    "speedup_vs_G1": 1.8914964702975297
+    "tokens_per_s_pred": 359.69169878358423,
+    "speedup_vs_G1": 1.8914964626328052
    },
    "4": {
-    "tokens_per_s_pred": 648.9680253366294,
-    "speedup_vs_G1": 3.412702656535915
+    "tokens_per_s_pred": 648.9680666926647,
+    "speedup_vs_G1": 3.412702619109896
    },
    "8": {
-    "tokens_per_s_pred": 1085.4433795721288,
-    "speedup_vs_G1": 5.707978452503346
+    "tokens_per_s_pred": 1085.44343741857,
+    "speedup_vs_G1": 5.707978330354837
    },
    "16": {
-    "tokens_per_s_pred": 1635.403796292722,
-    "speedup_vs_G1": 8.60003368767216
+    "tokens_per_s_pred": 1635.4038619499133,
+    "speedup_vs_G1": 8.60003339058284
    }
   },
   "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and the grammar mask; compare with results/bench_sampler.csv"

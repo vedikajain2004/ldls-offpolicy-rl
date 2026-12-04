@@ -338,7 +338,7 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | Check | Command | What passing means |
 |---|---|---|
 | day 1 | `scripts/check_day1.py` | HF forward ok, identical chat template in HF and GGUF, fixed date, llama.cpp ids == HF ids for all 252 prompts, detokenisation identical, GGUF built from this revision |
-| C1 | `tests/test_c1_behavior_logprobs.py` | teacher-forced rescoring in the sampling layout within 1e-3 of `behavior_logprobs` (bit-exact); the one-pass layout is reported too (on the real 1B it differs, finding 9) |
+| C1 | `tests/test_c1_behavior_logprobs.py` | teacher-forced rescoring of at least 20 completions (whole groups of G, so `--limit 20` replays 24) in the sampling layout within 1e-3 of `behavior_logprobs` (bit-exact); the one-pass layout is reported too (on the real 1B it differs, finding 9) |
 | C2 | `tests/test_c2_toy_bandit.py` | B2 with samples from a fixed, different μ reaches π(best) > 0.9; DPO prefers the best action |
 | C3 | `tests/test_c3_dpo_reference.py` | loss = log 2 at π = π_ref; equals TRL DPOTrainer on 8 pairs within 1e-4 (tiny model on CPU: `models/tiny-hf`, built by `smoke_all.sh`) |
 | C4 | `tests/test_c4_onpolicy_limit.py` | with μ = π_old = π_θ, B2's gradient equals REINFORCE-with-baseline (also: micro-batching = full batch) |
@@ -393,15 +393,17 @@ dpo-rN is DPO (2 passes) on the round's pairs from that same start, with the sta
 | async-v12 (fixed 16 steps) | 0.056 [0.028, 0.089] | −0.066 [−0.128, −0.006] | 0.245 | 0.77 | 0.23 |
 | async2-v12 (`--steps auto`) | 0.359 [0.244, 0.470] | +0.237 [0.147, 0.334] | 0.500 | 1.00 | 0.00 |
 
-No model solves any held-out tier-3 or tier-4 task (pass@8 = 0 for every model), so pass@1 here is at most
-0.5 and every gain is on tiers 1–2 (dpo-r3: tier 1 0.84, tier 2 0.63; base: 0.04, 0.44).
+Tiers 3–4 stay almost unsolved: only dpo-r1 gets anything there (one correct sample in 16 on each of the tier-4
+tasks T23-01 and T23-08); every other 1B model has pass@8 = 0 on tiers 3–4. So 1B pass@1 is capped near 0.5 and
+the gains across rounds are on tiers 1–2 (dpo-r3: tier 1 0.84, tier 2 0.63; base: 0.04, 0.44).
 
 **Q1, quantisation as off-policyness** (round 0, 128,995 tokens, π_old = bf16 base, μ = Q4_K_M): per-token
 log(π_old/μ) has mean −0.05, sd 0.34, mean |·| 0.14; 1.3% of tokens exceed log C (C = 2). 96.8% of tokens are
 generated under the grammar; if the trainer ignored the mask, the sd would triple (0.99) and the mean would
 shift to −0.13 (−0.14 on grammar steps, −0.008 on free text), which is finding 3 on the real model. Treating
-μ as π_old (naive B2) clips 11% of tokens at step 0 (B2: 0%), ends at 4× B2's KL (0.032 vs 0.007) and
-gains half as much on held-out (+0.023 vs +0.045 over base).
+μ as π_old (naive B2) clips 11% of tokens at step 0 (B2: 0%) and ends at 4× B2's KL (0.032 vs 0.007). On this
+held-out split it scores 0.022 below B2 (0.145 vs 0.167; paired 95% interval [0.000, 0.044],
+`analysis.json:ablations.naive_vs_b2_round1`): an observed difference, its lower end at zero.
 
 **Q2, staleness**: sequence-level importance weights are unusable here even for fresh data. ESS/N of the
 round-0 data under the round-1 policy is 0.0007, and of round-1 data under the policy that sampled it 0.033,
@@ -470,10 +472,19 @@ Meta's files (1B at `9213176`, 3B at `0cb88a4`) and a CPU chain compared them (`
 | round-0 completions decoded by both tokenizers | 1,696/1,696 | 1,696/1,696 |
 | config differences | the copy adds a padding token (128004), lists one end-of-sequence id instead of three, sets `max_length` | same |
 | Q4_K_M GGUF rebuilt from Meta's files | all 147 tensors identical; one metadata key less (`tokenizer.ggml.padding_token_id`), 64 bytes smaller | 32 bytes smaller (the runs' GGUF was deleted, so only sizes and hashes can be compared) |
-| held-out evaluation with that GGUF | base, pg-r1, dpo-r3: identical on all 40 tasks | base, dpo-r1: identical on all 40 tasks |
+| held-out evaluation with that GGUF (same seeds) | the eight models of the results table (the six required and round 3): identical on all 40 tasks | base, dpo-r1: identical on all 40 tasks |
 
 So the runs used Meta's model: same weights, same tokens, same sampler tensors; the padding token the copy adds
-is the one our training code sets itself (`PAD = 128004`) and masks. Meta's 1B files and the GGUF built from them then
+is the one our training code sets itself (`PAD = 128004`) and masks.
+
+**Held-out completions, for rescoring.** The original evaluation outputs of 3 Dec were deleted by
+`cleanup.sh intermediate` before `results/manifest.json` existed, so only their per-task counts were kept. The
+re-evaluations above regenerate them with the same seeds, task for task identical to the reported results:
+`artifacts/rudra/data/eval/<model>-meta.jsonl` (completions, rewards, token ids, log μ; grammar masks in
+`.masks.json`) for base, dpo-r1, pg-r1, naive-r1, dpo-r2, pg-r2, dpo-r3 and pg-r3, with their sha256 in the manifest.
+Each row's `rewards` are the Lec27 verifier's verdicts on its `completions`; `env/rl_sql_env.py`'s `reward(completion,
+task)` (the Lec27 reference verifier, unchanged) recomputes them (checked: all 5,120 completions of the eight files
+get the stored reward), and `eval/evaluate.py`'s `score_file` turns a file into pass@1 / pass@8. Meta's 1B files and the GGUF built from them then
 replaced the copies on Rudra; the 3B checkpoint was deleted again, as `cleanup.sh intermediate` does once its results
 exist. The check, for the record:
 ```bash
@@ -676,7 +687,7 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
 
 9. **On the real 1B model, llama.cpp's log-probs depend on batch shape even with FA off and an f32 KV cache.**
    C1 on Param Rudra: teacher-forced replay in the sampling layout reproduces every stored log-prob exactly
-   (max |Δ| = 0), but rescoring each completion in one forward pass differs by mean 0.022, max 0.45 (20
+   (24 completions in three whole groups, 1,441 tokens, max |Δ| = 0; rerun with the GGUF built from Meta's files), but rescoring each completion in one forward pass differs by mean 0.022, max 0.45 (20
    completions, 1,239 tokens). The tiny model on the same machine agrees to 9e-4. Ruled out: thread count
    (1, 8, 48 give identical numbers), weight repacking (`--no-repack`), the llamafile GEMM path (built without
    it) and AVX-512 (AVX2-only build). The likely cause is the 8-bit requantisation of activations before each
@@ -702,7 +713,8 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
    | A1 + A2 (grammar) | 5,300 | 87 | 34.1 |
    | A1 + A2, unified KV cache | 7,300 | 87 | 32.3 |
 
-11. **C5 on Rudra: the adapter converts exactly; greedy disagreement is Q4_K_M's.** With the Q4_K_M base,
+11. **C5 on Rudra: as specified (Q4_K_M base) it fails; the conversion itself is faithful, and the greedy
+   disagreement is Q4_K_M's.** With the Q4_K_M base,
    llama.cpp + `adapter.gguf` and HF fp32 + merged adapter agree on 0 of 20 greedy outputs, diverging after
    about 5 tokens, mostly at a formatting choice (Q4 continues `SELECT name FROM`, fp32 prefers
    `SELECT name \nFROM`; HF's margin at the split: median 0.73 nats). The control without any adapter gives

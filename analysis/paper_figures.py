@@ -252,7 +252,7 @@ def fig_results():
     ax = axs[2]
     ab = AN.get("ablations", {})
     lab = {"q2_stale_data_round2": "Q2 + stale data, r2", "q4_lora_targets": "Q4 all 7 vs q,k,v,o",
-           "q5_std_norm": "Q5 std-norm", "env_change_round1": "new env., r1",
+           "q5_std_norm": "Q5 std-norm", "naive_vs_b2_round1": "B2 \u2212 naive, r1", "env_change_round1": "new env., r1",
            "env_change_round2": "new env., r2", "sft_vs_b2_round1": "B2 \u2212 SFT, r1",
            "sft_vs_dpo_round1": "DPO \u2212 SFT, r1"}
     keys = [k for k in lab if k in ab]

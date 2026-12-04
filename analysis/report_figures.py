@@ -591,6 +591,7 @@ def ablations(runs: Path):
         "q2_stale_data_round2": ("pg-r2-nostale", "pg-r2-env2", "r2_pg_nostale", "r2_pg_env2"),
         "q4_lora_targets": ("pg-r1-attn", "pg-r1-env2", "r1_pg_attn", "r1_pg_env2"),
         "q5_std_norm": ("pgnostd-r1", "pg-r1", "r1_pg_nostd", "r1_pg"),
+        "naive_vs_b2_round1": ("naive-r1", "pg-r1", "r1_naive", "r1_pg"),
         "env_change_round1": ("pg-r1", "pg-r1-env2", "r1_pg", "r1_pg_env2"),
         "env_change_round2": ("pg-r2", "pg-r2-env2", "r2_pg", "r2_pg_env2"),
         "sft_vs_b2_round1": ("sft-r1", "pg-r1", None, "r1_pg"),

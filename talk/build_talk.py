@@ -12,6 +12,7 @@ results/analysis.json and results/eval (artifacts/rudra), figures from analysis/
 from __future__ import annotations
 
 import argparse
+import csv
 import copy
 import json
 import sys
@@ -225,36 +226,43 @@ def main():
                                                         f"{gpu_min} GPU minutes in total"], name="Cluster")
 
     # 3 sampler
-    s = add_slide(prs, "CONTENT", "Sampler: up to 6× faster", sld,
+    s = add_slide(prs, "CONTENT", "Sampler: up to 6× rollouts per hour", sld,
                   notes="A1: the schema prefix is prefilled once and copied to G sequences. A2: a lazy grammar on the "
                         "SQL block; the sampler stores the masked log-prob and the mask, and ends answers at the fence.")
     fit_picture(s, FIG / "fig1_sampler.png", 0.5, 1.15, 9.0, 3.1, descr="Sampler throughput and batching gain")
+    bench = {}
+    for r in csv.DictReader(open(config.RESULTS_DIR / "bench_sampler.csv")):
+        bench.setdefault(r["config"], []).append(r)
+    mean = lambda c, k: sum(float(x[k]) for x in bench[c]) / len(bench[c])      # noqa: E731
+    tok = mean("A1+A2 unified", "generated_tok_per_s") / mean("naive", "generated_tok_per_s")
     fam_txt = ""
     if fam.get("measured_gain_vs_separate"):
-        g = fam["measured_gain_vs_separate"]
-        best = max((v[str(G)] if str(G) in v else v[G], k, G) for k, v in g.items() for G in v)
-        one = fam["measured_decode_tok_s"]["A1"]["1"] / fam["roofline_node"]["1"]["tok_s"]
-        roof = fam["roofline_node"][str(best[2])]["gain"]
-        fam_txt = (f" One sequence reaches {100 * one:.0f}% of the bandwidth bound; batching gives {best[0]:.1f}× at "
-                   f"G = {best[2]} with a unified KV cache (roofline {roof:.0f}×).")
-    caption(s, f"A1 prefills the schema once (4,726 → 87 tokens per task); A2 ends answers at the closing fence "
-               f"(61 → 34 tokens).{fam_txt}", y=4.35)
+        g8 = fam["measured_gain_vs_separate"]["A1"]["8"]
+        fam_txt = f" Decoding alone: {g8:.1f}× at G = 8 over G separate runs."
+    caption(s, f"Rollouts per hour = {tok:.1f}× more generated tokens/s × shorter answers "
+               f"({mean('naive', 'mean_completion_tokens'):.0f} → {mean('A1+A2 unified', 'mean_completion_tokens'):.0f} "
+               f"tokens; A2 ends them at the closing fence). A1 prefills the schema once (4,726 → 87 tokens per task)."
+               f"{fam_txt}", y=4.35)
 
     # 4 checks
-    s = add_slide(prs, "CONTENT", "All five checks pass", sld,
-                  notes="C1 passes on exact replay. C5: zero greedy agreement on the 4-bit base, but zero also without any "
-                        "adapter; on a BF16 base the converted adapter matches 19 of 20 greedy outputs.")
+    c1 = json.loads((config.RESULTS_DIR / "checks" / "c1_behavior_logprobs_c1.json").read_text())
+    s = add_slide(prs, "CONTENT", "Checks: C1–C4 pass, C5 only on BF16", sld,
+                  notes="C1 passes on exact replay of three whole groups. C5 as specified fails: zero greedy agreement on "
+                        "the 4-bit base. But zero also without any adapter, and on a BF16 base the converted adapter "
+                        "matches 19 of 20 greedy outputs: the disagreement is quantisation, not the conversion.")
     rows = [["Check", "What we measured", "Result"],
-            ["C1 log μ", "replay in the sampling layout: max |Δ| = 0", "pass"],
+            ["C1 log μ", f"{c1['replay']['completions']} completions replayed as sampled: max |Δ| = "
+                         f"{c1['replay']['max_abs_diff']:g}", "pass" if c1["pass"] else "fail"],
             ["C2 bandit", "μ(best) = 0.05 → B2 π(best) 0.99 (naive 0.28)", "pass"],
             ["C3 DPO", "log 2 at π = π_ref; TRL within 1.2e-7", "pass"],
             ["C4 on-policy", "B2 gradient = REINFORCE (|Δ| = 0)", "pass"],
-            ["C5 round trip", "BF16 base 19/20 greedy; Q4 0/20, as without adapter", "pass"]]
+            ["C5 round trip", "BF16 base 19/20 greedy; Q4 0/20, as without adapter", "BF16 only"]]
     table(s, 0.5, 1.3, 5.7, rows, [1.3, 3.65, 0.75], size=12)
     card(s, 6.4, 1.3, 3.1, 1.55, "μ includes the engine", ["FA, KV precision and batch shape change log μ",
                                                            "So log μ is stored while sampling"], size=13, name="Engine")
-    card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Adapter effect per token: corr 0.87 (Q4), 0.998 (BF16)",
-                                                      "Conversion is exact"], size=13, name="C5")
+    card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Q4 base: 0/20 with or without the adapter",
+                                                      "Adapter effect per token: corr 0.87 (Q4), 0.998 (BF16)"],
+         size=13, name="C5")
 
     # 5 off-policyness
     s = add_slide(prs, "CONTENT", "Close per token, far per sequence", sld,
@@ -272,17 +280,20 @@ def main():
                   notes="The naive run treats μ as π_old: its ratio is not 1 before any update, so 11% of tokens are "
                         "already clipped at step 0.")
     fit_picture(s, FIG / "fig3_training.png", 0.5, 1.1, 9.0, 3.3, descr="DPO and B2 training curves")
-    caption(s, f"Naive B2 clips {100 * pg['naive-r1']['clip_frac_step0']:.0f}% of tokens at step 0 (B2: 0), ends at "
-               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL, and gains half as much on held-out tasks.",
-            y=4.45, h=0.4)
+    nv = ab.get("naive_vs_b2_round1", {})
+    caption(s, f"Naive B2 clips {100 * pg['naive-r1']['clip_frac_step0']:.0f}% of tokens at step 0 (B2: 0) and ends at "
+               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL; held-out pass@1 "
+               f"{nv.get('b_minus_a', 0):.3f} below B2 (paired 95% CI [{abs(nv.get('ci95', [0, 0])[0]):.2f}, "
+               f"{nv.get('ci95', [0, 0])[1]:.2f}]).", y=4.45, h=0.4)
 
     # 7 results
-    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 from 0.12 to 0.37", sld,
-                  notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. No model solves a held-out "
-                        "tier-3 or tier-4 task, so 0.5 is the ceiling here. Ablations are paired over the same tasks.")
+    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 0.12 to 0.37", sld,
+                  notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. Tiers 3 and 4 stay almost "
+                        "unsolved (only DPO round 1 gets two tier-4 samples right), so about 0.5 is the ceiling here. "
+                        "Ablations are paired over the same tasks.")
     fit_picture(s, FIG / "fig4_results.png", 0.5, 1.15, 9.0, 3.1, descr="Rounds, held-out pass@1, ablations")
     caption(s, f"B2 {f('pg-r1', d=2)} → {f('pg-r2', d=2)} → {f('pg-r3', d=2)}; DPO on the B2 policy {f('dpo-r1', d=2)} → "
-               f"{f('dpo-r2', d=2)} → {f('dpo-r3', d=2)}. Every gain is on tiers 1–2.", y=4.35)
+               f"{f('dpo-r2', d=2)} → {f('dpo-r3', d=2)}. The gains are on tiers 1–2.", y=4.35)
 
     # 8 analysis
     def pair(k):
@@ -321,9 +332,10 @@ def main():
                "4. DPO and KTO learn more per completion than B2 on binary rewards.",
                "5. In an async loop the update budget must follow the data."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
-    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; no model solves a held-out "
-                                      "tier-3/4 task; ablations are single runs; late ablations ran after an environment "
-                                      "change, against re-trained references.", 12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
+    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; C5 fails on the 4-bit base; "
+                                      "1B models almost never solve held-out tier-3/4 tasks; ablations are single runs, "
+                                      "late ones against references re-trained after an environment change.",
+                                      12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
     prs.save(args.out)
     print("wrote", args.out)

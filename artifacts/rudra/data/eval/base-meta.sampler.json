@@ -31,7 +31,7 @@
   "seed": 7,
   "shard": "0/4",
   "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
-  "hf_revision": "5a8abab4a5d6f164389b1079fb721cfab8d7126c",
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
   "chat_date": "26 Jul 2024",
   "env": {
     "verifier": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/lab/solutions/sql_env.py",

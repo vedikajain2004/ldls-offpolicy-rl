@@ -153,9 +153,24 @@ def table(s, x, y, w, rows, col_w, size=12):
     return shape
 
 
-ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Harsh Sharma: "
-         "evaluation and benchmark runs on PARAM Rudra, GPU budget  ·  Apoorva Chaudhary: figures, checkpoint check "
-         "against Meta's release, report and slides")
+AUTHORS = "Vedika Jain, Apoorva Chaudhary, Harsh Sharma"
+ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Apoorva Chaudhary: "
+         "figures, checkpoint check against Meta's release, report and slides  ·  Harsh Sharma: evaluation and "
+         "benchmark runs on PARAM Rudra, GPU budget")
+
+
+def set_authors(prs) -> None:
+    """The template's footer (on its layouts) and file metadata name the Project 1 author order: use ours."""
+    old = "Harsh Sharma, Apoorva Chaudhary, Vedika Jain"
+    for layout in prs.slide_layouts:
+        for shp in layout.shapes:
+            if shp.has_text_frame:
+                for para in shp.text_frame.paragraphs:
+                    for run in para.runs:
+                        if old in run.text:
+                            run.text = run.text.replace(old, AUTHORS)
+    prs.core_properties.author = AUTHORS
+    prs.core_properties.last_modified_by = AUTHORS
 
 
 def f(n, k="pass@1", d=3):
@@ -176,6 +191,7 @@ def main():
         if num is not None and sl.slide_layout.name not in sld:
             sld[sl.slide_layout.name] = copy.deepcopy(num)
     drop_all_slides(prs)
+    set_authors(prs)
 
     q1, q2, ab, fam = AN["q1_quantisation"], AN["q2_staleness"], AN.get("ablations", {}), AN.get("q4_family") or {}
     gpu_min = sum(int(r.split(",")[3]) for r in (config.OUTPUT_ROOT / "gpu_budget.csv").read_text().splitlines()[1:] if r.strip())

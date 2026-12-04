@@ -1,0 +1,32 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Setup}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Sampler (Part A)}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}Losses and Checks (Part B)}{1}{section.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Sampler (Part A). (a) Rollouts per hour on one Rudra CPU node (mean $\pm $ sd of 3 runs). (b) Decode throughput of all sequences together against $G$, with the bandwidth roofline of the node. (c) Gain over $G$ separate runs.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:sampler}{{1}{2}{Sampler (Part A). (a) Rollouts per hour on one Rudra CPU node (mean $\pm $ sd of 3 runs). (b) Decode throughput of all sequences together against $G$, with the bandwidth roofline of the node. (c) Gain over $G$ separate runs}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Two (and Three) Rounds (Part C)}{2}{section.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Held-out results (40 tasks $\times $ 16 samples). Above the line: the six required models.}}{2}{table.1}\protected@file@percent }
+\newlabel{tab:heldout}{{I}{2}{Held-out results (40 tasks $\times $ 16 samples). Above the line: the six required models}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {V}Analysis}{2}{section.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Off-policyness. (a) Per-token $\log (\pi _{\mathrm  {old}}/\mu )$ of round 0 ($\pi _{\mathrm  {old}}=$ base, 129k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights $W_i=\DOTSB \prod@ \slimits@ _t\pi _{\mathrm  {old}}/\mu $ and of B2's per-token truncated weights, for stale and fresh data. (c) Policy lag in the asynchronous loop.}}{3}{figure.2}\protected@file@percent }
+\newlabel{fig:off}{{2}{3}{Off-policyness. (a) Per-token $\log (\pi _{\mathrm {old}}/\mu )$ of round 0 ($\pi _{\mathrm {old}}=$ base, 129k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights $W_i=\prod _t\pi _{\mathrm {old}}/\mu $ and of B2's per-token truncated weights, for stale and fresh data. (c) Policy lag in the asynchronous loop}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Training curves. Top: DPO loss, implicit reward margin and preference accuracy (rounds 1--3). Bottom: B2 clip fraction, mean $w_t$ and KL to the reference, with the naive run.}}{3}{figure.3}\protected@file@percent }
+\newlabel{fig:train}{{3}{3}{Training curves. Top: DPO loss, implicit reward margin and preference accuracy (rounds 1--3). Bottom: B2 clip fraction, mean $w_t$ and KL to the reference, with the naive run}{figure.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Bonus}{3}{section.6}\protected@file@percent }
+\bibcite{dpo}{1}
+\bibcite{kto}{2}
+\bibcite{ppo}{3}
+\bibcite{grpo}{4}
+\bibcite{drgrpo}{5}
+\bibcite{impala}{6}
+\bibcite{qlora}{7}
+\bibcite{lora}{8}
+\bibcite{llamacpp}{9}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces (a) Mean train reward and zero-variance fraction per round. (b) Held-out pass@1 by round (bonus: third round), with the one-round variants. (c) Ablations as paired differences on the 40 held-out tasks.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:res}{{4}{4}{(a) Mean train reward and zero-variance fraction per round. (b) Held-out pass@1 by round (bonus: third round), with the one-round variants. (c) Ablations as paired differences on the 40 held-out tasks}{figure.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}What We Learned}{4}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{4}{section*.1}\protected@file@percent }
+\gdef \@abspage@last{4}

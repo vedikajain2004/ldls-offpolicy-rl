@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Build the 10-minute talk (talk/talk.pptx) on the course's common slide template.
+
+The template is the team's Project 1 deck, which uses the common template: its layouts (COVER, CONTENT,
+CLOSING), theme (Cambria / Calibri, rust accent) and footer are kept, its slides are dropped, and every slide
+here is built on those layouts with the same card, caption and table styling. Numbers come from
+results/analysis.json and results/eval (artifacts/rudra), figures from analysis/paper_figures.py --slides.
+
+    RL_OUTPUT_ROOT=artifacts/rudra python analysis/paper_figures.py --slides
+    RL_OUTPUT_ROOT=artifacts/rudra python talk/build_talk.py --template <Project 1 talk.pptx>
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.util import Emu, Inches, Pt
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import config  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+FIG = HERE / "figures"
+AN = json.loads((config.RESULTS_DIR / "analysis.json").read_text())
+HB = AN["heldout"]
+BORDER = RGBColor(0xD0, 0xD5, 0xDA)
+
+
+def drop_all_slides(prs):
+    lst = prs.slides._sldIdLst
+    for sid in list(lst):
+        prs.part.drop_rel(sid.rId)
+        lst.remove(sid)
+
+
+def layout(prs, name):
+    return next(l for l in prs.slide_layouts if l.name == name)
+
+
+def add_slide(prs, name, title, sldnum_xml, notes=""):
+    s = prs.slides.add_slide(layout(prs, name))
+    ph = next(p for p in s.placeholders if p.placeholder_format.idx == 100)
+    tf = ph.text_frame
+    tf.text = title
+    r = tf.paragraphs[0].runs[0]
+    r.font.bold = True
+    r.font.size = Pt(40 if name == "COVER" else 36)
+    r.font.color.theme_color = MSO_THEME_COLOR.BACKGROUND_1 if name in ("COVER",) else MSO_THEME_COLOR.TEXT_1
+    if name == "CLOSING":
+        r.font.color.theme_color = MSO_THEME_COLOR.BACKGROUND_1
+    s.shapes._spTree.append(copy.deepcopy(sldnum_xml[name]))      # slide number, as on the template's slides
+    if notes:
+        s.notes_slide.notes_text_frame.text = notes
+    return s
+
+
+def textbox(s, x, y, w, h, paras, anchor=MSO_ANCHOR.TOP, name=None):
+    """paras: list of (text, size, bold, theme_color, space_after_pt)."""
+    tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    if name:
+        tb.name = name
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = anchor
+    for i, (t, size, bold, col, after) in enumerate(paras):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.space_after = Pt(after)
+        r = p.add_run()
+        r.text = t
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        r.font.color.theme_color = col
+    return tb
+
+
+def card(s, x, y, w, h, head, lines, size=14, name="card"):
+    sh = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    sh.name = f"{name} card"
+    sh.adjustments[0] = 0.04444
+    sh.fill.solid()
+    sh.fill.fore_color.theme_color = MSO_THEME_COLOR.BACKGROUND_2
+    sh.line.fill.background()
+    sh.shadow.inherit = False
+    paras = [(head, 16, True, MSO_THEME_COLOR.ACCENT_1, 4)] + [(t, size, False, MSO_THEME_COLOR.TEXT_1, 3) for t in lines]
+    textbox(s, x + 0.15, y + 0.08, w - 0.3, h - 0.16, paras, name=f"{name} text")
+
+
+def caption(s, text, y=4.5, x=0.5, w=9.0, h=0.55):
+    textbox(s, x, y, w, h, [(text, 14, False, MSO_THEME_COLOR.TEXT_2, 0)], name="Caption")
+
+
+def picture(s, path, x, y, w=None, h=None, descr=""):
+    pic = s.shapes.add_picture(str(path), Inches(x), Inches(y), Inches(w) if w else None, Inches(h) if h else None)
+    pic._element.nvPicPr.cNvPr.set("descr", descr)
+    return pic
+
+
+def fit_picture(s, path, x, y, wmax, hmax, descr=""):
+    from PIL import Image
+    W, H = Image.open(path).size
+    scale = min(wmax / W, hmax / H)
+    w, h = W * scale, H * scale
+    return picture(s, path, x + (wmax - w) / 2, y, w=w, h=h, descr=descr)
+
+
+def table(s, x, y, w, rows, col_w, size=12):
+    shape = s.shapes.add_table(len(rows), len(rows[0]), Inches(x), Inches(y), Inches(w), Inches(0.3 * len(rows)))
+    tbl = shape.table
+    for j, cw in enumerate(col_w):
+        tbl.columns[j].width = Inches(cw)
+    for i, row in enumerate(rows):
+        for j, val in enumerate(row):
+            c = tbl.cell(i, j)
+            c.margin_left = c.margin_right = Inches(0.08)
+            c.margin_top = c.margin_bottom = Inches(0.04)
+            c.fill.solid()
+            c.fill.fore_color.theme_color = MSO_THEME_COLOR.TEXT_1 if i == 0 else MSO_THEME_COLOR.BACKGROUND_1
+            tf = c.text_frame
+            tf.word_wrap = True
+            p = tf.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT
+            r = p.add_run()
+            r.text = val
+            r.font.size = Pt(size)
+            r.font.bold = i == 0 or j == 0
+            r.font.color.theme_color = MSO_THEME_COLOR.BACKGROUND_1 if i == 0 else MSO_THEME_COLOR.TEXT_1
+            tcPr = c._tc.get_or_add_tcPr()
+            for tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
+                from pptx.oxml.ns import qn
+                from lxml import etree
+                ln = etree.SubElement(tcPr, qn(tag), w="9525")
+                sf = etree.SubElement(ln, qn("a:solidFill"))
+                etree.SubElement(sf, qn("a:srgbClr"), val="D0D5DA")
+            # fill must come after the borders in CT_TableCellProperties
+            fill = tcPr.find(qn("a:solidFill"))
+            if fill is not None:
+                tcPr.remove(fill)
+                tcPr.append(fill)
+    shape.name = "Checks table"
+    # no banding style from the template default
+    tblPr = tbl._tbl.tblPr
+    tblPr.set("firstRow", "0")
+    tblPr.set("bandRow", "0")
+    return shape
+
+
+def f(n, k="pass@1", d=3):
+    return f"{HB[n][k]:.{d}f}" if n in HB else "?"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--template", required=True, help="the Project 1 talk (.pptx) on the common template")
+    ap.add_argument("--out", default=str(HERE / "talk.pptx"))
+    args = ap.parse_args()
+    prs = Presentation(args.template)
+    # slide-number placeholder of a COVER and a CONTENT slide of the template, reused on our slides
+    sld = {}
+    for sl in prs.slides:
+        num = next((sp for sp in sl.shapes._spTree.iterchildren() if sp.tag.endswith("}sp")
+                    and "Slide Number" in (sp.xpath("./p:nvSpPr/p:cNvPr/@name") or [""])[0]), None)
+        if num is not None and sl.slide_layout.name not in sld:
+            sld[sl.slide_layout.name] = copy.deepcopy(num)
+    drop_all_slides(prs)
+
+    q1, q2, ab, fam = AN["q1_quantisation"], AN["q2_staleness"], AN.get("ablations", {}), AN.get("q4_family") or {}
+    gpu_min = sum(int(r.split(",")[3]) for r in (config.OUTPUT_ROOT / "gpu_budget.csv").read_text().splitlines()[1:] if r.strip())
+
+    # 1 cover
+    s = add_slide(prs, "COVER", "Off-policy RL: a 4-bit CPU sampler, a bf16 GPU learner", sld,
+                  notes="One sentence: the GPU never samples. A quantised llama.cpp sampler on CPU nodes produces every "
+                        "rollout; the GPU learner trains on data another policy generated, so every update is off-policy.")
+    textbox(s, 0.5, 0.7, 9.0, 0.4, [("Final Project, dense family: Llama-3.2-1B-Instruct on campus text-to-SQL", 16, True,
+                                      MSO_THEME_COLOR.ACCENT_1, 0)], anchor=MSO_ANCHOR.MIDDLE)
+    textbox(s, 0.5, 3.4, 8.4, 1.0, [(f"llama.cpp samples SQL answers on PARAM Rudra CPU nodes; a LoRA learner trains on them with "
+                                     f"DPO and an importance-weighted clipped policy gradient (B2). Held-out pass@1: "
+                                     f"{HB['base']['pass@1']:.2f} → {HB['dpo-r3']['pass@1']:.2f} in three rounds.",
+                                     18, False, MSO_THEME_COLOR.BACKGROUND_1, 0)])
+
+    # 2 setup
+    s = add_slide(prs, "CONTENT", "Setup", sld,
+                  notes="Behaviour policy and learner are the same checkpoint at different precision; that gap is the "
+                        "off-policyness we measure. Everything ran on Rudra; every job is a resumable chain.")
+    card(s, 0.5, 1.3, 4.4, 1.6, "Task", ["Lec27 campus text-to-SQL", "212 train, 40 held-out tasks (4 tiers × 10)",
+                                         "Reward 1 if the query returns the gold result"], name="Task")
+    card(s, 5.1, 1.3, 4.4, 1.6, "Behaviour policy μ (CPU)", ["Q4_K_M GGUF, llama.cpp + our C++ sampler",
+                                                              "T = 1, G = 8, ≤ 384 tokens; stores log μ per token",
+                                                              "Rudra node: 2× Xeon 6240R, 48 cores"], name="Mu")
+    card(s, 0.5, 3.05, 4.4, 1.6, "Learner π (one A100)", ["bf16 + LoRA r16, all 7 projections (11.3 M)",
+                                                          "Built with Bhaskera; never samples",
+                                                          "DPO, B2, naive B2 (+ KTO, SFT)"], name="Pi")
+    card(s, 5.1, 3.05, 4.4, 1.6, "On a shared cluster", ["Resumable job chains (time limit, lost nodes)",
+                                                        "CPU smoke test before every GPU job",
+                                                        f"{gpu_min} GPU minutes in total"], name="Cluster")
+
+    # 3 sampler
+    s = add_slide(prs, "CONTENT", "Sampler: up to 6× faster", sld,
+                  notes="A1: the schema prefix is prefilled once and copied to G sequences. A2: a lazy grammar on the "
+                        "SQL block; the sampler stores the masked log-prob and the mask, and ends answers at the fence.")
+    fit_picture(s, FIG / "fig1_sampler.png", 0.5, 1.15, 9.0, 3.1, descr="Sampler throughput and batching gain")
+    fam_txt = ""
+    if fam.get("measured_gain_vs_separate"):
+        g = fam["measured_gain_vs_separate"]
+        best = max((v[str(G)] if str(G) in v else v[G], k, G) for k, v in g.items() for G in v)
+        fam_txt = f" Batching alone: {best[0]:.1f}× at G = {best[2]} ({best[1]}), far below the bandwidth roofline."
+    caption(s, f"A1 prefills the schema once (4,726 → 87 tokens per task); A2 ends answers at the closing fence "
+               f"(61 → 34 tokens).{fam_txt}", y=4.35)
+
+    # 4 checks
+    s = add_slide(prs, "CONTENT", "All five checks pass", sld,
+                  notes="C1 passes on exact replay. C5: zero greedy agreement on the 4-bit base, but zero also without any "
+                        "adapter; on a BF16 base the converted adapter matches 19 of 20 greedy outputs.")
+    rows = [["Check", "What we measured", "Result"],
+            ["C1 log μ", "replay in the sampling layout: max |Δ| = 0", "pass"],
+            ["C2 bandit", "μ(best) = 0.05 → B2 π(best) 0.99 (naive 0.28)", "pass"],
+            ["C3 DPO", "log 2 at π = π_ref; TRL within 1.2e-7", "pass"],
+            ["C4 on-policy", "B2 gradient = REINFORCE (|Δ| = 0)", "pass"],
+            ["C5 round trip", "BF16 base 19/20 greedy; Q4 0/20, as without adapter", "pass"]]
+    table(s, 0.5, 1.3, 5.7, rows, [1.3, 3.65, 0.75], size=12)
+    card(s, 6.4, 1.3, 3.1, 1.55, "μ includes the engine", ["FA, KV precision and batch shape change log μ",
+                                                           "So log μ is stored while sampling"], size=13, name="Engine")
+    card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Adapter effect per token: corr 0.87 (Q4), 0.998 (BF16)",
+                                                      "Conversion is exact"], size=13, name="C5")
+
+    # 5 off-policyness
+    s = add_slide(prs, "CONTENT", "Close per token, far per sequence", sld,
+                  notes="Per token the 4-bit sampler is close to the bf16 learner. Per sequence the ratios multiply, and the "
+                        "sequence-level weights collapse even on fresh data. B2's per-token truncated weights stay usable.")
+    fit_picture(s, FIG / "fig2_offpolicy.png", 0.5, 1.15, 9.0, 3.1, descr="Log-ratio histogram, ESS, async lag")
+    caption(s, f"Round 0: sd of log(π_old/μ) {q1['std']:.2f}, {100 * q1['frac_truncated_at_C']:.1f}% of tokens above log C. "
+               f"Sequence ESS/N: {q2['stale_r0_under_r1']['ess_frac_sequence']:.4f} stale, "
+               f"{q2['fresh_r1_under_r1']['ess_frac_sequence']:.3f} fresh; per token: "
+               f"{q2['stale_r0_under_r1']['per_token_ess_frac']:.2f}.", y=4.35)
+
+    # 6 training curves
+    pg = AN["pg_training"]
+    s = add_slide(prs, "CONTENT", "Ignoring μ wastes the trust region", sld,
+                  notes="The naive run treats μ as π_old: its ratio is not 1 before any update, so 11% of tokens are "
+                        "already clipped at step 0.")
+    fit_picture(s, FIG / "fig3_training.png", 0.5, 1.1, 9.0, 3.3, descr="DPO and B2 training curves")
+    caption(s, f"Naive B2 clips {100 * pg['naive-r1']['clip_frac_step0']:.0f}% of tokens at step 0 (B2: 0), ends at "
+               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL, and gains half as much on held-out tasks.",
+            y=4.45, h=0.4)
+
+    # 7 results
+    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 0.12 → 0.37", sld,
+                  notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. No model solves a held-out "
+                        "tier-3 or tier-4 task, so 0.5 is the ceiling here. Ablations are paired over the same tasks.")
+    fit_picture(s, FIG / "fig4_results.png", 0.5, 1.15, 9.0, 3.1, descr="Rounds, held-out pass@1, ablations")
+    caption(s, f"B2 {f('pg-r1', d=2)} → {f('pg-r2', d=2)} → {f('pg-r3', d=2)}; DPO on the B2 policy {f('dpo-r1', d=2)} → "
+               f"{f('dpo-r2', d=2)} → {f('dpo-r3', d=2)}. Every gain is on tiers 1–2.", y=4.35)
+
+    # 8 analysis
+    def pair(k):
+        o = ab.get(k)
+        return f"{o['b_minus_a']:+.3f} [{o['ci95'][0]:+.2f}, {o['ci95'][1]:+.2f}]" if o else "?"
+    s = add_slide(prs, "CONTENT", "Analysis questions", sld,
+                  notes="Q3: DPO learns from 192 completions, B2 from 656; zero-variance groups give neither anything.")
+    card(s, 0.5, 1.3, 4.4, 1.6, "Q2 Staleness", [f"Round-0 data under π₁: seq. ESS/N {q2['stale_r0_under_r1']['ess_frac_sequence']:.4f}",
+                                               f"Adding it in round 2: Δ pass@1 {pair('q2_stale_data_round2')}"], size=13, name="Q2")
+    card(s, 5.1, 1.3, 4.4, 1.6, "Q3 Data efficiency", ["Round 0: DPO uses 192, B2 656 of 1,696",
+                                                       f"SFT on the 192 correct ones: {f('sft-r1', d=3)}"], size=13, name="Q3")
+    card(s, 0.5, 3.05, 4.4, 1.6, "Q4 LoRA targets", ["q,k,v,o only: 3.4 M params, 30 vs 40 GB",
+                                                     f"All 7 minus attention-only: {pair('q4_lora_targets')}"], size=13, name="Q4")
+    card(s, 5.1, 3.05, 4.4, 1.6, "Q5 Std-normalisation", ["Dr. GRPO: no division by the group sd",
+                                                          f"With minus without: {pair('q5_std_norm')}"], size=13, name="Q5")
+
+    # 9 bonus
+    s = add_slide(prs, "CONTENT", "Bonus: round 3, KTO, 3B, async", sld,
+                  notes="KTO's data choice matters more than its loss. The async loop needs its update budget tied to the data.")
+    fit_picture(s, FIG / "fig_rounds.png", 0.5, 1.2, 4.6, 3.3, descr="Held-out pass@1 by round")
+    card(s, 5.3, 1.2, 4.2, 1.05, "KTO vs DPO", [f"DPO's data {f('kto-pairs-r1', d=2)}, B2's {f('kto-signal-r1', d=2)}; "
+                                                f"all labels degenerate"], size=12, name="KTO")
+    card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", ["pass@1 0.34 → 0.47 (DPO), 0.42 (B2)",
+                                                    "Some tier-3/4 solves"], size=12, name="QLoRA")
+    card(s, 5.3, 3.5, 4.2, 1.05, "Asynchronous loop", [f"Fixed 16 steps/version: {f('async-v12', d=2)}",
+                                                       f"Steps from new data: {f('async2-v12', d=2)}"], size=12, name="Async")
+
+    # 10 closing
+    s = add_slide(prs, "CLOSING", "What we learned", sld,
+                  notes="Close on the first lesson: store log μ while sampling and check it by replay.")
+    lessons = ["1. The engine is part of μ: store log μ while sampling, check by replay.",
+               "2. A 4-bit sampler is close per token, hopeless per sequence: truncate per token.",
+               "3. Apply the grammar mask on both sides of the ratio.",
+               "4. DPO and KTO learn more per completion than B2 on binary rewards.",
+               "5. In an async loop the update budget must follow the data."]
+    textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
+    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; no model solves a held-out "
+                                      "tier-3/4 task; ablations are single runs.", 12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
+
+    prs.save(args.out)
+    print("wrote", args.out)
+
+
+if __name__ == "__main__":
+    main()

@@ -182,7 +182,8 @@ def main() -> None:
     print("+", " ".join(exp), flush=True)
     subprocess.run(exp, check=True, env=env)
     log = (out / "bhaskera_train.log").read_text(errors="replace").splitlines()
-    losses = [ln for ln in log if "loss=" in ln]
+    import re
+    losses = [re.sub(r"\x1b\[[0-9;]*m", "", ln) for ln in log if re.search(r"\[step \d+\] loss=", ln)]
     summary = {"rollouts": args.rollouts, **info, "steps": steps, "passes": args.passes, "lr": args.lr,
                "rows_per_step": args.batch_size * args.grad_accum, "prompt_check": check,
                "first_loss_line": losses[0] if losses else None, "last_loss_line": losses[-1] if losses else None,

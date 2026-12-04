@@ -1,0 +1,199 @@
+\documentclass[conference,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\newcommand{\pend}[1]{\textcolor{red}{#1}}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{0pt}
+
+\begin{document}
+\title{Off-Policy RL with CPU Sampling and GPU Fine-Tuning:\\ Llama-3.2-1B on Campus Text-to-SQL}
+\author{\IEEEauthorblockN{Harsh Sharma, Apoorva Chaudhary, Vedika Jain}
+\IEEEauthorblockA{IIIT Delhi --- Large Deep Learning Systems, Final Project (dense family: Llama-3.2-1B-Instruct, campus text-to-SQL, A2 option (a))}}
+\maketitle
+
+\begin{abstract}
+A 4-bit llama.cpp sampler on CPU nodes generates SQL answers; a bf16 LoRA learner on one GPU trains on them
+with DPO and an importance-weighted clipped policy gradient (B2), and never samples. Shared-prefix batching
+(A1) and grammar-constrained decoding (A2) make the sampler 4.3--6.0$\times$ faster than $G$ separate runs. The
+quantisation gap between sampler and learner is small per token ($\mathrm{sd}=0.34$ nats, 1.3\% of tokens
+truncated at $C=2$), but it is not zero: the run that ignores it clips 11\% of tokens at step 0 and gains half as
+much. Sequence-level importance weights collapse even on fresh data (ESS/N $=0.03$) while the per-token truncated
+weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1 rises from 0.12 to 0.22 with B2 and to
+0.37 with DPO applied to the same policy; KTO on B2's data reaches 0.31 after one round. All five checks pass, and
+the converted adapter reproduces 19/20 greedy outputs on an unquantised base. Everything ran on PARAM Rudra in
+\pend{XXX} GPU minutes.
+\end{abstract}
+
+\section{Setup}
+\textbf{Task and model.} The Lec27 campus text-to-SQL environment: 212 training tasks and 40 held-out tasks in
+four tiers of ten; the verifier gives reward 1 when the query returns the gold result. The learner $\pi_\theta$ is
+Llama-3.2-1B-Instruct in bf16 with LoRA ($r=16$, $\alpha=32$, 11.3\,M parameters) on all seven attention and MLP
+projections, built with Bhaskera's model loader; AdamW, learning rate $2\cdot10^{-5}$. The behaviour policy $\mu$ is
+the same checkpoint as a Q4\_K\_M GGUF (0.81\,GB) sampled by our C++ sampler inside llama.cpp (commit 2bc46ba) at
+$T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through \texttt{convert\_lora\_to\_gguf} and
+\texttt{--lora} on the Q4\_K\_M base (C5 path A).
+
+\textbf{Machines.} Sampling and evaluation ran on PARAM Rudra CPU nodes instead of laptops (2$\times$ Xeon Gold
+6240R, 48 cores, STREAM triad 162\,GB/s, peak RSS $\le$ 2.2\,GB per sampler), training on one A100 80\,GB per job,
+at most 40 minutes. Every job is a resumable chain: steps checkpoint every few minutes, a time-limit warning ends
+the step cleanly (exit 99) and the next segment resumes, and lost jobs are requeued. Each GPU job first passed a
+CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, failures included.
+
+\textbf{Day-1 checks.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
+llama.cpp's token ids equal HF's for all 252 prompts. llama.cpp's detokeniser applied an old space-cleanup rule
+(\texttt{the 'students'} became \texttt{the'students'}), so the sampler joins token pieces instead. The checkpoint is
+the ungated \texttt{unsloth} mirror; \pend{provenance check against meta-llama: weights, tokenizer, all prompt ids}.
+
+\section{Sampler (Part A)}
+\textbf{A1.} The system prompt and schema are prefilled once into a resident sequence, each task's
+question is appended, and \texttt{llama\_memory\_seq\_cp} copies the cache to $G$ sequences decoded in one batch.
+Prefill per task drops from 4,726 to 87 tokens. Each step stores $\log\mu(y_t)$ under the full sampling chain.
+\textbf{A2 (a).} A lazy GBNF grammar switches on at \texttt{```sql} and constrains the answer block; it also stops
+generation after the block. $\mu$ is then the renormalised masked distribution, so the sampler stores the masked
+log-probability and the id of each step's mask; the trainer applies the same mask to $\pi$, otherwise every forced
+token looks off-policy (Fig.~\ref{fig:off}a). Masks are cached by grammar state, which made the grammar 23$\times$
+cheaper on the smoke run.
+
+\textbf{Throughput} (Fig.~\ref{fig:sampler}a, 10 tasks $\times$ 8, three repetitions): 1,220 rollouts/h for $G$
+separate runs, 2,860 with A1, 5,300 with A1+A2 and 7,300 with A2 and a unified KV cache. A2 is faster because
+answers end at the closing fence (34 instead of 61 generated tokens). A1 is also the more faithful path: scored
+with the fp32 model, median $|\log\mu-\log p_{\mathrm{HF}}|$ is 0.0016 for A1 against 0.0117 for one token per
+step.
+
+\textbf{Family question: batching.} \pend{G sweep on an exclusive node: decode throughput for $G=1\ldots16$, gain over
+$G$ separate runs, roofline from 162\,GB/s.}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig1_sampler.pdf}
+\caption{Sampler (Part A). (a) Rollouts per hour on one Rudra CPU node (mean $\pm$ sd of 3 runs). (b) Decode
+throughput of all sequences together against $G$, with the bandwidth roofline of the node. (c) Gain over $G$
+separate runs.}\label{fig:sampler}
+\end{figure*}
+
+\section{Losses and Checks (Part B)}
+\textbf{B2.} With $\rho_t=\pi_\theta/\pi_{\mathrm{old}}$, $w_t=\min(\pi_{\mathrm{old}}/\mu,C)$ (no gradient) and the group
+advantage $A_i=(r_i-\bar r)/(\mathrm{sd}(r)+10^{-4})$ over the $G$ completions of a task,
+\begin{equation*}
+\mathcal L=-\frac{1}{\sum_i|y_i|}\sum_{i,t} w_t\min\!\big(\rho_tA_i,\ \mathrm{clip}(\rho_t,1\pm\epsilon)A_i\big)
++\beta\,\overline{\mathrm{KL}}_{k3}(\pi_\theta\|\pi_{\mathrm{ref}}),
+\end{equation*}
+with $\epsilon=0.2$, $C=2$, $\beta=0.02$ and two passes over each round's data; $\pi_{\mathrm{old}}$ and
+$\pi_{\mathrm{ref}}$ come from one teacher-forced GPU prepass per round. The naive ablation sets $w_t=1$ and
+$\pi_{\mathrm{old}}=\mu$. \textbf{DPO} uses $\beta=0.1$ on the contrast pairs mined by \texttt{mine\_pairs.py};
+its reference is the base model in round 1 and the starting adapter in later rounds.
+
+\textbf{Checks} (all pass; \texttt{tests/}, results in \texttt{results/checks}). C1: replaying stored
+completions in the sampling layout reproduces every $\log\mu$ exactly (651 tokens, max $|\Delta|=0$); rescoring 20
+completions in one forward pass differs by mean 0.022, because on the real model llama.cpp's int8 activation rounding depends on batch shape, so
+$\mu$ is defined with its batch layout. C2: with $\mu(\text{best})=0.05$, B2 reaches $\pi(\text{best})=0.99$ (naive:
+0.28) and DPO prefers the best action. C3: DPO loss is $\log 2$ at $\pi=\pi_{\mathrm{ref}}$ and matches TRL's
+DPOTrainer within $1.2\cdot10^{-7}$. C4: with $\mu=\pi_{\mathrm{old}}=\pi_\theta$ the B2 gradient equals REINFORCE with a
+group baseline (max $|\Delta|=0$). C5 (path A): on the Q4\_K\_M base 0/20 greedy outputs agree with HF + merged
+adapter, but so do 0/20 \emph{without} any adapter; the adapter's per-token effect correlates 0.87 across engines.
+On a BF16 base the same adapter gives 19/20 identical outputs (the last splits at a 0.03-nat tie), effect
+correlation 0.998 and an engine gap of 0.003 nats/token: the conversion is exact and the disagreement is
+quantisation. Perplexity on the held-out gold answers: 1.642 (llama.cpp + adapter) vs 1.657 (HF merged).
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig2_offpolicy.pdf}
+\caption{Off-policyness. (a) Per-token $\log(\pi_{\mathrm{old}}/\mu)$ of round 0 ($\pi_{\mathrm{old}}=$ base,
+129k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights
+$W_i=\prod_t\pi_{\mathrm{old}}/\mu$ and of B2's per-token truncated weights, for stale and fresh data. (c) Policy lag in the
+asynchronous loop.}\label{fig:off}
+\end{figure*}
+
+\section{Two (and Three) Rounds (Part C)}
+Each round samples 212 tasks $\times$ 8 with the previous B2 policy, calibrates, mines pairs, runs the prepass and
+trains DPO and B2 from the same starting point; round 2 adds round 0's completions to B2 as stale data. Mean
+train reward rises 0.11 $\rightarrow$ 0.21 $\rightarrow$ 0.28 and zero-variance groups fall 61\% $\rightarrow$ 49\%
+(Fig.~\ref{fig:res}a). Table~\ref{tab:heldout} gives held-out pass@1 and pass@8 (16 samples per task, unbiased
+estimators, 95\% bootstrap intervals over tasks). No model solves a tier-3 or tier-4 held-out task, so pass@1 is at
+most 0.5 here and all gains are on tiers 1--2. Training curves are in Fig.~\ref{fig:train}: DPO's preference accuracy
+reaches 0.88--1.0; B2's mean clip fraction is 3--4\% and its mean $w_t$ 0.983--0.989.
+
+\begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Held-out results (40 tasks $\times$ 16 samples). Above the line: the six required models.}\label{tab:heldout}
+\input{tables/heldout.tex}
+\end{table}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig3_training.pdf}
+\caption{Training curves. Top: DPO loss, implicit reward margin and preference accuracy (rounds 1--3). Bottom: B2
+clip fraction, mean $w_t$ and KL to the reference, with the naive run.}\label{fig:train}
+\end{figure*}
+
+\section{Analysis}
+\textbf{Q1 Quantisation as off-policyness.} Per token, $\log(\pi_{\mathrm{old}}/\mu)$ has mean $-0.05$, sd 0.34 and
+mean $|\cdot|$ 0.14 at round 0; 1.3\% of tokens exceed $\log C$ (Fig.~\ref{fig:off}a). 97\% of tokens are generated under
+the grammar, and without the trainer mask the sd would be 0.99 and the forced tokens would sit near $-11$. The gap is
+small, but ignoring it is not free: the naive run clips 11\% of tokens at step 0 (B2: 0), because $\pi_\theta/\mu\ne1$
+before any update, ends at 4.4$\times$ B2's KL (0.032 vs 0.007) and improves held-out pass@1 by $+0.023$ against
+B2's $+0.045$ (paired intervals $[0.003,0.048]$ and $[0.023,0.069]$). It does not diverge, because the per-token gap is
+small; it wastes the trust region on quantisation noise.
+
+\textbf{Q2 Staleness.} Under the round-1 policy, round-0 data has sequence-level ESS/N of 0.0007; even round 1's own data
+has 0.033 (Fig.~\ref{fig:off}b), since $W_i$ multiplies about 70 per-token ratios (sd of $\log W$: 5.2 and 4.0). The
+per-token weights stay usable (ESS/N 0.94, mean $w$ 0.98) because truncation bounds each factor and nothing is
+multiplied along the sequence. \pend{Adding stale data in round 2: pass@1 with and without, paired difference.}
+
+\textbf{Q3 DPO vs policy gradient.} From round 0's 1,696 completions, DPO learns from 192 (96 pairs), B2 from 656 (the 82
+groups with $0<k<G$); 1,040 sit in zero-variance groups that neither can use. Per completion, DPO is more
+data-efficient in round 1 (0.155 from 192 vs 0.167 from 656), and from round 2 on DPO on top of the B2 policy leads
+(0.248 and 0.367 vs 0.211 and 0.217), with format errors and long outputs creeping in (7\% cut at the token limit in
+round 2). Supervised fine-tuning on the 192 correct completions alone, run with Bhaskera's own trainer, reaches
+\pend{XXX}.
+
+\textbf{Q4 Architecture.} \pend{Family answer from Fig.~\ref{fig:sampler}b,c.} LoRA targets: all seven projections train
+11.3\,M parameters at 39.7\,GB peak memory and 1.28\,min for 42 steps; attention only (q,k,v,o) trains 3.4\,M at
+29.8\,GB and 0.95\,min, \pend{held-out difference}.
+
+\textbf{Q5 Own ablation: no std-normalisation} (Dr.\ GRPO). Dividing advantages by the group sd changes nothing
+measurable here: pass@1 0.169 without, 0.167 with (paired $-0.002$, $[-0.011, 0.008]$); with binary rewards and $G=8$
+the sd varies only between 0.33 and 0.5.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig4_results.pdf}
+\caption{(a) Mean train reward and zero-variance fraction per round. (b) Held-out pass@1 by round (bonus: third
+round), with the one-round variants. (c) Ablations as paired differences on the 40 held-out tasks.}\label{fig:res}
+\end{figure*}
+
+\section{Bonus}
+\textbf{Third round:} DPO 0.367, B2 0.217 (Fig.~\ref{fig:res}b). \textbf{KTO vs DPO:} on exactly DPO's 192 completions,
+KTO matches DPO (0.169 vs 0.155); on B2's 656 it reaches 0.314; with all 1,696 labels it degenerates: the 1,040
+failures of all-wrong groups are pushed down to $\beta\log\pi/\pi_{\mathrm{ref}}\approx-9.5$, $z_0$ stays near 0, and 31\% of
+held-out answers run to the token limit. \textbf{3B with QLoRA:} round 0 reward 0.42; pass@1 base 0.338, DPO 0.470,
+B2 0.420, now with some tier-3/4 solves; NF4 makes $\pi_{\mathrm{old}}$ no closer to $\mu$ (sd 0.34); gradient
+checkpointing was needed to fit 80\,GB; C5 on a BF16 base: 20/20. \textbf{Asynchronous loop:} with a fixed 16 steps per
+policy version and one 8-task chunk arriving per version, the learner overfit about 15 groups and collapsed (pass@1
+0.056, 23\% cut answers), while the per-token mean $w$ fell to 0.78 at lag 6 (Fig.~\ref{fig:off}c). Tying the steps of a
+version to its new data (47 steps in all, lag $\le4$, mean $w$ 0.98) reached 0.359.
+
+\section{What We Learned}
+(1) The engine is part of $\mu$: flags, KV precision and even batch shape change the log-probs, so store them while
+sampling and verify by replay. (2) A 4-bit sampler is a mild behaviour policy per token but a hopeless one per
+sequence; per-token truncated weights are what make off-policy RL work here. (3) A grammar must be applied on both
+sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary rewards, and KTO's choice of data
+matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
+use: \pend{XXX} minutes, including failed jobs.
+
+\begin{thebibliography}{9}\footnotesize
+\bibitem{dpo} R.~Rafailov \emph{et al.}, ``Direct preference optimization: Your language model is secretly a reward model,'' NeurIPS, 2023.
+\bibitem{kto} K.~Ethayarajh \emph{et al.}, ``KTO: Model alignment as prospect theoretic optimization,'' ICML, 2024.
+\bibitem{ppo} J.~Schulman \emph{et al.}, ``Proximal policy optimization algorithms,'' arXiv:1707.06347, 2017.
+\bibitem{grpo} Z.~Shao \emph{et al.}, ``DeepSeekMath: Pushing the limits of mathematical reasoning in open language models,'' arXiv:2402.03300, 2024.
+\bibitem{drgrpo} Z.~Liu \emph{et al.}, ``Understanding R1-Zero-like training: A critical perspective,'' arXiv:2503.20783, 2025.
+\bibitem{impala} L.~Espeholt \emph{et al.}, ``IMPALA: Scalable distributed deep-RL with importance weighted actor-learner architectures,'' ICML, 2018.
+\bibitem{qlora} T.~Dettmers \emph{et al.}, ``QLoRA: Efficient finetuning of quantized LLMs,'' NeurIPS, 2023.
+\bibitem{lora} E.~Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' ICLR, 2022.
+\bibitem{llamacpp} G.~Gerganov \emph{et al.}, ``llama.cpp,'' https://github.com/ggml-org/llama.cpp, commit 2bc46ba.
+\end{thebibliography}
+\end{document}

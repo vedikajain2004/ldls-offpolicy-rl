@@ -1134,31 +1134,91 @@
    }
   }
  },
+ "ablations": {
+  "q5_std_norm": {
+   "a": "pgnostd-r1",
+   "b": "pg-r1",
+   "a_pass@1": 0.16875,
+   "b_pass@1": 0.1671875,
+   "b_minus_a": -0.0015625,
+   "ci95": [
+    -0.010937500000000003,
+    0.007812500000000003
+   ],
+   "runs": {
+    "pgnostd-r1": {
+     "trainable_params": 11272192,
+     "lora_modules": [
+      "down_proj",
+      "gate_proj",
+      "k_proj",
+      "o_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+     ],
+     "steps": 42,
+     "minutes": 1.5087342460950215,
+     "peak_gpu_mem_gb": null,
+     "completions_used": 656,
+     "stale_completions_used": 0,
+     "groups_with_signal": 82,
+     "sec_per_step": 1.7292956908543904,
+     "final_kl": 0.005720498665789616,
+     "mean_clip_frac": 0.02742334641207575,
+     "mean_w": 0.9885435898982965
+    },
+    "pg-r1": {
+     "trainable_params": 11272192,
+     "lora_modules": [
+      "down_proj",
+      "gate_proj",
+      "k_proj",
+      "o_proj",
+      "q_proj",
+      "up_proj",
+      "v_proj"
+     ],
+     "steps": 42,
+     "minutes": 1.2510177493095398,
+     "peak_gpu_mem_gb": null,
+     "completions_used": 656,
+     "stale_completions_used": 0,
+     "groups_with_signal": 82,
+     "sec_per_step": 1.507989724477132,
+     "final_kl": 0.007177996621275402,
+     "mean_clip_frac": 0.027853336124929816,
+     "mean_w": 0.9885435898982965
+    }
+   }
+  }
+ },
  "q4_roofline_prediction": {
   "stream_GBs": 33.3,
-  "weight_GB": 0.8024096385542169,
+  "bandwidth_source": "Project 1 laptop",
+  "weight_GB": 0.807694176,
   "kv_bytes_per_token": 65536,
   "context_tokens": 750,
   "by_G": {
    "1": {
-    "tokens_per_s_pred": 39.10462671444055,
+    "tokens_per_s_pred": 38.86345172881999,
     "speedup_vs_G1": 1.0
    },
    "2": {
-    "tokens_per_s_pred": 73.94136954215901,
-    "speedup_vs_G1": 1.8908598740019158
+    "tokens_per_s_pred": 73.51008176864143,
+    "speedup_vs_G1": 1.8914964702975294
    },
    "4": {
-    "tokens_per_s_pred": 133.33097921350785,
-    "speedup_vs_G1": 3.409596009882672
+    "tokens_per_s_pred": 132.62940495709927,
+    "speedup_vs_G1": 3.412702656535915
    },
    "8": {
-    "tokens_per_s_pred": 222.81221764543133,
-    "speedup_vs_G1": 5.6978479624036735
+    "tokens_per_s_pred": 221.83174505800838,
+    "speedup_vs_G1": 5.707978452503346
    },
    "16": {
-    "tokens_per_s_pred": 335.3386436201577,
-    "speedup_vs_G1": 8.575421166118021
+    "tokens_per_s_pred": 334.2269940870728,
+    "speedup_vs_G1": 8.60003368767216
    }
   },
   "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and the grammar mask; compare with results/bench_sampler.csv"

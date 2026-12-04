@@ -20,6 +20,8 @@ list=$(mktemp)
   find runs -type f \( -name config.json -o -name summary.json -o -name log.jsonl -o -name export.json \
        -o -name meta.json -o -name "*.md" \) 2>/dev/null
   find runs -path "*/c5/*.json" 2>/dev/null
+  find runs -maxdepth 2 \( -name bhaskera.yaml -o -name bhaskera_train.log \) -size -2M 2>/dev/null
+  ls results/bench_shared_node/* 2>/dev/null || true
   find data -type f \( -name "*.run.json" -o -name "*.sampler.json" -o -name "calibration*.json" -o -name "*stats*.json" \
        -o -name "log.jsonl" -o -name "trainer_state.json" -o -name "BUILD_INFO.json" \) -size -5M 2>/dev/null
   find data -path "*/calibration/*" -type f -size -5M 2>/dev/null

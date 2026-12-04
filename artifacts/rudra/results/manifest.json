@@ -1,5 +1,5 @@
 {
- "written": "2026-12-04 23:27:07",
+ "written": "2026-12-05 00:40:06",
  "root": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final",
  "files": {
   "data/3b/r0/pairs_tok.jsonl": {
@@ -334,37 +334,25 @@
    "bytes": 272378,
    "sha256": "b2f5c44b99b22e02288266b0bbaaa63a766439ab2c642dbd4527483032512b17"
   },
-  "data/eval/base-meta.jsonl": {
-   "bytes": 2988934,
-   "sha256": "a81129c2491bd103c1246131c8f0c0b3ff812c7d9d3ff7671712efc6f4d2072d"
+  "data/eval/naive-r1-env2.jsonl": {
+   "bytes": 2626883,
+   "sha256": "673b1eb903d2b6db2e7845d6f9fb35de79897f95c5b97d47de96a8002a9c4577"
   },
-  "data/eval/dpo-r1-meta.jsonl": {
-   "bytes": 3779528,
-   "sha256": "1e681e7c7a4632e30328ca4410cbdad909910da6775e138152fa35fc098ea036"
+  "data/eval/naive-r1-s1.jsonl": {
+   "bytes": 2604923,
+   "sha256": "0e3ff95df05b85e08546ca7771f0e47e1c2bd562d37b8aa6979bd3b9ba7b8526"
   },
-  "data/eval/dpo-r2-meta.jsonl": {
-   "bytes": 4361250,
-   "sha256": "899e1a86527b95dd2ae7aa7645dc2949534bfb53edb4086bfa41c6c047294bf9"
+  "data/eval/naive-r1-s2.jsonl": {
+   "bytes": 2807888,
+   "sha256": "ba9fb326e7f3c0c1e2021f43caea3f455b281813538b8be3f81268b93dd69dd7"
   },
-  "data/eval/dpo-r3-meta.jsonl": {
-   "bytes": 3273569,
-   "sha256": "4488dc6c4bc6ba37a0ceffa215c39243b6aa2aba3889740b93c4882fd7087b81"
+  "data/eval/pg-r1-s1.jsonl": {
+   "bytes": 2674328,
+   "sha256": "a90202011c06260b223eeca8a720ae20c5011ccfcf2e53b8f670c0e2a05faba1"
   },
-  "data/eval/naive-r1-meta.jsonl": {
-   "bytes": 2692423,
-   "sha256": "d775412aeb5cc27ac1d3c50165816ba85457ae9b210cbd17aa4748da74243a9a"
-  },
-  "data/eval/pg-r1-meta.jsonl": {
-   "bytes": 2897767,
-   "sha256": "647bb15f0b7b4fdc476e3545a2d67484209ef147e2369fba60f1aeb1e8467499"
-  },
-  "data/eval/pg-r2-meta.jsonl": {
-   "bytes": 2722284,
-   "sha256": "0243dcbfac44a91ef9bc300bd036e93382302af44f0639ccf7b8bfe2fca9d760"
-  },
-  "data/eval/pg-r3-meta.jsonl": {
-   "bytes": 2774557,
-   "sha256": "f4cc54de4165cea45e4e77c0a231e3f8220ca0123cf0dfe14fa370e9be1bf640"
+  "data/eval/pg-r1-s2.jsonl": {
+   "bytes": 3018039,
+   "sha256": "c87c6ba09c0f493cd3146faaa626e681a9685e950f3c50c96fc294c414bbf0db"
   },
   "data/r0/pairs_tok.jsonl": {
    "bytes": 17574,
@@ -482,6 +470,30 @@
    "bytes": 22560320,
    "sha256": "181634017ff8b7b61dca832b926403ce6529f37f9540a493a5944723f73694c0"
   },
+  "runs/r1_naive_env2/adapter/adapter_model.safetensors": {
+   "bytes": 45118424,
+   "sha256": "a57125dd5d03cde13b44553400bf69eeeb1c6ed4878cde1cc0e1fec87345857a"
+  },
+  "runs/r1_naive_env2/adapter.gguf": {
+   "bytes": 22560320,
+   "sha256": "3122ffe3159460a7c368b9e3f596c49cb888d1744d5d9765959684d575491cab"
+  },
+  "runs/r1_naive_s1/adapter/adapter_model.safetensors": {
+   "bytes": 45118424,
+   "sha256": "18f5b972b08f009dca1b8c608c2d755f7da70b96f52d75770e445eaddfefd064"
+  },
+  "runs/r1_naive_s1/adapter.gguf": {
+   "bytes": 22560320,
+   "sha256": "f2b2247bb0968c8494de2cf2e805406bbb553ecdf1f7a512fdc8558165e89386"
+  },
+  "runs/r1_naive_s2/adapter/adapter_model.safetensors": {
+   "bytes": 45118424,
+   "sha256": "6d581e63b8dec86b28b84110c8484fb7af62fc9376af13198fde09b808b971a3"
+  },
+  "runs/r1_naive_s2/adapter.gguf": {
+   "bytes": 22560320,
+   "sha256": "e32f5766798831532098ee176f18c61cbc093b6d1ce2e6e0ff57566a7bb2e36f"
+  },
   "runs/r1_pg/adapter/adapter_model.safetensors": {
    "bytes": 45118424,
    "sha256": "0a5189e090a783daaf6b72ec25106083d0becd10fc6f9861dcb12424a53d6262"
@@ -513,6 +525,22 @@
   "runs/r1_pg_nostd/adapter.gguf": {
    "bytes": 22560320,
    "sha256": "40425e5cfd01b7f6a4a4be9e1964748acf206aeb93cd2127b2b2dae9f2026d8e"
+  },
+  "runs/r1_pg_s1/adapter/adapter_model.safetensors": {
+   "bytes": 45118424,
+   "sha256": "40f7e9fb3c5418b4fc7112b46241cf802f62d2ce6ec13a3320f95e94bd1419f6"
+  },
+  "runs/r1_pg_s1/adapter.gguf": {
+   "bytes": 22560320,
+   "sha256": "4ced041a8675b846d1289cea2bd6509a87d1ddd02e5c0ca9652bc3bcdbb14a9c"
+  },
+  "runs/r1_pg_s2/adapter/adapter_model.safetensors": {
+   "bytes": 45118424,
+   "sha256": "b4c5901ede95846756d841506c1e0f99fc3a4ec4d5bfc7030b01afdb3cf634f6"
+  },
+  "runs/r1_pg_s2/adapter.gguf": {
+   "bytes": 22560320,
+   "sha256": "31e719c0ff8d867c712ff029d288eda351ff6d33f5cb71668565bae4e938d543"
   },
   "runs/r2_dpo/adapter/adapter_model.safetensors": {
    "bytes": 45118424,
@@ -571,5 +599,5 @@
    "sha256": "3efdf94b7a0d51c258d55194eba0ea51aa962deae162ba27ed8df57de39287c2"
   }
  },
- "total_bytes": 5084725493
+ "total_bytes": 5411360962
 }

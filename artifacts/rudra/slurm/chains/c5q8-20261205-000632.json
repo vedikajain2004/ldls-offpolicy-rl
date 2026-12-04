@@ -1,0 +1,76 @@
+{
+ "purpose": "c5q8",
+ "kind": "cpu",
+ "cmd": [
+  "env",
+  "RL_GGUF_DIR=/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-q8",
+  "python",
+  "scripts/build_gguf.py",
+  "--quant",
+  "Q8_0",
+  "--stage",
+  "convert"
+ ],
+ "steps": [
+  [
+   "env",
+   "RL_GGUF_DIR=/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-q8",
+   "python",
+   "scripts/build_gguf.py",
+   "--quant",
+   "Q8_0",
+   "--stage",
+   "convert"
+  ],
+  [
+   "env",
+   "RL_GGUF_DIR=/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-q8",
+   "python",
+   "scripts/build_gguf.py",
+   "--quant",
+   "Q8_0",
+   "--stage",
+   "quantize"
+  ],
+  [
+   "python",
+   "tests/test_c5_roundtrip.py",
+   "--adapter",
+   "runs/r1_pg/adapter",
+   "--gguf-adapter",
+   "runs/r1_pg/adapter.gguf",
+   "--base-gguf",
+   "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/gguf-q8/Llama-3.2-1B-Instruct-Q8_0.gguf",
+   "--tag",
+   "_q8"
+  ]
+ ],
+ "step": 3,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-c5q8",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817676"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261205-000632",
+ "history": [
+  {
+   "job": "817676",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 13.0,
+   "units": 3
+  }
+ ]
+}

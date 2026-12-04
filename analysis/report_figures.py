@@ -109,6 +109,17 @@ def fig_bench():
     ax.set_xlim(0, max(mean) * 1.45)
     ax.grid(axis="y", visible=False)
     save(fig, "fig_rollouts_per_hour.png")
+    lp = config.ROOT / "artifacts" / "laptop"
+    if (lp / "bench_sampler.csv").exists():                  # the same benchmark on the laptop (WSL, 8 threads)
+        lr = list(csv.DictReader((lp / "bench_sampler.csv").open()))
+        OUT["bench_laptop"] = {n: {k: float(np.mean([float(r[k]) for r in lr if r["config"] == n]))
+                                   for k in ("rollouts_per_hour", "decode_tok_per_s", "generated_tok_per_s",
+                                             "mean_completion_tokens", "peak_rss_gb")}
+                               | {"swapped": any(str(r["swapped"]) == "True" for r in lr if r["config"] == n)}
+                               for n in dict.fromkeys(r["config"] for r in lr)}
+        for f in ("machine.json", "bench_stream.json"):
+            if (lp / f).exists():
+                OUT["bench_laptop"][f.split(".")[0]] = json.loads((lp / f).read_text())
     OUT["bench"] = {n: {k: float(np.mean([float(r[k]) for r in rows if r["config"] == n]))
                         for k in ("rollouts_per_hour", "prefill_tokens_per_task", "decode_tok_per_s", "peak_rss_gb")}
                     | {"identical_to_naive": next((r["identical_to_naive"] for r in rows if r["config"] == n), "")}
@@ -311,7 +322,7 @@ def fig_heldout():
     pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "kto-pairs-r1", "kto-signal-r1", "pgnostd-r1",
             "pg-r1-attn", "sft-r1", "dpo-r2", "pg-r2", "pg-r2-nostale", "dpo-r3", "pg-r3", "async-v12", "async2-v12")
     # the same models re-run (new environment, reproducibility) are in analysis.json:ablations, not in the figure
-    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith(("twoshot", "-repro", "-env2", "-meta")))
+    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith(("twoshot", "-repro", "-env2", "-meta", "-s1", "-s2")))
     boot = {k: task_bootstrap(res, order, k) for k in ("pass@1", "pass@8")}
     fig, axs = plt.subplots(1, 2, figsize=(max(7.5, 0.62 * len(order) * 2), 2.9), sharey=False)
     for ax, k in zip(axs, ("pass@1", "pass@8")):
@@ -610,7 +621,7 @@ def ablations(runs: Path):
     #   -repro: the same GGUF again;  -meta: the GGUF built from Meta's official files instead of the mirror's
     for suffix, key in (("-repro", "reproducibility_rerun"), ("-meta", "official_checkpoint_rerun")):
         rep = {}
-        for n in sorted(x for x in res if not x.endswith(("-repro", "-meta", "-env2", "twoshot"))):
+        for n in sorted(x for x in res if not x.endswith(("-repro", "-meta", "-env2", "twoshot", "-s1", "-s2"))):
             if f"{n}{suffix}" in res:
                 a = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[n]["per_task"]}
                 b = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[f"{n}{suffix}"]["per_task"]}
@@ -620,6 +631,28 @@ def ablations(runs: Path):
                           "pass@8": [res[n]["pass@8"], res[f"{n}{suffix}"]["pass@8"]]}
         if rep:
             out[key] = rep
+    # the required naive ablation over three training seeds, all in the new environment (R6):
+    # seed 0 = the -env2 re-runs, seeds 1-2 = -s1, -s2; paired per seed, and pooled (per-task mean over seeds)
+    seeds = [("pg-r1-env2", "naive-r1-env2"), ("pg-r1-s1", "naive-r1-s1"), ("pg-r1-s2", "naive-r1-s2")]
+    seeds = [(b, a) for b, a in seeds if b in res and a in res]
+    if len(seeds) >= 2:
+        per_seed = [_paired(res, a, b) for b, a in seeds]
+        ids = sorted({t["task_id"] for t in res[seeds[0][0]]["per_task"]})
+        pool = lambda names: {t: np.mean([next(x["pass@1"] for x in res[n]["per_task"] if x["task_id"] == t)  # noqa: E731
+                                           for n in names]) for t in ids}
+        pb, pa = pool([b for b, _ in seeds]), pool([a for _, a in seeds])
+        d = np.array([pb[t] - pa[t] for t in ids])
+        m = d[np.random.default_rng(1).integers(0, len(d), size=(5000, len(d)))].mean(1)
+        out["naive_vs_b2_seeds"] = {
+            "seeds": len(seeds), "pairs": [{"b2": b, "naive": a} for b, a in seeds],
+            "b2_pass@1": [res[b]["pass@1"] for b, _ in seeds], "naive_pass@1": [res[a]["pass@1"] for _, a in seeds],
+            "per_seed_b_minus_a": [p["b_minus_a"] for p in per_seed], "per_seed_ci95": [p["ci95"] for p in per_seed],
+            "pooled": {"a": "naive (mean over seeds)", "b": "B2 (mean over seeds)", "b_minus_a": float(d.mean()),
+                       "ci95": [float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))],
+                       "a_pass@1": float(np.mean(list(pa.values()))), "b_pass@1": float(np.mean(list(pb.values())))},
+            "runs": {n: _run(runs, r) for n, r in (("pg-r1-s1", "r1_pg_s1"), ("pg-r1-s2", "r1_pg_s2"),
+                                                   ("naive-r1-env2", "r1_naive_env2"), ("naive-r1-s1", "r1_naive_s1"),
+                                                   ("naive-r1-s2", "r1_naive_s2"))}}
     OUT["ablations"] = out
     # one figure: each comparison as a paired difference with its interval
     keys = [k for k in pairs if k in out]
@@ -689,6 +722,24 @@ def compare_1b_3b():
     print("wrote", base / "compare_1b_3b.md")
 
 
+def c5_by_base():
+    """C5 for the round-1 B2 adapter on three bases: Q4_K_M (the brief's path A), Q8_0 and BF16."""
+    rows = {}
+    for tag, label in (("", "Q4_K_M"), ("_q8", "Q8_0"), ("_bf16", "BF16")):
+        f = config.RESULTS_DIR / "checks" / f"c5_roundtrip_r1_pg{tag}.json"
+        if f.exists():
+            d = json.loads(f.read_text())
+            rows[label] = {"greedy_exact_agreement": d["greedy_exact_agreement"],
+                           "control_without_adapter": d["control_without_adapter"]["greedy_exact_agreement"],
+                           "mean_common_prefix_frac": d["mean_common_prefix_frac"],
+                           "adapter_effect_corr": d["adapter_effect"]["corr_llama_vs_hf"],
+                           "engine_gap_with_adapter": d["adapter_effect"]["engine_gap_with_adapter"],
+                           "ppl_llama_adapter": d["perplexity_on_heldout_gold"]["llama_adapter"],
+                           "ppl_hf_merged": d["perplexity_on_heldout_gold"]["hf_merged"]}
+    if rows:
+        OUT["c5_by_base"] = rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(config.DATA_DIR))
@@ -706,6 +757,7 @@ def main() -> None:
     fig_async(root)
     fig_family()
     ablations(runs)
+    c5_by_base()
     roofline()
     compare_1b_3b()
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)

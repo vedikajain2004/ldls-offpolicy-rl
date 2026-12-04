@@ -26,11 +26,12 @@ with DPO and an importance-weighted clipped policy gradient (B2), and never samp
 (A1) and grammar-constrained decoding (A2) give 4.3--6.0$\times$ more completed rollouts per hour than $G$
 separate runs: 2.2$\times$ more generated tokens per second, and shorter, grammar-ended answers. The quantisation
 gap between sampler and learner is small per token ($\mathrm{sd}=0.34$ nats, 1.3\% of tokens truncated at $C=2$),
-but it is not zero: the run that ignores it clips 11\% of tokens at step 0 (B2: none). Sequence-level importance weights collapse even on fresh data (ESS/N $=0.03$) while the per-token truncated
+but it is not zero: the run that ignores it clips 11\% of tokens at step 0 (B2: none) and, over three seeds, ends
+0.036 lower in held-out pass@1. Sequence-level importance weights collapse even on fresh data (ESS/N $=0.03$) while the per-token truncated
 weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1 rises from 0.12 to 0.22 with B2 and to
 0.37 with DPO applied to the same policy; KTO on B2's data reaches 0.31 after one round. C1--C4 pass; C5 passes on
 an unquantised base (19/20 identical greedy outputs) but not on the Q4\_K\_M base (0/20, as without any adapter).
-Everything ran on PARAM Rudra in 156 A100-minutes.
+Everything ran on PARAM Rudra in 166 A100-minutes.
 \end{abstract}
 
 \section{Setup}
@@ -116,10 +117,10 @@ $\mu$ is defined with its batch layout. C2: with $\mu(\text{best})=0.05$, B2 rea
 0.28) and DPO prefers the best action. C3: DPO loss is $\log 2$ at $\pi=\pi_{\mathrm{ref}}$ and matches TRL's
 DPOTrainer within $1.2\cdot10^{-7}$. C4: with $\mu=\pi_{\mathrm{old}}=\pi_\theta$ the B2 gradient equals REINFORCE with a
 group baseline (max $|\Delta|=0$). C5 (path A): on the Q4\_K\_M base, 0/20 greedy outputs agree with HF + merged
-adapter, so C5 as specified fails; but 0/20 also agree \emph{without} any adapter, and the adapter's per-token effect
-correlates 0.87 across engines. On a BF16 base the same adapter gives 19/20 identical outputs (the last splits at a
-0.03-nat tie), effect correlation 0.998 and an engine gap of 0.003 nats/token: the conversion is faithful and the
-disagreement is quantisation. Perplexity on the held-out gold answers: 1.642 (llama.cpp + adapter) vs 1.657 (HF merged).
+adapter, so C5 as specified fails; but 0/20 also agree \emph{without} any adapter. Agreement rises with the base's
+precision: 17/20 on Q8\_0 (15/20 without adapter) and 19/20 on BF16 (the last splits at a 0.03-nat tie), and the
+adapter's per-token effect correlates 0.87, 0.978 and 0.998 across engines (engine gap 0.003 nats/token on BF16):
+the conversion is faithful and the disagreement is quantisation. Perplexity on the held-out gold answers: 1.642 (llama.cpp + adapter) vs 1.657 (HF merged).
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig2_offpolicy.pdf}
@@ -154,8 +155,10 @@ clip fraction, mean $w_t$ and KL to the reference, with the naive run.}\label{fi
 mean $|\cdot|$ 0.14 at round 0; 1.3\% of tokens exceed $\log C$ (Fig.~\ref{fig:off}a). 97\% of tokens are generated under
 the grammar, and without the trainer mask the sd would be 0.99 and the forced tokens would sit near $-11$. The gap is
 small, but ignoring it is not free: the naive run clips 11\% of tokens at step 0 (B2: 0), because $\pi_\theta/\mu\ne1$
-before any update, and ends at 4.4$\times$ B2's KL (0.032 vs 0.007). On this held-out split it scores 0.022 below B2
-(0.145 vs 0.167, paired interval $[0.000, 0.044]$). It does not diverge, because the per-token gap is
+before any update, and ends at 4.4$\times$ B2's KL (0.032 vs 0.007). The first run scored 0.022 below B2 (paired
+interval $[0.000, 0.044]$), so we trained both with three seeds$^*$: naive B2 reaches 0.131 against B2's 0.168, B2 is
+ahead in every seed (by 0.027--0.042), and the paired difference pooled over seeds is $+0.036$ $[0.012, 0.068]$. It
+does not diverge, because the per-token gap is
 small; it wastes the trust region on quantisation noise.
 
 \textbf{Q2 Staleness.} Under the round-1 policy, round-0 data has sequence-level ESS/N of 0.0007; even round 1's own data
@@ -207,7 +210,7 @@ sampling and verify by replay. (2) A 4-bit sampler is a mild behaviour policy pe
 sequence; per-token truncated weights are what make off-policy RL work here. (3) A grammar must be applied on both
 sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary rewards, and KTO's choice of data
 matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
-use: 156 A100-minutes in 13 jobs, 41 of them in two failed jobs and one interrupted job.
+use: 166 A100-minutes in 14 jobs, 41 of them in two failed jobs and one interrupted job.
 
 \textbf{Team roles.} Vedika Jain (project and RL lead): the CPU sampler (A1, A2) and GGUF round trip, both losses
 and checks C1--C5, training and the rounds, the analysis questions and the bonus parts. Apoorva Chaudhary: the

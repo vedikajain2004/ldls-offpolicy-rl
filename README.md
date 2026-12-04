@@ -21,7 +21,7 @@ vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ES
 
 **Status (4 Dec).** Everything ran on Param Rudra: the required part, all four bonus parts, the analysis
 ablations, an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, and the batching sweep for
-the family question on an exclusive node, in 156 A100-minutes. Results are in §7a and §8, pulled to
+the family question on an exclusive node, in 166 A100-minutes. Results are in §7a and §8, pulled to
 `artifacts/rudra/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 Before that, every stage ran end to end on a tiny stand-in model on CPU (`tests/smoke_all.sh`,
 `tests/smoke_bonus.sh`, see *Smoke-test record*) and the job chains under a fake SLURM (`tests/test_chain.sh`).
@@ -304,6 +304,25 @@ $S --cpu manifest -- python scripts/manifest.py                                 
 bash rudra/pack_results.sh --with-rollouts
 ```
 
+**5 Dec: naive ablation with three seeds; C5 on a Q8_0 base; Part A on the laptop**
+```bash
+T="python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt"
+$S seeds -- python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt \
+  ::: $T --loss pg --seed 1 --out runs/r1_pg_s1 ::: $T --loss pg --seed 2 --out runs/r1_pg_s2 \
+  ::: $T --loss naive --seed 0 --out runs/r1_naive_env2 ::: $T --loss naive --seed 1 --out runs/r1_naive_s1 \
+  ::: $T --loss naive --seed 2 --out runs/r1_naive_s2
+$S --cpu seeds-eval --after <SEEDS JOB> -- python eval/evaluate.py --name pg-r1-s1 --lora runs/r1_pg_s1/adapter --parallel 4 \
+  ::: …   # pg-r1-s2, naive-r1-env2, naive-r1-s1, naive-r1-s2 the same way
+G=$PWD/models/gguf-q8
+$S --cpu c5q8 -- env RL_GGUF_DIR=$G python scripts/build_gguf.py --quant Q8_0 --stage convert \
+  ::: env RL_GGUF_DIR=$G python scripts/build_gguf.py --quant Q8_0 --stage quantize \
+  ::: python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --gguf-adapter runs/r1_pg/adapter.gguf \
+        --base-gguf $G/Llama-3.2-1B-Instruct-Q8_0.gguf --tag _q8
+```
+On the laptop (WSL): `bash rudra/laptop/laptop_bench.sh` builds llama.cpp and the sampler there and runs STREAM and
+the same sampler benchmark on 8 threads, from the GGUF and tokenizer files the helper copied from Rudra; its results
+are in `artifacts/laptop/`.
+
 ### GPU budget plan (measure the first job and adjust)
 | Job | Estimate | Notes |
 |---|---|---|
@@ -322,7 +341,7 @@ bash rudra/pack_results.sh --with-rollouts
 **Used on Rudra** (`artifacts/rudra/gpu_budget.csv`, whole jobs including model loads): round 1 (prepass +
 DPO + B2 + naive + KTO) 12 min · ablation + two KTO variants 7 · round 2 8 · round 3 8 · async run 1
 30 + 12 · async run 2 33 · 3B round 1 5 (out of memory) + 12 · 3B C5 HF side 5 · 4 Dec ablations 12 · SFT
-6 (export failed) + 6. **Total 156 GPU minutes in 13 jobs**, 41 of them in the two failed jobs and the
+6 (export failed) + 6 · 5 Dec, three seeds of B2 and naive B2 10. **Total 166 GPU minutes in 14 jobs**, 41 of them in the two failed jobs and the
 interrupted async run; well under the plan: B2 and DPO take 0.5–3 min per run on the 1B model. A copy of the
 file is at the repository root (`gpu_budget.csv`).
 
@@ -403,7 +422,17 @@ generated under the grammar; if the trainer ignored the mask, the sd would tripl
 shift to −0.13 (−0.14 on grammar steps, −0.008 on free text), which is finding 3 on the real model. Treating
 μ as π_old (naive B2) clips 11% of tokens at step 0 (B2: 0%) and ends at 4× B2's KL (0.032 vs 0.007). On this
 held-out split it scores 0.022 below B2 (0.145 vs 0.167; paired 95% interval [0.000, 0.044],
-`analysis.json:ablations.naive_vs_b2_round1`): an observed difference, its lower end at zero.
+`analysis.json:ablations.naive_vs_b2_round1`), an interval that just touches zero. So both were trained again
+with seeds 0, 1 and 2 in the new environment (`runs/r1_{pg,naive}_{env2,s1,s2}`, 5 Dec; 1.2–1.3 min each):
+
+| seed | B2 pass@1 | naive pass@1 | B2 − naive [95% CI] |
+|---|---|---|---|
+| 0 | 0.173 | 0.133 | +0.041 [0.012, 0.077] |
+| 1 | 0.169 | 0.142 | +0.027 [0.003, 0.055] |
+| 2 | 0.161 | 0.119 | +0.042 [0.013, 0.080] |
+| pooled (per-task mean over seeds) | 0.168 | 0.131 | **+0.036 [0.012, 0.068]** |
+
+B2 is ahead in every seed (`analysis.json:ablations.naive_vs_b2_seeds`).
 
 **Q2, staleness**: sequence-level importance weights are unusable here even for fresh data. ESS/N of the
 round-0 data under the round-1 policy is 0.0007, and of round-1 data under the policy that sampled it 0.033,
@@ -722,7 +751,9 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
    (2,154 tokens) correlates 0.87 between the engines with equal size (mean |Δ log p| 0.068 vs 0.069). On an
    unquantised BF16 base (`--base-gguf bf16`), the same adapter.gguf gives 19/20 identical greedy outputs (the
    20th splits at a 0.03-nat tie; control 18/20), effect correlation 0.998 and an engine gap of 0.003
-   nats/token, against 0.12 with Q4_K_M. So path A is the right conversion, and "greedy agreement" between a
+   nats/token, against 0.12 with Q4_K_M. On a Q8_0 base built from the same files (`build_gguf.py --quant Q8_0`,
+   `--base-gguf <Q8_0 file> --tag _q8`), it gives 17/20 (control 15/20), effect correlation 0.978 and an engine
+   gap of 0.016: agreement rises with the base's precision. So path A is the right conversion, and "greedy agreement" between a
    4-bit sampler and a bf16 trainer measures quantisation, not the adapter. The 3B QLoRA adapter gives the
    same picture: 10/20 on Q4_K_M (control 7/20), 20/20 on BF16 (§8.3).
 

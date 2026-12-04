@@ -1,0 +1,279 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 817674
+SLURM_JOB_NAME = rl-seeds
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 569747
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 569747
+==========================================
+[env] python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, peft 0.22.0, accelerate 1.16.0, bitsandbytes 0.48.2, bhaskera ok
+== job 817674 on rpgpu005 (restart 0): seeds (gpu), segment 1, step 1/6
+== deadline 2026-12-05 00:46:32 (squeue time left: 37:49)
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
++ python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt
+rollouts.jsonl: batch 1/106
+rollouts.jsonl: batch 21/106
+rollouts.jsonl: batch 41/106
+rollouts.jsonl: batch 61/106
+rollouts.jsonl: batch 81/106
+rollouts.jsonl: batch 101/106
+{
+ "hf_dir": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct",
+ "old_adapter": null,
+ "device": "cuda",
+ "dtype": "torch.bfloat16",
+ "rollouts": [
+  "data/r0/rollouts.jsonl"
+ ],
+ "qlora": false,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": false,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 1235814400,
+  "lora_modules": [],
+  "lora_param_dtype": "None"
+ },
+ "seconds": 41.412200927734375,
+ "n_completions": 1696
+}
++ python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --loss pg --seed 1 --out runs/r1_pg_s1
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 42,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.5243 sec=4.683 pg_loss=0.2306 kl=2.671e-05 clip_frac=0 outside_trust_frac=0.0005659 mean_w=0.9865 trunc_frac=0.01188 ratio_mean=1 stale_frac=0 mean_reward=0.3438
+step=5 pass=0 lr=2e-05 grad_norm=0.5601 sec=1.482 pg_loss=0.09227 kl=0.002434 clip_frac=0.01348 outside_trust_frac=0.03248 mean_w=0.9857 trunc_frac=0.00674 ratio_mean=1.006 stale_frac=0 mean_reward=0.2188
+step=10 pass=0 lr=2e-05 grad_norm=0.4599 sec=1.425 pg_loss=0.2241 kl=0.003159 clip_frac=0.01839 outside_trust_frac=0.0218 mean_w=0.992 trunc_frac=0.01362 ratio_mean=0.9988 stale_frac=0 mean_reward=0.3125
+step=15 pass=0 lr=2e-05 grad_norm=0.3207 sec=1.583 pg_loss=0.3064 kl=0.004059 clip_frac=0.03107 outside_trust_frac=0.04616 mean_w=0.9865 trunc_frac=0.009765 ratio_mean=0.998 stale_frac=0 mean_reward=0.25
+step=20 pass=0 lr=2e-05 grad_norm=0.6167 sec=0.7753 pg_loss=0.01125 kl=0.005522 clip_frac=0.0363 outside_trust_frac=0.05882 mean_w=0.994 trunc_frac=0.01001 ratio_mean=0.9943 stale_frac=0 mean_reward=0.3125
+step=25 pass=1 lr=2e-05 grad_norm=0.4317 sec=1.446 pg_loss=0.1544 kl=0.003946 clip_frac=0.03782 outside_trust_frac=0.04712 mean_w=0.995 trunc_frac=0.009919 ratio_mean=0.9967 stale_frac=0 mean_reward=0.4062
+step=30 pass=1 lr=2e-05 grad_norm=0.2761 sec=1.493 pg_loss=0.1011 kl=0.004765 clip_frac=0.03807 outside_trust_frac=0.04933 mean_w=0.9862 trunc_frac=0.009115 ratio_mean=0.9912 stale_frac=0 mean_reward=0.1562
+step=35 pass=1 lr=2e-05 grad_norm=0.2455 sec=1.678 pg_loss=0.218 kl=0.003367 clip_frac=0.02279 outside_trust_frac=0.03592 mean_w=0.9887 trunc_frac=0.008497 ratio_mean=0.9963 stale_frac=0 mean_reward=0.1562
+step=40 pass=1 lr=2e-05 grad_norm=0.4618 sec=1.391 pg_loss=0.2031 kl=0.005462 clip_frac=0.03835 outside_trust_frac=0.05682 mean_w=0.9891 trunc_frac=0.009233 ratio_mean=1 stale_frac=0 mean_reward=0.2812
+step=41 pass=1 lr=2e-05 grad_norm=0.5343 sec=0.758 pg_loss=0.1918 kl=0.004205 clip_frac=0.02748 outside_trust_frac=0.04062 mean_w=0.9854 trunc_frac=0.01195 ratio_mean=1.002 stale_frac=0 mean_reward=0.25
+{
+ "minutes": 1.2939366698265076,
+ "steps": 42,
+ "resumed": false,
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696,
+ "peak_gpu_mem_gb": 39.988985344
+}
++ python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --loss pg --seed 2 --out runs/r1_pg_s2
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 42,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.5576 sec=2.088 pg_loss=0.2205 kl=0.0001026 clip_frac=0 outside_trust_frac=0 mean_w=0.988 trunc_frac=0.01016 ratio_mean=0.9998 stale_frac=0 mean_reward=0.2812
+step=5 pass=0 lr=2e-05 grad_norm=0.5288 sec=1.492 pg_loss=0.2075 kl=0.001339 clip_frac=0.01074 outside_trust_frac=0.0161 mean_w=0.9906 trunc_frac=0.007515 ratio_mean=0.9985 stale_frac=0 mean_reward=0.3125
+step=10 pass=0 lr=2e-05 grad_norm=0.5449 sec=1.407 pg_loss=0.1374 kl=0.002585 clip_frac=0.01889 outside_trust_frac=0.03036 mean_w=0.9845 trunc_frac=0.01215 ratio_mean=0.995 stale_frac=0 mean_reward=0.1875
+step=15 pass=0 lr=2e-05 grad_norm=0.4842 sec=1.489 pg_loss=0.3184 kl=0.00269 clip_frac=0.02402 outside_trust_frac=0.03339 mean_w=0.9932 trunc_frac=0.007616 ratio_mean=0.9989 stale_frac=0 mean_reward=0.4688
+step=20 pass=0 lr=2e-05 grad_norm=0.4466 sec=0.8374 pg_loss=0.1046 kl=0.002475 clip_frac=0.02482 outside_trust_frac=0.0328 mean_w=0.9764 trunc_frac=0.009752 ratio_mean=0.9998 stale_frac=0 mean_reward=0.25
+step=25 pass=1 lr=2e-05 grad_norm=0.3817 sec=1.431 pg_loss=0.2127 kl=0.003649 clip_frac=0.03319 outside_trust_frac=0.04828 mean_w=0.9894 trunc_frac=0.01147 ratio_mean=1 stale_frac=0 mean_reward=0.3125
+step=30 pass=1 lr=2e-05 grad_norm=0.359 sec=1.493 pg_loss=0.1157 kl=0.003673 clip_frac=0.02385 outside_trust_frac=0.03634 mean_w=0.9883 trunc_frac=0.01136 ratio_mean=0.9967 stale_frac=0 mean_reward=0.2188
+step=35 pass=1 lr=2e-05 grad_norm=0.4395 sec=1.613 pg_loss=0.4435 kl=0.005332 clip_frac=0.03801 outside_trust_frac=0.05021 mean_w=0.9855 trunc_frac=0.01126 ratio_mean=0.9913 stale_frac=0 mean_reward=0.375
+step=40 pass=1 lr=2e-05 grad_norm=0.3983 sec=1.405 pg_loss=0.1214 kl=0.007706 clip_frac=0.04413 outside_trust_frac=0.06042 mean_w=0.9916 trunc_frac=0.01494 ratio_mean=0.9966 stale_frac=0 mean_reward=0.2188
+step=41 pass=1 lr=2e-05 grad_norm=0.5815 sec=0.7236 pg_loss=0.1198 kl=0.006431 clip_frac=0.03966 outside_trust_frac=0.04808 mean_w=0.9879 trunc_frac=0.00601 ratio_mean=0.9933 stale_frac=0 mean_reward=0.3125
+{
+ "minutes": 1.2375252842903137,
+ "steps": 42,
+ "resumed": false,
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696,
+ "peak_gpu_mem_gb": 40.014224384
+}
++ python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --loss naive --seed 0 --out runs/r1_naive_env2
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 42,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.5067 sec=1.99 pg_loss=0.3317 kl=8.7e-05 clip_frac=0.1105 outside_trust_frac=0.188 mean_w=1 trunc_frac=0 ratio_mean=0.9981 stale_frac=0 mean_reward=0.3438
+step=5 pass=0 lr=2e-05 grad_norm=0.5122 sec=1.42 pg_loss=0.2031 kl=0.00505 clip_frac=0.08453 outside_trust_frac=0.1453 mean_w=1 trunc_frac=0 ratio_mean=1.008 stale_frac=0 mean_reward=0.375
+step=10 pass=0 lr=2e-05 grad_norm=0.5178 sec=1.484 pg_loss=0.134 kl=0.01447 clip_frac=0.08728 outside_trust_frac=0.1593 mean_w=1 trunc_frac=0 ratio_mean=1 stale_frac=0 mean_reward=0.1875
+step=15 pass=0 lr=2e-05 grad_norm=0.7285 sec=1.406 pg_loss=0.32 kl=0.01356 clip_frac=0.1057 outside_trust_frac=0.1668 mean_w=1 trunc_frac=0 ratio_mean=1.004 stale_frac=0 mean_reward=0.4688
+step=20 pass=0 lr=2e-05 grad_norm=0.5367 sec=0.7726 pg_loss=0.05736 kl=0.01656 clip_frac=0.09122 outside_trust_frac=0.1419 mean_w=1 trunc_frac=0 ratio_mean=0.9883 stale_frac=0 mean_reward=0.1875
+step=25 pass=1 lr=2e-05 grad_norm=0.4421 sec=1.409 pg_loss=0.1195 kl=0.01666 clip_frac=0.09304 outside_trust_frac=0.1551 mean_w=1 trunc_frac=0 ratio_mean=0.9965 stale_frac=0 mean_reward=0.2188
+step=30 pass=1 lr=2e-05 grad_norm=0.4289 sec=1.464 pg_loss=0.1993 kl=0.0182 clip_frac=0.09038 outside_trust_frac=0.1504 mean_w=1 trunc_frac=0 ratio_mean=0.9941 stale_frac=0 mean_reward=0.2188
+step=35 pass=1 lr=2e-05 grad_norm=0.4136 sec=1.44 pg_loss=0.2496 kl=0.0248 clip_frac=0.07911 outside_trust_frac=0.1318 mean_w=1 trunc_frac=0 ratio_mean=1.001 stale_frac=0 mean_reward=0.4062
+step=40 pass=1 lr=2e-05 grad_norm=0.4076 sec=1.506 pg_loss=0.107 kl=0.01724 clip_frac=0.07327 outside_trust_frac=0.1342 mean_w=1 trunc_frac=0 ratio_mean=0.9975 stale_frac=0 mean_reward=0.2812
+step=41 pass=1 lr=2e-05 grad_norm=0.4041 sec=0.7931 pg_loss=0.2375 kl=0.02789 clip_frac=0.1045 outside_trust_frac=0.1616 mean_w=1 trunc_frac=0 ratio_mean=0.9995 stale_frac=0 mean_reward=0.1875
+{
+ "minutes": 1.2323482990264893,
+ "steps": 42,
+ "resumed": false,
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696,
+ "peak_gpu_mem_gb": 39.650571776
+}
++ python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --loss naive --seed 1 --out runs/r1_naive_s1
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 42,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.6465 sec=2.033 pg_loss=0.2582 kl=2.671e-05 clip_frac=0.1047 outside_trust_frac=0.1845 mean_w=1 trunc_frac=0 ratio_mean=0.9974 stale_frac=0 mean_reward=0.3438
+step=5 pass=0 lr=2e-05 grad_norm=0.5879 sec=1.482 pg_loss=0.1085 kl=0.007843 clip_frac=0.08824 outside_trust_frac=0.1513 mean_w=1 trunc_frac=0 ratio_mean=0.9931 stale_frac=0 mean_reward=0.2188
+step=10 pass=0 lr=2e-05 grad_norm=0.6168 sec=1.415 pg_loss=0.2498 kl=0.017 clip_frac=0.0906 outside_trust_frac=0.1594 mean_w=1 trunc_frac=0 ratio_mean=1.001 stale_frac=0 mean_reward=0.3125
+step=15 pass=0 lr=2e-05 grad_norm=0.3902 sec=1.575 pg_loss=0.3257 kl=0.009564 clip_frac=0.1056 outside_trust_frac=0.1704 mean_w=1 trunc_frac=0 ratio_mean=0.9957 stale_frac=0 mean_reward=0.25
+step=20 pass=0 lr=2e-05 grad_norm=0.7541 sec=0.7744 pg_loss=0.01733 kl=0.006794 clip_frac=0.05632 outside_trust_frac=0.1126 mean_w=1 trunc_frac=0 ratio_mean=1.001 stale_frac=0 mean_reward=0.3125
+step=25 pass=1 lr=2e-05 grad_norm=0.4855 sec=1.448 pg_loss=0.1757 kl=0.01184 clip_frac=0.07936 outside_trust_frac=0.1345 mean_w=1 trunc_frac=0 ratio_mean=1.007 stale_frac=0 mean_reward=0.4062
+step=30 pass=1 lr=2e-05 grad_norm=0.3628 sec=1.495 pg_loss=0.1075 kl=0.01462 clip_frac=0.08686 outside_trust_frac=0.141 mean_w=1 trunc_frac=0 ratio_mean=0.9897 stale_frac=0 mean_reward=0.1562
+step=35 pass=1 lr=2e-05 grad_norm=0.2922 sec=1.67 pg_loss=0.2336 kl=0.01021 clip_frac=0.07957 outside_trust_frac=0.1464 mean_w=1 trunc_frac=0 ratio_mean=0.9955 stale_frac=0 mean_reward=0.1562
+step=40 pass=1 lr=2e-05 grad_norm=0.4102 sec=1.394 pg_loss=0.222 kl=0.02912 clip_frac=0.07599 outside_trust_frac=0.1278 mean_w=1 trunc_frac=0 ratio_mean=0.9968 stale_frac=0 mean_reward=0.2812
+step=41 pass=1 lr=2e-05 grad_norm=0.5977 sec=0.7675 pg_loss=0.2082 kl=0.01894 clip_frac=0.08602 outside_trust_frac=0.1481 mean_w=1 trunc_frac=0 ratio_mean=0.9938 stale_frac=0 mean_reward=0.25
+{
+ "minutes": 1.2351002454757691,
+ "steps": 42,
+ "resumed": false,
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696,
+ "peak_gpu_mem_gb": 39.988985344
+}
++ python -m rl.train --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --loss naive --seed 2 --out runs/r1_naive_s2
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 42,
+ "trainable_params": 11272192,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.5493 sec=1.915 pg_loss=0.2415 kl=0.0001026 clip_frac=0.09259 outside_trust_frac=0.1553 mean_w=1 trunc_frac=0 ratio_mean=0.9933 stale_frac=0 mean_reward=0.2812
+step=5 pass=0 lr=2e-05 grad_norm=0.6212 sec=1.475 pg_loss=0.2255 kl=0.007213 clip_frac=0.07568 outside_trust_frac=0.132 mean_w=1 trunc_frac=0 ratio_mean=0.9962 stale_frac=0 mean_reward=0.3125
+step=10 pass=0 lr=2e-05 grad_norm=0.5722 sec=1.405 pg_loss=0.1539 kl=0.0157 clip_frac=0.06815 outside_trust_frac=0.1363 mean_w=1 trunc_frac=0 ratio_mean=0.9982 stale_frac=0 mean_reward=0.1875
+step=15 pass=0 lr=2e-05 grad_norm=0.5106 sec=1.495 pg_loss=0.3278 kl=0.01232 clip_frac=0.07674 outside_trust_frac=0.1277 mean_w=1 trunc_frac=0 ratio_mean=0.9929 stale_frac=0 mean_reward=0.4688
+step=20 pass=0 lr=2e-05 grad_norm=0.4188 sec=0.8454 pg_loss=0.1216 kl=0.005492 clip_frac=0.1161 outside_trust_frac=0.1853 mean_w=1 trunc_frac=0 ratio_mean=0.9849 stale_frac=0 mean_reward=0.25
+step=25 pass=1 lr=2e-05 grad_norm=0.5184 sec=1.43 pg_loss=0.2232 kl=0.01544 clip_frac=0.07725 outside_trust_frac=0.1334 mean_w=1 trunc_frac=0 ratio_mean=1.003 stale_frac=0 mean_reward=0.3125
+step=30 pass=1 lr=2e-05 grad_norm=0.4699 sec=1.49 pg_loss=0.1246 kl=0.02087 clip_frac=0.07666 outside_trust_frac=0.1272 mean_w=1 trunc_frac=0 ratio_mean=0.9967 stale_frac=0 mean_reward=0.2188
+step=35 pass=1 lr=2e-05 grad_norm=0.5503 sec=1.614 pg_loss=0.4616 kl=0.01776 clip_frac=0.08353 outside_trust_frac=0.1375 mean_w=1 trunc_frac=0 ratio_mean=0.9881 stale_frac=0 mean_reward=0.375
+step=40 pass=1 lr=2e-05 grad_norm=0.3606 sec=1.403 pg_loss=0.1349 kl=0.02731 clip_frac=0.08622 outside_trust_frac=0.1344 mean_w=1 trunc_frac=0 ratio_mean=0.996 stale_frac=0 mean_reward=0.2188
+step=41 pass=1 lr=2e-05 grad_norm=0.4932 sec=0.722 pg_loss=0.1357 kl=0.02488 clip_frac=0.09856 outside_trust_frac=0.131 mean_w=1 trunc_frac=0 ratio_mean=0.981 stale_frac=0 mean_reward=0.3125
+{
+ "minutes": 1.2344939827919006,
+ "steps": 42,
+ "resumed": false,
+ "groups_with_signal": 82,
+ "completions_used": 656,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696,
+ "peak_gpu_mem_gb": 40.014224384
+}
+== exit 0 after 9 min

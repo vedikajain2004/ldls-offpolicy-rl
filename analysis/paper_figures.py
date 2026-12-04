@@ -68,17 +68,32 @@ def fig_sampler():
                             gridspec_kw={"width_ratios": [1.25, 1, 1]} if gs.exists() else None)
     axs = np.atleast_1d(axs)
     ax = axs[0]
-    m = [np.mean([float(r["rollouts_per_hour"]) for r in rows if r["config"] == n]) for n in names]
-    sd = [np.std([float(r["rollouts_per_hour"]) for r in rows if r["config"] == n]) for n in names]
+    lp = config.ROOT / "artifacts" / "laptop" / "bench_sampler.csv"         # the same benchmark on the laptop (WSL)
+    lrows = list(csv.DictReader(lp.open())) if lp.exists() else []
+    cols = [NEUTRAL, S[0], S[1], S[2]]
     y = np.arange(len(names))
-    ax.barh(y, m, xerr=sd, color=[NEUTRAL, S[0], S[1], S[2]], height=0.6, edgecolor="white", linewidth=1.5,
-            error_kw={"ecolor": TEXT2, "elinewidth": 0.8, "capsize": 1.5})
-    for i, v in enumerate(m):
-        ax.text(v + sd[i], i, f"  {v:,.0f}" + (f" ({v / m[0]:.1f}×)" if i else ""), va="center", fontsize=6.3 * FS, color=TEXT)
+    sets = [("Rudra node, 48 threads", rows, 0.0)] + ([("laptop, 8 threads", lrows, 0.36)] if lrows else [])
+    hgt = 0.6 if len(sets) == 1 else 0.34
+    xmax = 0
+    for j, (setname, rr, off) in enumerate(sets):
+        m = [np.mean([float(r["rollouts_per_hour"]) for r in rr if r["config"] == n]) for n in names]
+        sd = [np.std([float(r["rollouts_per_hour"]) for r in rr if r["config"] == n]) for n in names]
+        yy = y - (0.18 if len(sets) > 1 else 0) + off
+        ax.barh(yy, m, xerr=sd, color=cols, height=hgt, edgecolor="white", linewidth=1.0, hatch="////" if j else None,
+                alpha=0.55 if j else 1.0, error_kw={"ecolor": TEXT2, "elinewidth": 0.8, "capsize": 1.2})
+        for i, v in enumerate(m):
+            ax.text(v + sd[i], yy[i], f" {v:,.0f}" + (f" ({v / m[0]:.1f}×)" if i else ""), va="center",
+                    fontsize=(6.3 if len(sets) == 1 else 5.4) * FS, color=TEXT)
+        xmax = max(xmax, max(m))
+    if len(sets) > 1:
+        from matplotlib.patches import Patch
+        ax.legend(handles=[Patch(facecolor=NEUTRAL, label=sets[0][0]),
+                           Patch(facecolor=NEUTRAL, alpha=0.55, hatch="////", label=sets[1][0])],
+                  loc="upper right", frameon=False, fontsize=5.4 * FS)
     ax.set_yticks(y, [lab[n] for n in names])
     ax.invert_yaxis()
-    ax.set_xlim(0, max(m) * 1.55)
-    ax.set_xlabel("rollouts per hour (G = 8, 48 cores)")
+    ax.set_xlim(0, xmax * 1.6)
+    ax.set_xlabel("rollouts per hour (G = 8)")
     ax.grid(axis="y", visible=False)
     panel(ax, "a", "Sampler throughput")
     if gs.exists():
@@ -252,12 +267,15 @@ def fig_results():
     ax = axs[2]
     ab = AN.get("ablations", {})
     lab = {"q2_stale_data_round2": "Q2 + stale data, r2", "q4_lora_targets": "Q4 all 7 vs q,k,v,o",
-           "q5_std_norm": "Q5 std-norm", "naive_vs_b2_round1": "B2 \u2212 naive, r1", "env_change_round1": "new env., r1",
+           "q5_std_norm": "Q5 std-norm", "naive_vs_b2_round1": "B2 \u2212 naive, r1",
+           "naive_vs_b2_seeds": "B2 \u2212 naive, 3 seeds", "env_change_round1": "new env., r1",
            "env_change_round2": "new env., r2", "sft_vs_b2_round1": "B2 \u2212 SFT, r1",
            "sft_vs_dpo_round1": "DPO \u2212 SFT, r1"}
     keys = [k for k in lab if k in ab]
+    if "naive_vs_b2_seeds" in keys:                  # the 3-seed comparison replaces the single run
+        keys.remove("naive_vs_b2_round1")
     for i, k in enumerate(keys):
-        o = ab[k]
+        o = ab[k]["pooled"] if k == "naive_vs_b2_seeds" else ab[k]
         ax.errorbar([o["b_minus_a"]], [i], xerr=[[o["b_minus_a"] - o["ci95"][0]], [o["ci95"][1] - o["b_minus_a"]]], fmt="o",
                     ms=3, color=S[1], ecolor=TEXT2, capsize=1.5, elinewidth=0.8)
         ax.annotate(f"{o['b_minus_a']:+.3f}", (o["ci95"][1], i), xytext=(3, 0), textcoords="offset points", va="center",

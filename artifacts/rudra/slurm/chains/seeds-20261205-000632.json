@@ -1,0 +1,131 @@
+{
+ "purpose": "seeds",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "-m",
+  "rl.prepass",
+  "--rollouts",
+  "data/r0/rollouts.jsonl",
+  "--out",
+  "data/r0/prepass_base.pt"
+ ],
+ "steps": [
+  [
+   "python",
+   "-m",
+   "rl.prepass",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--out",
+   "data/r0/prepass_base.pt"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--loss",
+   "pg",
+   "--seed",
+   "1",
+   "--out",
+   "runs/r1_pg_s1"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--loss",
+   "pg",
+   "--seed",
+   "2",
+   "--out",
+   "runs/r1_pg_s2"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--loss",
+   "naive",
+   "--seed",
+   "0",
+   "--out",
+   "runs/r1_naive_env2"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--loss",
+   "naive",
+   "--seed",
+   "1",
+   "--out",
+   "runs/r1_naive_s1"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--loss",
+   "naive",
+   "--seed",
+   "2",
+   "--out",
+   "runs/r1_naive_s2"
+  ]
+ ],
+ "step": 6,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-seeds",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817674"
+ ],
+ "dependents": [
+  "817675"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261205-000632",
+ "history": [
+  {
+   "job": "817674",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 9.4,
+   "units": 6
+  }
+ ]
+}

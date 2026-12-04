@@ -232,6 +232,26 @@
    }
   }
  },
+ "c5_by_base": {
+  "Q4_K_M": {
+   "greedy_exact_agreement": 0.5,
+   "control_without_adapter": 0.35,
+   "mean_common_prefix_frac": 0.6398533859167673,
+   "adapter_effect_corr": 0.7807703018188477,
+   "engine_gap_with_adapter": 0.07117658122694172,
+   "ppl_llama_adapter": 1.5026035194773715,
+   "ppl_hf_merged": 1.5218735222720845
+  },
+  "BF16": {
+   "greedy_exact_agreement": 1.0,
+   "control_without_adapter": 0.95,
+   "mean_common_prefix_frac": 1.0,
+   "adapter_effect_corr": 0.9969626069068909,
+   "engine_gap_with_adapter": 0.001940478699302138,
+   "ppl_llama_adapter": 1.5219674604902995,
+   "ppl_hf_merged": 1.5218735222720845
+  }
+ },
  "q4_roofline_prediction": {
   "stream_GBs": 162.94,
   "bandwidth_source": "node STREAM triad",

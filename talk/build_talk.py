@@ -246,22 +246,25 @@ def main():
 
     # 4 checks
     c1 = json.loads((config.RESULTS_DIR / "checks" / "c1_behavior_logprobs_c1.json").read_text())
-    s = add_slide(prs, "CONTENT", "Checks: C1–C4 pass, C5 only on BF16", sld,
+    c5 = AN.get("c5_by_base", {})
+    c5a = lambda k: f"{round(20 * c5[k]['greedy_exact_agreement'])}/20" if k in c5 else "?"      # noqa: E731
+    s = add_slide(prs, "CONTENT", "Checks: C1–C4 pass, C5 fails on 4-bit", sld,
                   notes="C1 passes on exact replay of three whole groups. C5 as specified fails: zero greedy agreement on "
-                        "the 4-bit base. But zero also without any adapter, and on a BF16 base the converted adapter "
-                        "matches 19 of 20 greedy outputs: the disagreement is quantisation, not the conversion.")
+                        "the 4-bit base. But zero also without any adapter, and agreement rises with the base's precision: "
+                        "17 of 20 on 8-bit, 19 of 20 on BF16. The disagreement is quantisation, not the conversion.")
     rows = [["Check", "What we measured", "Result"],
             ["C1 log μ", f"{c1['replay']['completions']} completions replayed as sampled: max |Δ| = "
                          f"{c1['replay']['max_abs_diff']:g}", "pass" if c1["pass"] else "fail"],
             ["C2 bandit", "μ(best) = 0.05 → B2 π(best) 0.99 (naive 0.28)", "pass"],
             ["C3 DPO", "log 2 at π = π_ref; TRL within 1.2e-7", "pass"],
             ["C4 on-policy", "B2 gradient = REINFORCE (|Δ| = 0)", "pass"],
-            ["C5 round trip", "BF16 base 19/20 greedy; Q4 0/20, as without adapter", "BF16 only"]]
+            ["C5 round trip", f"greedy agreement: Q4 {c5a('Q4_K_M')} (also without adapter), Q8 {c5a('Q8_0')}, "
+                              f"BF16 {c5a('BF16')}", "Q4 fail"]]
     table(s, 0.5, 1.3, 5.7, rows, [1.3, 3.65, 0.75], size=12)
     card(s, 6.4, 1.3, 3.1, 1.55, "μ includes the engine", ["FA, KV precision and batch shape change log μ",
                                                            "So log μ is stored while sampling"], size=13, name="Engine")
-    card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Q4 base: 0/20 with or without the adapter",
-                                                      "Adapter effect per token: corr 0.87 (Q4), 0.998 (BF16)"],
+    card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Agreement rises with precision: Q4 → Q8 → BF16",
+                                                      "Adapter effect per token: corr 0.87 / 0.978 / 0.998"],
          size=13, name="C5")
 
     # 5 off-policyness
@@ -280,11 +283,13 @@ def main():
                   notes="The naive run treats μ as π_old: its ratio is not 1 before any update, so 11% of tokens are "
                         "already clipped at step 0.")
     fit_picture(s, FIG / "fig3_training.png", 0.5, 1.1, 9.0, 3.3, descr="DPO and B2 training curves")
-    nv = ab.get("naive_vs_b2_round1", {})
+    sd = ab.get("naive_vs_b2_seeds")
+    nv = sd["pooled"] if sd else ab.get("naive_vs_b2_round1", {})
+    over = f"over {sd['seeds']} seeds " if sd else ""
     caption(s, f"Naive B2 clips {100 * pg['naive-r1']['clip_frac_step0']:.0f}% of tokens at step 0 (B2: 0) and ends at "
-               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL; held-out pass@1 "
-               f"{nv.get('b_minus_a', 0):.3f} below B2 (paired 95% CI [{abs(nv.get('ci95', [0, 0])[0]):.2f}, "
-               f"{nv.get('ci95', [0, 0])[1]:.2f}]).", y=4.45, h=0.4)
+               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL; {over}held-out pass@1 "
+               f"{nv.get('b_minus_a', 0):.3f} below B2 (95% CI [{abs(nv.get('ci95', [0, 0])[0]):.2f}, "
+               f"{nv.get('ci95', [0, 0])[1]:.2f}])" + (", B2 ahead in every seed." if sd else "."), y=4.45, h=0.4)
 
     # 7 results
     s = add_slide(prs, "CONTENT", "Three rounds: pass@1 0.12 to 0.37", sld,
@@ -333,7 +338,7 @@ def main():
                "5. In an async loop the update budget must follow the data."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
     textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; C5 fails on the 4-bit base; "
-                                      "1B models almost never solve held-out tier-3/4 tasks; ablations are single runs, "
+                                      "1B models almost never solve held-out tier-3/4 tasks; ablations other than naive B2 are single runs, "
                                       "late ones against references re-trained after an environment change.",
                                       12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 

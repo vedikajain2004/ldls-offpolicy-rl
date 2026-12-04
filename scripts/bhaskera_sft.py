@@ -13,8 +13,10 @@ the course's Bhaskera guide runs fine-tuning, with its YAML config, launcher and
   3. config    LoRA r/alpha/targets as in config.LORA (dropout 0, like our trainer), `passes` epochs
   4. train     python -m bhaskera.launcher.train --config <yaml> --num-workers 1 (a private local Ray on the
                job's GPU; Bhaskera resumes from its own checkpoints when a time limit cuts the job)
-  5. export    python -m bhaskera.launcher.export --latest --lora adapter -> <out>/adapter (PEFT format), which
-               eval/evaluate.py converts to GGUF like every other adapter; the DCP checkpoints are then deleted
+  5. export    bhaskera.launcher.export --latest --lora adapter -> <out>/adapter (PEFT format), which
+               eval/evaluate.py converts to GGUF like every other adapter; the DCP checkpoints are then deleted.
+               (With torch 2.6 Bhaskera's exporter needs a one-line shim, see below.) Steps are rounded up to a
+               multiple of --save-every, because Bhaskera saves only at those steps.
 
     python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out runs/sft_r1
     python eval/evaluate.py --name sft-r1 --lora runs/sft_r1/adapter --parallel 4
@@ -95,6 +97,9 @@ def check_prompt_ids(base: Path, data: Path) -> dict:
 def yaml_config(args, base: Path, data: Path, n_rows: int) -> tuple[dict, int]:
     rows_per_step = args.batch_size * args.grad_accum
     steps = max(1, math.ceil(args.passes * n_rows / rows_per_step))
+    # Bhaskera saves only every save_interval steps (nothing extra at the end), so the last step must be one
+    # of them, or the exported adapter would be an earlier checkpoint
+    steps = math.ceil(steps / args.save_every) * args.save_every
     out = Path(args.out).resolve()
     cfg = {
         "model": {"name": str(base.resolve()), "dtype": "bfloat16", "attn_impl": "sdpa"},
@@ -171,7 +176,13 @@ def main() -> None:
         runctl.exit_incomplete("Bhaskera training cut by the time limit; it resumes from its checkpoint")
     if rc != 0:
         sys.exit(f"Bhaskera training failed (rc={rc}); see {out / 'bhaskera_train.log'}")
-    exp = [sys.executable, "-m", "bhaskera.launcher.export", "--config", str(cfg_path), "--latest",
+    # Bhaskera's exporter calls torch.distributed.checkpoint.load(..., no_dist=True), an argument torch 2.6 (the
+    # course environment since 4 Dec) does not have; without a process group, 2.6 loads without one anyway, so a
+    # one-line shim drops the argument and runs Bhaskera's exporter unchanged
+    shim = ("import sys, torch.distributed.checkpoint as d; _load = d.load; "
+            "d.load = lambda *a, no_dist=None, **k: _load(*a, **k); "
+            "from bhaskera.launcher import export; sys.exit(export.main(sys.argv[1:]))")
+    exp = [sys.executable, "-c", shim, "--config", str(cfg_path), "--latest",
            "--out", str(out / "adapter"), "--lora", "adapter"]
     print("+", " ".join(exp), flush=True)
     subprocess.run(exp, check=True, env=env)

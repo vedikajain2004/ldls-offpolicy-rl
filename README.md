@@ -38,7 +38,10 @@ rl/train.py                  GPU training: --loss dpo | pg | naive | kto, round 
 rl/async_train.py            bonus: asynchronous trainer (publishes policy versions, measures lag and ESS)
 scripts/                     build_llamacpp, get_model, build_gguf, check_day1, sample (resumable),
                              sample_shards (N samplers in one CPU job), merge_rollouts, calibrate_round,
-                             export_adapter, bench_sampler, round_commands, async_sampler (+ async_sync.sh: laptops)
+                             export_adapter, bench_sampler (+ --g-sweep), round_commands, async_sampler (+ async_sync.sh),
+                             bhaskera_sft.py (SFT baseline through Bhaskera's own launcher and exporter),
+                             stream_triad.c + bench_stream.sh (node bandwidth), manifest.py (sha256 of large files),
+                             compare_checkpoints.py (the mirror vs official meta-llama files)
 tests/                       C1..C5 (test_c*.py), test_kto.py, tiny model + weak verifier, smoke_all.sh, smoke_bonus.sh,
                              test_chain.sh + fake_slurm/ (time-limit chains under a fake SLURM)
 eval/evaluate.py             held-out pass@1 / pass@8 (unbiased), table for the six models
@@ -46,8 +49,8 @@ analysis/report_figures.py   every required plot + results/analysis.json (number
 slurm/                       submit.py (job chains; GPU: CPU smoke test first), job.sbatch, chain.py, site.env.example, job_env.sh
 rudra/                       env.sh (shared Python env + every file in the team folder), bootstrap.sh (+ _compute.sh),
                              pack_results.sh (small results -> GitHub), cleanup.sh (caches / intermediate / all),
+                             get_meta_llama.sh (official checkpoint, your token, run by hand once),
                              laptop/rudra.ps1 (runs queued scripts on Rudra over the laptop's ssh login)
-third_party/pydeps/          peft 0.22.0 and accelerate 1.15.0 (pure Python; missing from the shared env)
 rl/runctl.py                 time-limit control: stop in time, save, exit 99
 gpu_budget.csv               one row per GPU job segment, written automatically (failed ones too)
 ```
@@ -75,18 +78,23 @@ gpu_budget.csv               one row per GPU job segment, written automatically 
 **Rules this follows.** Param Rudra is shared across India and crowded, so:
 - Nothing is written outside `/scratch/ldls-iiitd/ldls2026/group_1`; `rudra/env.sh` points every cache and
   temporary file of every tool into `group_1/cache`.
-- **Nothing is installed.** Python is the course's shared Bhaskera environment
-  (`ldls2026/master/Bhaskera/.venv-bhaskera`: Python 3.11, torch 2.5.1+cu124, transformers 5.12.1, Bhaskera),
-  used read-only. The two pure-Python libraries it lacks (peft 0.22.0, accelerate 1.15.0) come with this repo
-  (`third_party/pydeps`). Rudra cannot reach PyPI anyway; it does reach GitHub and Hugging Face.
+- **Nothing is installed.** Python is the course's shared Bhaskera environment, used read-only:
+  `ldls2026/master/env` (Python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, peft 0.22.0, accelerate 1.16.0,
+  Bhaskera), the one the course's *Fine-tuning with Bhaskera* guide sets up with `master/env.sh`. `rudra/env.sh`
+  does what that script does (PATH, CUDA_HOME) but keeps every cache in the team folder instead of
+  `master/cache`. The only addition is bitsandbytes for the 3B QLoRA bonus (below). Rudra cannot reach PyPI;
+  it does reach GitHub and Hugging Face.
 - **Code arrives through GitHub** (`git clone` / `git pull` of this public repo), never by upload.
 - Only what the runs need is kept: the llama.cpp source (~70 MB, no git history) stays only while the sampler
   may still change; `rudra/cleanup.sh intermediate` prunes it to the binaries and convert scripts (21 MB). When
   the project is done, `rudra/cleanup.sh all` deletes everything the runs made, once it is safe on GitHub.
 - Trace collection runs on CPU nodes only; the GPU only scores stored tokens and trains. Fine-tuning uses
   Bhaskera (jobs refuse to fall back to plain transformers).
-- The class shares one account, so no tokens or keys go there (the model is the ungated `unsloth` copy of
-  Llama-3.2-1B-Instruct, same weights as meta-llama).
+- The class shares one account, so no tokens or keys are stored there. The runs use the ungated `unsloth`
+  copy of Llama-3.2-1B-Instruct (the gated repo needed an access request on day 1). Once access was granted,
+  `rudra/get_meta_llama.sh` (run by hand; it reads the token without echo and never stores it) fetches the
+  official files and `scripts/compare_checkpoints.py` checks weights, tokenizer, chat template and the token
+  ids of every prompt against the copy the runs used (`results/checks/model_provenance.json`).
 - At most 10 jobs (running + queued) for the *whole class*: one job chain can run several commands in a row
   (`:::`), so a whole round takes one queue slot.
 
@@ -175,6 +183,13 @@ it runs the shell scripts dropped into its `rudra\queue\` folder *on Rudra* over
 It belongs to the course, not to us. Every job logs the versions it imports and stops if Bhaskera, torch,
 transformers, peft or accelerate cannot be imported. If it disappears, point `RL_PYENV` (in `rudra/env.sh`) at
 another Python environment with torch ≥ 2.4 and transformers 5.x, and Bhaskera.
+
+This happened once. Until 3 Dec the environment was `master/Bhaskera/.venv-bhaskera` (Python 3.11, torch
+2.5.1, transformers 5.12.1, no peft or accelerate, which this repo then shipped in `third_party/pydeps`). On
+4 Dec the course replaced it with `master/env` (Python 3.12, torch 2.6.0, transformers 5.11.0, peft 0.22.0,
+accelerate 1.16.0). `rudra/env.sh` now points there; the vendored libraries are gone. Rounds 1–3, the KTO
+runs, the asynchronous loop and the 3B bonus ran in the old environment; the ablations of 4 Dec ran in the new
+one, and B2 rounds 1 and 2 were re-run there to measure what the change does by itself (`-env2` runs, §7a).
 
 ## 4. Run order (2 → 7 December)
 

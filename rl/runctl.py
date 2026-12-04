@@ -99,7 +99,7 @@ def exit_incomplete(msg: str) -> None:
     sys.exit(INCOMPLETE)
 
 
-def run_children(cmds: list, logs: list | None = None) -> list:
+def run_children(cmds: list, logs: list | None = None, env: dict | None = None) -> list:
     """Run commands in parallel, forwarding SLURM's warning signal (USR1) and TERM to all of them; return their
     exit codes.  A wrapper that starts other python scripts must use this, otherwise the signal would kill the
     wrapper and leave its children running without a chance to save their state."""
@@ -108,7 +108,7 @@ def run_children(cmds: list, logs: list | None = None) -> list:
     procs = []
     for i, c in enumerate(cmds):
         out = open(logs[i], "a") if logs else None
-        procs.append(subprocess.Popen([str(x) for x in c], stdout=out, stderr=subprocess.STDOUT if out else None))
+        procs.append(subprocess.Popen([str(x) for x in c], stdout=out, stderr=subprocess.STDOUT if out else None, env=env))
 
     def forward(signum, _frame):
         _flag["signal"] = signum

@@ -92,6 +92,10 @@ if __name__ == "__main__":
     ok = all(r["clip_frac"] == 0.0 and r["max_abs_grad_diff"] <= 1e-10 * max(1, r["grad_scale"])
              and r["max_abs_grad_diff_microbatch"] <= 1e-10 * max(1, r["grad_scale"]) for r in res.values())
     res["pass"] = ok
+    import platform
+    import transformers
+    res["environment"] = {"host": platform.node(), "python": platform.python_version(), "torch": torch.__version__,
+                          "transformers": transformers.__version__}
     print(json.dumps(res, indent=1))
     (config.RESULTS_DIR / "checks").mkdir(parents=True, exist_ok=True)
     (config.RESULTS_DIR / "checks" / "c4_onpolicy_limit.json").write_text(json.dumps(res, indent=1))

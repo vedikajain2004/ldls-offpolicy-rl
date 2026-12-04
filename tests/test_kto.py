@@ -119,11 +119,23 @@ def test_kto_matches_trl():
 
 
 if __name__ == "__main__":
-    res = {"equal_policies": check_equal_policies(), "bandit": check_bandit(), "trl": check_trl()}
-    ok = res["equal_policies"]["abs_diff"] < 1e-7 and res["bandit"]["argmax"] == 3 and res["trl"]["abs_diff"] < 1e-4
-    res["pass"] = ok
+    import platform
+    import transformers
+    try:
+        import trl  # noqa: F401
+        have_trl = True
+    except ImportError:
+        have_trl = False
+    res = {"equal_policies": check_equal_policies(), "bandit": check_bandit(),
+           "trl": check_trl() if have_trl else "not installed in this environment; compared where TRL is"}
+    ok = (res["equal_policies"]["abs_diff"] < 1e-7 and res["bandit"]["argmax"] == 3
+          and (not have_trl or res["trl"]["abs_diff"] < 1e-4))
+    res.update({"trl_compared": have_trl, "pass": ok,
+                "environment": {"host": platform.node(), "python": platform.python_version(),
+                                "torch": torch.__version__, "transformers": transformers.__version__}})
     print(json.dumps(res, indent=1))
     (config.RESULTS_DIR / "checks").mkdir(parents=True, exist_ok=True)
-    (config.RESULTS_DIR / "checks" / "kto_reference.json").write_text(json.dumps(res, indent=1))
+    name = "kto_reference.json" if have_trl else "kto_reference_noTRL.json"
+    (config.RESULTS_DIR / "checks" / name).write_text(json.dumps(res, indent=1))
     print("KTO check", "PASS" if ok else "FAIL")
     sys.exit(0 if ok else 1)

@@ -312,7 +312,7 @@ def main() -> None:
     hours = summary["total_ms"] / 3.6e6
     stats = {
         "out": str(out), "mode": args.mode, "grammar": args.grammar, "lora": args.lora, "round": args.round,
-        "tasks": len(rows), "completions": n_c, "mean_reward": n_ok / max(1, n_c), "format_ok": n_fmt / max(1, n_c),
+        "G": args.G, "threads": args.threads, "kv_unified": args.kv_unified, "tasks": len(rows), "completions": n_c, "mean_reward": n_ok / max(1, n_c), "format_ok": n_fmt / max(1, n_c),
         "truncated_at_max_new": n_len / max(1, n_c), "generated_tokens": gen_tokens,
         "rollouts_per_hour": n_c_timed / hours if hours > 0 else None,
         "prefill_tokens_per_task": (summary["prefill_tokens"]) / max(1, len(timed_ids)),

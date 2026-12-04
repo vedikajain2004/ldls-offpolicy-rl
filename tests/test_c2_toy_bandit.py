@@ -105,6 +105,10 @@ if __name__ == "__main__":
                                    "B2_no_truncation": run_pg(naive=False, reward=GRADED, C=1e9, rounds=120)}}
     ok = out["B2"]["p_best"] > 0.9 and out["DPO"]["argmax"] == BEST
     out["pass"] = ok
+    import platform
+    import transformers
+    out["environment"] = {"host": platform.node(), "python": platform.python_version(), "torch": torch.__version__,
+                          "transformers": transformers.__version__}
     print(json.dumps(out, indent=1))
     (config.RESULTS_DIR / "checks").mkdir(parents=True, exist_ok=True)
     (config.RESULTS_DIR / "checks" / "c2_toy_bandit.json").write_text(json.dumps(out, indent=1))

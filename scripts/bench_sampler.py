@@ -42,7 +42,15 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=1)
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS))
     ap.add_argument("--max-new", type=int, default=config.SAMPLER["max_new_tokens"])
+    ap.add_argument("--g-sweep", type=int, nargs="+", default=None,
+                    help="dense-family question: A1 (and A1 unified KV) at these G, written to results/bench_gsweep.csv; "
+                         "G = 1 is one sequence at a time, i.e. what G separate runs would each do")
     args = ap.parse_args()
+    if args.g_sweep:
+        for g in args.g_sweep:
+            CONFIGS[f"A1 G={g}"] = ["-G", str(g)]
+            CONFIGS[f"A1 unified G={g}"] = ["-G", str(g), "--kv-unified"]
+        args.configs = [f"{k} G={g}" for g in args.g_sweep for k in ("A1", "A1 unified")]
     outdir = config.DATA_DIR / "bench"
     outdir.mkdir(parents=True, exist_ok=True)
     rows = []
@@ -58,7 +66,8 @@ def main() -> None:
             if rc != 0:
                 sys.exit(f"{name} rep {rep} failed (rc={rc}); see {out.with_suffix('.bench.log')}")
             st = json.loads(out.with_suffix(".run.json").read_text())
-            rows.append({"config": name, "rep": rep, "rollouts_per_hour": st["rollouts_per_hour"],
+            rows.append({"config": name, "rep": rep, "G": st.get("G"), "threads": st.get("threads"),
+                         "rollouts_per_hour": st["rollouts_per_hour"],
                          "prefill_tokens_per_task": st["prefill_tokens_per_task"],
                          "decode_tok_per_s": st["decode_tok_per_s"], "generated_tok_per_s": st["generated_tok_per_s"],
                          "mean_completion_tokens": st["generated_tokens"] / st["completions"],
@@ -77,7 +86,7 @@ def main() -> None:
                 same += a == b
         r["identical_to_naive"] = same / tot
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    with (config.RESULTS_DIR / "bench_sampler.csv").open("w", newline="") as f:
+    with (config.RESULTS_DIR / ("bench_gsweep.csv" if args.g_sweep else "bench_sampler.csv")).open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)

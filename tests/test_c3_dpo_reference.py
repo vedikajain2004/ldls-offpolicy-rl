@@ -110,12 +110,44 @@ def test_c3():
     assert r["abs_diff"] < 1e-4, r
 
 
+def run_without_trl() -> dict:
+    """Part (a) only, for environments without TRL (Rudra's shared environment): loss = log 2 at pi = pi_ref."""
+    tok, pol, ref = load_models()
+    items = []
+    for p in fixture_pairs():
+        pids = tok.apply_chat_template(p["prompt"], add_generation_prompt=True, tokenize=True)
+        pids = list(pids["input_ids"] if hasattr(pids, "keys") else pids)
+        for c in (p["chosen"], p["rejected"]):
+            items.append({"prompt_ids": pids, "token_ids": tok.encode(c[0]["content"], add_special_tokens=False)})
+    items = items[0::2] + items[1::2]                    # [chosen..., rejected...]
+    b = make_batch(items, pad_id=0, device="cpu")
+    with torch.no_grad():
+        lp = seq_logprob(completion_logprobs(pol, b), b["mask"])
+    n = len(items) // 2
+    same, _ = dpo_loss(lp[:n], lp[n:], lp[:n], lp[n:], beta=BETA)
+    return {"n_pairs": n, "loss_when_pi_equals_ref": same.item(), "log2": math.log(2),
+            "trl": "not installed in this environment; the TRL comparison runs where TRL is (README section 6)"}
+
+
+def environment() -> dict:
+    import platform
+    import transformers
+    return {"host": platform.node(), "python": platform.python_version(), "torch": torch.__version__,
+            "transformers": transformers.__version__}
+
+
 if __name__ == "__main__":
-    r = run()
-    ok = abs(r["loss_when_pi_equals_ref"] - math.log(2)) < 1e-6 and r["abs_diff"] < 1e-4
-    r["pass"] = ok
+    try:
+        import trl  # noqa: F401
+        have_trl = True
+    except ImportError:
+        have_trl = False
+    r = run() if have_trl else run_without_trl()
+    ok = abs(r["loss_when_pi_equals_ref"] - math.log(2)) < 1e-6 and (not have_trl or r["abs_diff"] < 1e-4)
+    r.update({"trl_compared": have_trl, "environment": environment(), "pass": ok})
     print(json.dumps(r, indent=1))
     (config.RESULTS_DIR / "checks").mkdir(parents=True, exist_ok=True)
-    (config.RESULTS_DIR / "checks" / "c3_dpo_reference.json").write_text(json.dumps(r, indent=1))
+    name = "c3_dpo_reference.json" if have_trl else "c3_dpo_reference_noTRL.json"
+    (config.RESULTS_DIR / "checks" / name).write_text(json.dumps(r, indent=1))
     print("C3", "PASS" if ok else "FAIL")
     sys.exit(0 if ok else 1)

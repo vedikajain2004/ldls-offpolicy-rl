@@ -154,7 +154,8 @@ def table(s, x, y, w, rows, col_w, size=12):
 
 
 ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Harsh Sharma: "
-         "evaluation and benchmark runs on PARAM Rudra, GPU budget  ·  Apoorva Chaudhary: figures, report and slides")
+         "evaluation and benchmark runs on PARAM Rudra, GPU budget  ·  Apoorva Chaudhary: figures, checkpoint check "
+         "against Meta's release, report and slides")
 
 
 def f(n, k="pass@1", d=3):

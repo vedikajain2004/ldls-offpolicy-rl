@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Submit a job chain on Param Rudra.  GPU jobs run their CPU smoke test first (project rule).
 
-    python slurm/submit.py [--cpu] <purpose> [--after JOBID] [--skip-smoke] [--time HH:MM:SS] -- <command ...>
+    python slurm/submit.py [--cpu] <purpose> [--after JOBID] [--skip-smoke] [--time HH:MM:SS] [--exclusive] -- <command ...>
+    (--exclusive: the whole node, for timing measurements that other jobs on the node would disturb)
     python slurm/submit.py <purpose> -- <command 1> ::: <command 2> ::: ...   # steps in order, one queue slot
     python slurm/submit.py --status                 # every chain: status, segments, jobs
     python slurm/submit.py --resume <chain.json>    # resubmit a stopped / cancelled / needs-resume chain
@@ -222,7 +223,8 @@ def main() -> None:
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = CHAINS / f"{purpose}-{stamp}.json"
     doc = {"purpose": purpose, "kind": kind, "cmd": steps[0], "steps": steps, "step": 0, "time": time_limit,
-           "sbatch": sbatch_opts(s, kind, purpose, time_limit), "after": after, "segment": 1,
+           "sbatch": sbatch_opts(s, kind, purpose, time_limit) + (["--exclusive"] if "--exclusive" in opts else []),
+           "after": after, "segment": 1,
            "max_segments": int(s.get("MAX_SEGMENTS", 60)), "jobs": [], "dependents": [], "status": "new",
            "smoke_skipped": skip if kind == "gpu" else None, "created": stamp}
     path.write_text(json.dumps(doc, indent=1))

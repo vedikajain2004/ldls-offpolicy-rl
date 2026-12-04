@@ -44,7 +44,8 @@ from rl.envutil import read_jsonl  # noqa: E402
 SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 NEUTRAL = "#8c8c8c"
 # colour = method (fixed slot order); the round is shown by line style / label, never by a new hue
-METHOD_COLOR = {"base": NEUTRAL, "dpo": SLOTS[0], "pg": SLOTS[1], "naive": SLOTS[2], "kto": SLOTS[3], "async": SLOTS[4]}
+METHOD_COLOR = {"base": NEUTRAL, "dpo": SLOTS[0], "pg": SLOTS[1], "naive": SLOTS[2], "kto": SLOTS[3], "async": SLOTS[4],
+                "async2": SLOTS[4], "sft": SLOTS[5]}
 ROUND_STYLE = {"r1": "-", "r2": "--", "r3": ":", "r4": "-."}
 
 
@@ -308,8 +309,9 @@ def fig_heldout():
     if not res:
         return skip("held-out table", d)
     pref = ("base", "dpo-r1", "pg-r1", "naive-r1", "kto-r1", "kto-pairs-r1", "kto-signal-r1", "pgnostd-r1",
-            "dpo-r2", "pg-r2", "dpo-r3", "pg-r3")
-    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith("twoshot"))
+            "pg-r1-attn", "sft-r1", "dpo-r2", "pg-r2", "pg-r2-nostale", "dpo-r3", "pg-r3", "async-v12", "async2-v12")
+    # the same models re-run (new environment, reproducibility) are in analysis.json:ablations, not in the figure
+    order = [n for n in pref if n in res] + sorted(n for n in res if n not in pref and not n.endswith(("twoshot", "-repro", "-env2")))
     boot = {k: task_bootstrap(res, order, k) for k in ("pass@1", "pass@8")}
     fig, axs = plt.subplots(1, 2, figsize=(max(7.5, 0.62 * len(order) * 2), 2.9), sharey=False)
     for ax, k in zip(axs, ("pass@1", "pass@8")):
@@ -470,18 +472,175 @@ def fig_async(root: Path):
         skip("async lag / ESS", root / "async" / "log.jsonl")
 
 
+# ------------------------------------------------------------------------------------------- Q4 family question
+def _gguf_bytes() -> float:
+    for f in sorted((config.OUTPUT_ROOT / "models" / "gguf").glob(f"BUILD_INFO*{config.MODEL_TAG}*.json")):
+        b = json.loads(f.read_text()).get("gguf_quant_bytes")
+        if b:
+            return float(b)
+    return float(config.P1_WEIGHT_BYTES)
+
+
+def _node_bandwidth() -> tuple[float | None, dict]:
+    f = config.OUTPUT_ROOT / "results" / "bench_stream.json"
+    if not f.exists():
+        return None, {}
+    d = json.loads(f.read_text())
+    best = max(d["runs"], key=lambda r: r["threads"])
+    return best["triad_GBs"] * 1e9, d
+
+
+def fig_family():
+    """Dense family: batched decode is memory-bound, so how much does sampling G sequences together gain over
+    G separate runs? Measured on the CPU node that sampled (A1, with and without the unified KV layout),
+    against a roofline built from that node's STREAM bandwidth."""
+    gs = config.RESULTS_DIR / "bench_gsweep.csv"
+    if not gs.exists():
+        return skip("G sweep (family question)", gs)
+    rows = list(csv.DictReader(gs.open()))
+    meas: dict = {}
+    for r in rows:
+        v = "A1 unified KV" if "unified" in r["config"] else "A1"
+        meas.setdefault(v, {}).setdefault(int(r["G"]), []).append(float(r["decode_tok_per_s"]))
+    meas = {v: {g: float(np.mean(x)) for g, x in sorted(d.items())} for v, d in meas.items()}
+    gen = float(np.mean([float(r["mean_completion_tokens"]) for r in rows]))
+    ctx = 600 + gen / 2                                   # prompt + half the generated length, on average
+    kv_tok = config.KV_BYTES_PER_TOKEN * (2 if config.ENGINE["kv_f32"] else 1)
+    W = _gguf_bytes()
+    B, stream = _node_bandwidth()
+    Gs = sorted({g for d in meas.values() for g in d})
+    pred = lambda bw, G: G * bw / (W + G * ctx * kv_tok)  # noqa: E731
+    fig, axs = plt.subplots(1, 2, figsize=(9, 3.0))
+    for i, (v, d) in enumerate(meas.items()):
+        axs[0].plot(list(d), list(d.values()), marker="o", color=SLOTS[i], label=f"measured, {v}")
+        axs[1].plot(list(d), [d[g] / d[min(d)] for g in d], marker="o", color=SLOTS[i], label=f"measured, {v}")
+    if B:
+        axs[0].plot(Gs, [pred(B, g) for g in Gs], color=TEXT2, linestyle="--", label="roofline, node bandwidth")
+        axs[1].plot(Gs, [pred(B, g) / pred(B, 1) for g in Gs], color=TEXT2, linestyle="--", label="roofline")
+    axs[1].plot(Gs, Gs, color=NEUTRAL, linestyle=":", label="ideal: G×")
+    for ax in axs:
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(Gs, [str(g) for g in Gs])
+        ax.set_xlabel("G (sequences decoded together)")
+    axs[0].set_title("Decode throughput (tokens/s, all sequences)", loc="left")
+    axs[1].set_title("Gain over G separate runs", loc="left")
+    axs[0].legend(fontsize=7)
+    axs[1].legend(fontsize=7)
+    save(fig, "fig_family_gsweep.png")
+    OUT["q4_family"] = {
+        "node": {k: stream.get(k) for k in ("host", "cpu", "sockets", "allocated_cpus")} if stream else None,
+        "node_triad_GBs": B / 1e9 if B else None, "laptop_triad_GBs_P1": config.P1_STREAM_GBS,
+        "gguf_bytes": W, "kv_bytes_per_token": kv_tok, "context_tokens": ctx,
+        "measured_decode_tok_s": meas,
+        "measured_gain_vs_separate": {v: {g: d[g] / d[min(d)] for g in d} for v, d in meas.items()},
+        "roofline_node": {g: {"tok_s": pred(B, g), "gain": pred(B, g) / pred(B, 1)} for g in Gs} if B else None,
+        "roofline_laptop": {g: {"tok_s": pred(config.P1_STREAM_GBS * 1e9, g)} for g in Gs},
+        "note": "decode only (prefill and the shared-prefix saving are in bench_sampler.csv); the roofline reads "
+                "the weights once per step plus every sequence's own KV, and ignores compute",
+    }
+
+
+# ------------------------------------------------------------------------------------------- ablations (Q2, Q4, Q5, ...)
+def _paired(res: dict, a: str, b: str, k: str = "pass@1", n_boot: int = 5000, seed: int = 1) -> dict | None:
+    """b - a over the same held-out tasks, with a 95% bootstrap interval over tasks."""
+    if a not in res or b not in res:
+        return None
+    pa = {t["task_id"]: t[k] for t in res[a]["per_task"]}
+    pb = {t["task_id"]: t[k] for t in res[b]["per_task"]}
+    ids = sorted(set(pa) & set(pb))
+    d = np.array([pb[t] - pa[t] for t in ids])
+    m = d[np.random.default_rng(seed).integers(0, len(d), size=(n_boot, len(d)))].mean(1)
+    return {"a": a, "b": b, "a_pass@1": float(np.mean([pa[t] for t in ids])), "b_pass@1": float(np.mean([pb[t] for t in ids])),
+            "b_minus_a": float(d.mean()), "ci95": [float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))]}
+
+
+def _run(runs: Path, name: str) -> dict:
+    d = runs / name
+    if not d.exists():
+        return {}
+    cfg = json.loads((d / "config.json").read_text()) if (d / "config.json").exists() else {}
+    sm = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else {}
+    log = load_log(d)
+    out = {"trainable_params": cfg.get("trainable_params"), "lora_modules": cfg.get("lora_modules"),
+           "steps": sm.get("steps"), "minutes": sm.get("minutes"), "peak_gpu_mem_gb": sm.get("peak_gpu_mem_gb"),
+           "completions_used": sm.get("completions_used"), "stale_completions_used": sm.get("stale_completions_used"),
+           "groups_with_signal": sm.get("groups_with_signal")}
+    if log:
+        out.update({"sec_per_step": float(np.mean([x["sec"] for x in log])), "final_kl": log[-1].get("kl"),
+                    "mean_clip_frac": float(np.mean([x.get("clip_frac", 0) for x in log])),
+                    "mean_w": float(np.mean([x.get("mean_w", 1) for x in log]))})
+    return out
+
+
+def ablations(runs: Path):
+    d = config.RESULTS_DIR / "eval"
+    res = {p.stem: json.loads(p.read_text()) for p in d.glob("*.json")} if d.exists() else {}
+    res = {n: r for n, r in res.items() if "per_task" in r}
+    if not res:
+        return skip("ablations", d)
+    pairs = {
+        "q2_stale_data_round2": ("pg-r2-nostale", "pg-r2-env2", "r2_pg_nostale", "r2_pg_env2"),
+        "q4_lora_targets": ("pg-r1-attn", "pg-r1-env2", "r1_pg_attn", "r1_pg_env2"),
+        "q5_std_norm": ("pgnostd-r1", "pg-r1", "r1_pg_nostd", "r1_pg"),
+        "env_change_round1": ("pg-r1", "pg-r1-env2", "r1_pg", "r1_pg_env2"),
+        "env_change_round2": ("pg-r2", "pg-r2-env2", "r2_pg", "r2_pg_env2"),
+        "sft_vs_b2_round1": ("sft-r1", "pg-r1", None, "r1_pg"),
+        "sft_vs_dpo_round1": ("sft-r1", "dpo-r1", None, "r1_dpo"),
+    }
+    out = {}
+    for k, (a, b, ra, rb) in pairs.items():
+        p = _paired(res, a, b)
+        if p is None:
+            continue
+        out[k] = {**p, "runs": {a: _run(runs, ra) if ra else None, b: _run(runs, rb) if rb else None}}
+    sft = runs / "sft_r1" / "summary.json"
+    if sft.exists():
+        out["sft_run"] = json.loads(sft.read_text())
+    # the six held-out evaluations re-run from scratch (same seeds): do the per-task results repeat?
+    rep = {}
+    for n in ("base", "dpo-r1", "pg-r1", "naive-r1", "dpo-r2", "pg-r2"):
+        if n in res and f"{n}-repro" in res:
+            a = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[n]["per_task"]}
+            b = {t["task_id"]: (t["pass@1"], t["pass@8"]) for t in res[f"{n}-repro"]["per_task"]}
+            same = sum(a[t] == b.get(t) for t in a)
+            rep[n] = {"tasks": len(a), "identical_tasks": same, "pass@1": [res[n]["pass@1"], res[f"{n}-repro"]["pass@1"]],
+                      "pass@8": [res[n]["pass@8"], res[f"{n}-repro"]["pass@8"]]}
+    if rep:
+        out["reproducibility_rerun"] = rep
+    OUT["ablations"] = out
+    # one figure: each comparison as a paired difference with its interval
+    keys = [k for k in pairs if k in out]
+    if keys:
+        fig, ax = plt.subplots(figsize=(7.5, 0.45 * len(keys) + 0.9))
+        for i, k in enumerate(keys):
+            o = out[k]
+            ax.errorbar([o["b_minus_a"]], [i], xerr=[[o["b_minus_a"] - o["ci95"][0]], [o["ci95"][1] - o["b_minus_a"]]],
+                        fmt="o", color=SLOTS[1], ecolor=TEXT2, capsize=3)
+            ax.text(o["ci95"][1] + 0.01, i, f"{o['b']} − {o['a']}: {o['b_minus_a']:+.3f}", va="center", fontsize=7, color=TEXT)
+        ax.axvline(0, color=NEUTRAL, linewidth=0.8)
+        ax.set_yticks(range(len(keys)), [k.replace("_", " ") for k in keys], fontsize=7)
+        ax.invert_yaxis()
+        ax.set_xlabel("difference in held-out pass@1 (95% bootstrap over tasks)")
+        ax.set_title("Ablations: paired differences on the same 40 held-out tasks", loc="left")
+        ax.grid(axis="y", visible=False)
+        save(fig, "fig_ablations.png")
+
+
 # ------------------------------------------------------------------------------------------- Q4 roofline
 def roofline():
-    """Dense-family question with the Project 1 numbers: batched decode reads the weights once per step."""
-    B = config.P1_STREAM_GBS * 1e9
-    W = config.P1_WEIGHT_BYTES
+    """Batched decode reads the weights once per step: predicted tokens/s by G, with the bandwidth of the node
+    that sampled when it has been measured (results/bench_stream.json), else the Project 1 laptop's."""
+    Bn, _ = _node_bandwidth()
+    B = Bn or config.P1_STREAM_GBS * 1e9
+    W = _gguf_bytes()
     kv_tok = config.KV_BYTES_PER_TOKEN * (2 if config.ENGINE["kv_f32"] else 1)
     ctx = 600 + 150                                       # shared prefix + typical generated length
     rows = {}
     for G in (1, 2, 4, 8, 16):
         bytes_step = W + G * ctx * kv_tok                   # weights once + every sequence's own KV
         rows[G] = {"tokens_per_s_pred": G * B / bytes_step, "speedup_vs_G1": (G * B / bytes_step) / (B / (W + ctx * kv_tok))}
-    OUT["q4_roofline_prediction"] = {"stream_GBs": config.P1_STREAM_GBS, "weight_GB": W / 1e9,
+    OUT["q4_roofline_prediction"] = {"stream_GBs": B / 1e9, "bandwidth_source": "node STREAM triad" if Bn else "Project 1 laptop",
+                                     "weight_GB": W / 1e9,
                                      "kv_bytes_per_token": kv_tok, "context_tokens": ctx, "by_G": rows,
                                      "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and "
                                              "the grammar mask; compare with results/bench_sampler.csv"}
@@ -532,6 +691,8 @@ def main() -> None:
     fig_pass_vs_round()
     fig_kto(runs)
     fig_async(root)
+    fig_family()
+    ablations(runs)
     roofline()
     compare_1b_3b()
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)

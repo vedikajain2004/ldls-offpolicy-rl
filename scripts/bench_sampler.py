@@ -85,6 +85,14 @@ def main() -> None:
                 tot += 1
                 same += a == b
         r["identical_to_naive"] = same / tot
+    # every configuration must have sampled the same prompts (same few-shot block, model and chat date), or the
+    # comparison mixes prompt effects into the sampler's: refuse to write a table from mixed runs
+    keys = {}
+    for r in rows:
+        sj = json.loads(Path(r["file"]).with_suffix(".sampler.json").read_text())
+        keys.setdefault((sj.get("env", {}).get("fewshot_k"), sj.get("model_sha256"), sj.get("chat_date")), []).append(r["config"])
+    if len(keys) > 1:
+        sys.exit(f"configurations sampled different prompts or models: {keys}")
     config.RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     with (config.RESULTS_DIR / ("bench_gsweep.csv" if args.g_sweep else "bench_sampler.csv")).open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

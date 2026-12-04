@@ -226,7 +226,10 @@ def main() -> None:
            "sbatch": sbatch_opts(s, kind, purpose, time_limit) + (["--exclusive"] if "--exclusive" in opts else []),
            "after": after, "segment": 1,
            "max_segments": int(s.get("MAX_SEGMENTS", 60)), "jobs": [], "dependents": [], "status": "new",
-           "smoke_skipped": skip if kind == "gpu" else None, "created": stamp}
+           "smoke_skipped": skip if kind == "gpu" else None, "created": stamp,
+           # the project's RL_* settings at submission: every segment runs with exactly these, so a chain resumed
+           # from a shell with other settings (e.g. RL_FEWSHOT=2 left over) does not change what it measures
+           "rl_env": chainlib.rl_env(os.environ)}
     path.write_text(json.dumps(doc, indent=1))
     try:
         job = submit_chain(path)

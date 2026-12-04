@@ -107,12 +107,24 @@ def clean_env() -> dict:
     return {k: v for k, v in os.environ.items() if not (k.startswith("SLURM_") or k.startswith("SBATCH_"))}
 
 
+RUNTIME_RL_VARS = ("RL_PROGRESS_FILE", "RL_DEADLINE", "RL_NEXT_STEP_MIN_S")   # set per job, never part of a chain
+
+
+def rl_env(environ) -> dict:
+    """The RL_* settings that define what a chain computes (model, few-shot prompt, threads, ...)."""
+    return {k: v for k, v in environ.items() if k.startswith("RL_") and k not in RUNTIME_RL_VARS}
+
+
 def sbatch(doc: dict, chain: Path, env: dict | None = None) -> str:
     args = ["sbatch", "--parsable", *doc["sbatch"]]
     if doc.get("after"):
         args.append(f"--dependency=afterok:{doc['after']}")
+    env = dict(env or os.environ)
+    if "rl_env" in doc:                     # sbatch exports this environment: give it the chain's own RL_* settings
+        env = {k: v for k, v in env.items() if not k.startswith("RL_") or k in RUNTIME_RL_VARS}
+        env.update(doc["rl_env"])
     r = subprocess.run([*args, str(ROOT / "slurm" / "job.sbatch"), str(chain)], cwd=ROOT, stdin=subprocess.DEVNULL,
-                       env=env or os.environ.copy(), capture_output=True, text=True)
+                       env=env, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"sbatch failed: {r.stderr.strip() or r.stdout.strip()}")
     return r.stdout.strip().split(";")[0]

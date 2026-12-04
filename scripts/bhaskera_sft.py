@@ -176,13 +176,8 @@ def main() -> None:
         runctl.exit_incomplete("Bhaskera training cut by the time limit; it resumes from its checkpoint")
     if rc != 0:
         sys.exit(f"Bhaskera training failed (rc={rc}); see {out / 'bhaskera_train.log'}")
-    # Bhaskera's exporter calls torch.distributed.checkpoint.load(..., no_dist=True), an argument torch 2.6 (the
-    # course environment since 4 Dec) does not have; without a process group, 2.6 loads without one anyway, so a
-    # one-line shim drops the argument and runs Bhaskera's exporter unchanged
-    shim = ("import sys, torch.distributed.checkpoint as d; _load = d.load; "
-            "d.load = lambda *a, no_dist=None, **k: _load(*a, **k); "
-            "from bhaskera.launcher import export; sys.exit(export.main(sys.argv[1:]))")
-    exp = [sys.executable, "-c", shim, "--config", str(cfg_path), "--latest",
+    # Bhaskera's exporter, through scripts/bhaskera_export.py (a shim for torch 2.6, see there)
+    exp = [sys.executable, str(config.ROOT / "scripts" / "bhaskera_export.py"), "--config", str(cfg_path), "--latest",
            "--out", str(out / "adapter"), "--lora", "adapter"]
     print("+", " ".join(exp), flush=True)
     subprocess.run(exp, check=True, env=env)

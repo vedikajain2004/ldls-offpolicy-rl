@@ -43,7 +43,8 @@ $T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through \texttt{
 \texttt{--lora} on the Q4\_K\_M base (C5 path A).
 
 \textbf{Machines.} Sampling and evaluation ran on PARAM Rudra CPU nodes instead of laptops (2$\times$ Xeon Gold
-6240R, 48 cores, STREAM triad 163\,GB/s, peak RSS $\le$ 2.2\,GB per sampler), training on one A100 80\,GB per job,
+6240R, 48 cores, STREAM triad 163\,GB/s; peak RSS per sampler process at most 2.9\,GB for 1B and 4.0\,GB for 3B,
+within Project 1's 4.5\,GB, no swapping), training on one A100 80\,GB per job,
 at most 40 minutes. Every job is a resumable chain: steps checkpoint every few minutes, a time-limit warning ends
 the step cleanly (exit 99) and the next segment resumes, and lost jobs are requeued. Each GPU job first passed a
 CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, failures included.
@@ -56,7 +57,7 @@ Checked against Meta's release once access came (\texttt{compare\_checkpoints.py
 byte-identical for 1B and 3B, and so are the vocabulary, the chat template and the token ids of all 252 prompts; the
 copy's config only adds a padding token. The Q4\_K\_M GGUF rebuilt from Meta's files has identical tensors and lacks
 only that padding entry, and evaluating with it reproduces the held-out results task for task (the six required
-models and round 3; 3B base and DPO); those held-out completions are in the repository.
+models and round 3; 3B base and DPO); the held-out completions of the eight 1B runs are in the repository.
 
 \textbf{Deviations.} The shared Python environment on Rudra changed during the project (torch 2.6, transformers 5.11,
 peft 0.22, no TRL). The late ablations (marked $^*$ in Table~\ref{tab:heldout}) were therefore compared only with

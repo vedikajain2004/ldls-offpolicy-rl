@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +20,34 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config  # noqa: E402
 from rl import envutil  # noqa: E402
+
+
+_SP_STUB = '''"""Stand-in for sentencepiece, which the shared environment lacks (written by scripts/build_gguf.py).
+
+llama.cpp's converter imports SentencePieceProcessor before it looks for tokenizer.model. Llama 3 has no
+tokenizer.model, so the converter then raises FileNotFoundError and falls back to the BPE vocabulary in
+tokenizer.json: the import is all it needs. If a model did have tokenizer.model, this class stops the
+conversion instead of producing a wrong vocabulary.
+"""
+
+
+class SentencePieceProcessor:
+    def __init__(self, *args, **kwargs):
+        raise ImportError("sentencepiece is not installed; this model needs it (it has a tokenizer.model)")
+'''
+
+
+def converter_env(stub_root: Path) -> dict:
+    """The converter's environment: sentencepiece, or the stand-in above when it is not installed."""
+    env = dict(os.environ)
+    try:
+        import sentencepiece  # noqa: F401
+    except ImportError:
+        (stub_root / "sentencepiece").mkdir(parents=True, exist_ok=True)
+        (stub_root / "sentencepiece" / "__init__.py").write_text(_SP_STUB)
+        env["PYTHONPATH"] = str(stub_root) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        print("note: sentencepiece is not installed; using a stand-in (Llama 3 uses the BPE vocabulary)")
+    return env
 
 
 def main() -> None:
@@ -35,8 +65,12 @@ def main() -> None:
 
     if args.stage in ("all", "convert"):
         part = config.GGUF_BF16.with_suffix(".part")          # a step cut off by the time limit leaves no BF16 file
-        subprocess.check_call([sys.executable, config.LLAMA_CPP_DIR / "convert_hf_to_gguf.py", hf,
-                               "--outtype", "bf16", "--outfile", part])
+        stub = config.GGUF_DIR / ".sentencepiece_stub"
+        try:
+            subprocess.check_call([sys.executable, config.LLAMA_CPP_DIR / "convert_hf_to_gguf.py", hf,
+                                   "--outtype", "bf16", "--outfile", part], env=converter_env(stub))
+        finally:
+            shutil.rmtree(stub, ignore_errors=True)
         part.replace(config.GGUF_BF16)
         if args.stage == "convert":
             print(f"wrote {config.GGUF_BF16}")

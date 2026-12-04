@@ -153,6 +153,10 @@ def table(s, x, y, w, rows, col_w, size=12):
     return shape
 
 
+ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Harsh Sharma: "
+         "evaluation and benchmark runs on PARAM Rudra, GPU budget  ·  Apoorva Chaudhary: figures, report and slides")
+
+
 def f(n, k="pass@1", d=3):
     return f"{HB[n][k]:.{d}f}" if n in HB else "?"
 
@@ -185,6 +189,7 @@ def main():
                                      f"DPO and an importance-weighted clipped policy gradient (B2). Held-out pass@1: "
                                      f"{HB['base']['pass@1']:.2f} → {HB['dpo-r3']['pass@1']:.2f} in three rounds.",
                                      18, False, MSO_THEME_COLOR.BACKGROUND_1, 0)])
+    textbox(s, 0.5, 4.5, 9.0, 0.45, [(ROLES, 11, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
     # 2 setup
     s = add_slide(prs, "CONTENT", "Setup", sld,

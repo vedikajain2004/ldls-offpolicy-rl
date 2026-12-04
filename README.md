@@ -3,6 +3,11 @@
 Dense family: **meta-llama/Llama-3.2-1B-Instruct** · environment: **campus text-to-SQL (Lec27)** ·
 A2 option: **(a) grammar-constrained decoding** · engine: llama.cpp `2bc46ba` (same commit as Project 1)
 
+**Team.** Vedika Jain, project and RL lead: the CPU sampler (A1, A2) and GGUF round trip, both losses and checks
+C1–C5, training and the rounds, the analysis questions and the bonus parts · Harsh Sharma: the evaluation and
+benchmark runs on PARAM Rudra and the GPU budget · Apoorva Chaudhary: the figures and the assembly of the report and
+slides.
+
 The loop: a Param Rudra CPU node samples with a Q4_K_M llama.cpp model (behaviour policy **μ**), the Lec27
 verifier scores, an A100 trains a LoRA on the bf16 model (**π_θ**) with DPO and an importance-weighted clipped
 policy gradient, the adapter goes back to GGUF, and the CPU node samples again. The GPU never samples. Every

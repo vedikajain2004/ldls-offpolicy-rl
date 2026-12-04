@@ -1,0 +1,25 @@
+{
+ "beta_0.02": {
+  "clip_frac": 0.0,
+  "mean_w": 1.0,
+  "max_abs_grad_diff": 0.0,
+  "grad_scale": 0.11315996443590848,
+  "max_abs_grad_diff_microbatch": 4.163336342344337e-17,
+  "beta": 0.02
+ },
+ "beta_0": {
+  "clip_frac": 0.0,
+  "mean_w": 1.0,
+  "max_abs_grad_diff": 0.0,
+  "grad_scale": 0.11315996443590848,
+  "max_abs_grad_diff_microbatch": 4.163336342344337e-17,
+  "beta": 0.0
+ },
+ "pass": true,
+ "environment": {
+  "host": "rpcn042",
+  "python": "3.12.16",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.11.0"
+ }
+}

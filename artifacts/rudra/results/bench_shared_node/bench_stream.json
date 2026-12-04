@@ -1,0 +1,10 @@
+{"host": "rpcn142", "cpu": "Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz",
+ "sockets": "2", "allocated_cpus": 48, "runs": [
+{"threads": 1, "elements": 100000000, "triad_GBs": 13.19, "best_s": 0.18196, "check": 56.0}
+,
+{"threads": 8, "elements": 100000000, "triad_GBs": 98.27, "best_s": 0.02442, "check": 56.0}
+,
+{"threads": 24, "elements": 100000000, "triad_GBs": 159.00, "best_s": 0.01509, "check": 56.0}
+,
+{"threads": 48, "elements": 100000000, "triad_GBs": 162.17, "best_s": 0.01480, "check": 56.0}
+]}

@@ -1,0 +1,216 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 817549
+SLURM_JOB_NAME = rl-checks-env2
+SLURM_JOB_NODELIST = rpcn042
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 3859114
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 3859114
+==========================================
+[env] python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, peft 0.22.0, accelerate 1.16.0, bitsandbytes 0.48.2, bhaskera ok
+== job 817549 on rpcn042 (restart 0): checks-env2 (cpu), segment 1, step 1/4
+== deadline 2026-12-04 18:40:38 (squeue time left: 38:00)
++ env RL_TINY=1 python tests/test_c2_toy_bandit.py
+{
+ "mu": [
+  0.4,
+  0.25,
+  0.2,
+  0.05,
+  0.1
+ ],
+ "reward": [
+  0.0,
+  0.0,
+  0.0,
+  1.0,
+  0.0
+ ],
+ "B2": {
+  "final_probs": [
+   0.0024,
+   0.0025,
+   0.0025,
+   0.9902,
+   0.0024
+  ],
+  "p_best": 0.9901886582374573,
+  "p_best_curve": [
+   0.272295206785202,
+   0.9143552780151367,
+   0.9692937135696411,
+   0.9804665446281433,
+   0.9854965806007385,
+   0.9886655807495117
+  ]
+ },
+ "naive_B2": {
+  "final_probs": [
+   0.284,
+   0.1973,
+   0.1549,
+   0.284,
+   0.0799
+  ],
+  "p_best": 0.2839500904083252,
+  "p_best_curve": [
+   0.21121157705783844,
+   0.2692680358886719,
+   0.2839500904083252,
+   0.2839500904083252,
+   0.2839500904083252,
+   0.2839500904083252
+  ]
+ },
+ "DPO": {
+  "final_probs": [
+   0.0,
+   0.0001,
+   0.0001,
+   0.9994,
+   0.0003
+  ],
+  "argmax": 3,
+  "p_best": 0.9993770718574524,
+  "final_pref_accuracy": NaN
+ },
+ "extra_graded_reward": {
+  "reward": [
+   0.0,
+   0.3,
+   0.1,
+   1.0,
+   0.5
+  ],
+  "B2_C2": {
+   "final_probs": [
+    0.0019,
+    0.2245,
+    0.0028,
+    0.284,
+    0.4869
+   ],
+   "p_best": 0.283971905708313,
+   "p_best_curve": [
+    0.24342729151248932,
+    0.2740122079849243,
+    0.3625754714012146,
+    0.2855919301509857,
+    0.25230923295021057,
+    0.3121400773525238
+   ]
+  },
+  "B2_no_truncation": {
+   "final_probs": [
+    0.0001,
+    0.0003,
+    0.0001,
+    0.9987,
+    0.0007
+   ],
+   "p_best": 0.998701810836792,
+   "p_best_curve": [
+    0.24844931066036224,
+    0.9478139281272888,
+    0.9914820194244385,
+    0.9947665929794312,
+    0.9961644411087036,
+    0.9970146417617798,
+    0.9974150657653809,
+    0.9975887537002563,
+    0.9979966282844543,
+    0.9982776641845703,
+    0.998433530330658,
+    0.998562753200531
+   ]
+  }
+ },
+ "pass": true,
+ "environment": {
+  "host": "rpcn042",
+  "python": "3.12.16",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.11.0"
+ }
+}
+C2 PASS
++ env RL_TINY=1 python tests/test_c3_dpo_reference.py
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+{
+ "n_pairs": 8,
+ "loss_when_pi_equals_ref": 0.6931471824645996,
+ "log2": 0.6931471805599453,
+ "trl": "not installed in this environment; the TRL comparison runs where TRL is (README section 6)",
+ "trl_compared": false,
+ "environment": {
+  "host": "rpcn042",
+  "python": "3.12.16",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.11.0"
+ },
+ "pass": true
+}
+C3 PASS
++ env RL_TINY=1 python tests/test_c4_onpolicy_limit.py
+{
+ "beta_0.02": {
+  "clip_frac": 0.0,
+  "mean_w": 1.0,
+  "max_abs_grad_diff": 0.0,
+  "grad_scale": 0.11315996443590848,
+  "max_abs_grad_diff_microbatch": 4.163336342344337e-17,
+  "beta": 0.02
+ },
+ "beta_0": {
+  "clip_frac": 0.0,
+  "mean_w": 1.0,
+  "max_abs_grad_diff": 0.0,
+  "grad_scale": 0.11315996443590848,
+  "max_abs_grad_diff_microbatch": 4.163336342344337e-17,
+  "beta": 0.0
+ },
+ "pass": true,
+ "environment": {
+  "host": "rpcn042",
+  "python": "3.12.16",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.11.0"
+ }
+}
+C4 PASS
++ env RL_TINY=1 python tests/test_kto.py
+{
+ "equal_policies": {
+  "loss": 0.625,
+  "expected": 0.625,
+  "abs_diff": 0.0
+ },
+ "bandit": {
+  "final_probs": [
+   0.0038,
+   0.0083,
+   0.0107,
+   0.9588,
+   0.0184
+  ],
+  "argmax": 3,
+  "p_best": 0.9587693810462952
+ },
+ "trl": "not installed in this environment; compared where TRL is",
+ "trl_compared": false,
+ "pass": true,
+ "environment": {
+  "host": "rpcn042",
+  "python": "3.12.16",
+  "torch": "2.6.0+cu124",
+  "transformers": "5.11.0"
+ }
+}
+KTO check PASS
+== exit 0 after 2 min

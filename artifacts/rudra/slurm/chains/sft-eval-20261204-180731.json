@@ -1,0 +1,59 @@
+{
+ "purpose": "sft-eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "sft-r1",
+  "--lora",
+  "runs/sft_r1/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "sft-r1",
+   "--lora",
+   "runs/sft_r1/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 2,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-sft-eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "817556",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817558"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261204-180731",
+ "history": [
+  {
+   "job": "817558",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 5.3,
+   "units": 2
+  }
+ ]
+}

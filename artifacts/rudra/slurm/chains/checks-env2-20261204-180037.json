@@ -1,0 +1,64 @@
+{
+ "purpose": "checks-env2",
+ "kind": "cpu",
+ "cmd": [
+  "env",
+  "RL_TINY=1",
+  "python",
+  "tests/test_c2_toy_bandit.py"
+ ],
+ "steps": [
+  [
+   "env",
+   "RL_TINY=1",
+   "python",
+   "tests/test_c2_toy_bandit.py"
+  ],
+  [
+   "env",
+   "RL_TINY=1",
+   "python",
+   "tests/test_c3_dpo_reference.py"
+  ],
+  [
+   "env",
+   "RL_TINY=1",
+   "python",
+   "tests/test_c4_onpolicy_limit.py"
+  ],
+  [
+   "env",
+   "RL_TINY=1",
+   "python",
+   "tests/test_kto.py"
+  ]
+ ],
+ "step": 4,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-checks-env2",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817549"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261204-180037",
+ "history": [
+  {
+   "job": "817549",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 2.7,
+   "units": 4
+  }
+ ]
+}

@@ -331,12 +331,21 @@ def fig_heldout():
     labels = {"base": "base", "dpo": "DPO", "pg": "B2", "naive": "naive B2", "kto": "KTO", "async": "async B2", "pgnostd": "B2, no std-norm"}
     axs[1].legend(handles=[Patch(color=METHOD_COLOR.get(m, SLOTS[5]), label=labels.get(m, m)) for m in used], fontsize=7)
     save(fig, "fig_heldout.png")
-    OUT["heldout"] = {n: {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"],
-                          "format_ok": res[n].get("format_ok"), "length_capped": res[n].get("length_capped"),
-                          "mean_tokens": res[n].get("mean_tokens"),
-                          "pass@1_ci95": boot["pass@1"][n]["ci95"], "pass@8_ci95": boot["pass@8"][n]["ci95"],
-                          "pass@1_minus_base": boot["pass@1"][n].get("minus_base"),
-                          "pass@1_minus_base_ci95": boot["pass@1"][n].get("minus_base_ci95")} for n in order}
+
+    def record(n, bt):
+        return {"pass@1": res[n]["pass@1"], "pass@8": res[n]["pass@8"], "by_tier": res[n]["by_tier"],
+                "format_ok": res[n].get("format_ok"), "length_capped": res[n].get("length_capped"),
+                "mean_tokens": res[n].get("mean_tokens"),
+                "pass@1_ci95": bt["pass@1"][n]["ci95"], "pass@8_ci95": bt["pass@8"][n]["ci95"],
+                "pass@1_minus_base": bt["pass@1"][n].get("minus_base"),
+                "pass@1_minus_base_ci95": bt["pass@1"][n].get("minus_base_ci95")}
+    OUT["heldout"] = {n: record(n, boot) for n in order}
+    # models re-trained after the shared environment changed (R6): the reference points of the late ablations
+    rerun = sorted(n for n in res if n.endswith("-env2"))
+    if rerun:
+        ro = (["base"] if "base" in res else []) + rerun
+        rboot = {k: task_bootstrap(res, ro, k) for k in ("pass@1", "pass@8")}
+        OUT["heldout_rerun"] = {n: record(n, rboot) for n in rerun}
 
 
 # ------------------------------------------------------------------------------------------- bonus figures

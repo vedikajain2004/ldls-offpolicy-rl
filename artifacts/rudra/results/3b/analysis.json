@@ -204,31 +204,33 @@
    "1": 0.4203125
   }
  },
+ "ablations": {},
  "q4_roofline_prediction": {
-  "stream_GBs": 33.3,
+  "stream_GBs": 162.94,
+  "bandwidth_source": "node STREAM triad",
   "weight_GB": 2.018181818181818,
   "kv_bytes_per_token": 229376,
   "context_tokens": 750,
   "by_G": {
    "1": {
-    "tokens_per_s_pred": 15.203995027135582,
+    "tokens_per_s_pred": 74.39456305469886,
     "speedup_vs_G1": 1.0
    },
    "2": {
-    "tokens_per_s_pred": 28.193509535455934,
-    "speedup_vs_G1": 1.854348773801695
+    "tokens_per_s_pred": 137.9534667779937,
+    "speedup_vs_G1": 1.8543487738016946
    },
    "4": {
-    "tokens_per_s_pred": 49.2183116305168,
-    "speedup_vs_G1": 3.2371959832053094
+    "tokens_per_s_pred": 240.82978069298525,
+    "speedup_vs_G1": 3.237195983205309
    },
    "8": {
-    "tokens_per_s_pred": 78.48133159873092,
+    "tokens_per_s_pred": 384.01646158249906,
     "speedup_vs_G1": 5.161888796902398
    },
    "16": {
-    "tokens_per_s_pred": 111.68186857211849,
-    "speedup_vs_G1": 7.345560714324915
+    "tokens_per_s_pred": 546.4697797339636,
+    "speedup_vs_G1": 7.345560714324914
    }
   },
   "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and the grammar mask; compare with results/bench_sampler.csv"

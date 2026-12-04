@@ -13,7 +13,6 @@ third_party/*
 *.gguf
 *.pt
 *.sha256
-/gpu_budget.csv
 /slurm/logs/
 /slurm/smoke/
 /slurm/chains/

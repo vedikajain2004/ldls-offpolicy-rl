@@ -1,0 +1,53 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 817550
+SLURM_JOB_NAME = rl-family
+SLURM_JOB_NODELIST = rpcn142
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 3800265
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-final
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 3800265
+==========================================
+[env] python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, peft 0.22.0, accelerate 1.16.0, bitsandbytes 0.48.2, bhaskera ok
+== job 817550 on rpcn142 (restart 0): family (cpu), segment 1, step 1/2
+== deadline 2026-12-04 18:40:38 (squeue time left: 38:00)
++ bash scripts/bench_stream.sh
+{"host": "rpcn142", "cpu": "Intel(R) Xeon(R) Gold 6240R CPU @ 2.40GHz",
+ "sockets": "2", "allocated_cpus": 48, "runs": [
+{"threads": 1, "elements": 100000000, "triad_GBs": 13.19, "best_s": 0.18196, "check": 56.0}
+,
+{"threads": 8, "elements": 100000000, "triad_GBs": 98.27, "best_s": 0.02442, "check": 56.0}
+,
+{"threads": 24, "elements": 100000000, "triad_GBs": 159.00, "best_s": 0.01509, "check": 56.0}
+,
+{"threads": 48, "elements": 100000000, "triad_GBs": 162.17, "best_s": 0.01480, "check": 56.0}
+]}
++ python scripts/bench_sampler.py --limit 10 --g-sweep 1 2 4 8 16
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_G=1_L10_N384_rep0.jsonl -G 1
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_unified_G=1_L10_N384_rep0.jsonl -G 1 --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_G=2_L10_N384_rep0.jsonl -G 2
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_unified_G=2_L10_N384_rep0.jsonl -G 2 --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_G=4_L10_N384_rep0.jsonl -G 4
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_unified_G=4_L10_N384_rep0.jsonl -G 4 --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_G=8_L10_N384_rep0.jsonl -G 8
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_unified_G=8_L10_N384_rep0.jsonl -G 8 --kv-unified
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_G=16_L10_N384_rep0.jsonl -G 16
++ /scratch/ldls-iiitd/ldls2026/master/env/bin/python /scratch/ldls-iiitd/ldls2026/group_1/rl-final/scripts/sample.py --split train --limit 10 --seed 4242 --max-new 384 --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/data/bench/A1_unified_G=16_L10_N384_rep0.jsonl -G 16 --kv-unified
+
+config            rollouts/h  prefill/task  decode tok/s  RSS GB  same as naive
+A1 G=1                   831            78          23.9    1.56              -
+A1 unified G=1          1469            78          39.2    1.51              -
+A1 G=2                  1421            78          47.3    1.62              -
+A1 unified G=2           913            78          35.3    1.54              -
+A1 G=4                  2400            78          57.0    1.76              -
+A1 unified G=4          2436            78          71.9    1.59              -
+A1 G=8                  1821            78          49.3    2.03              -
+A1 unified G=8          2776            78          78.9    1.70              -
+A1 G=16                 2421            78          67.4    2.57              -
+A1 unified G=16         2375            78          75.5    1.92              -
+== exit 0 after 21 min

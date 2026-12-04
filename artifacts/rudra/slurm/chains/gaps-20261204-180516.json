@@ -1,0 +1,131 @@
+{
+ "purpose": "gaps",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "-m",
+  "rl.prepass",
+  "--rollouts",
+  "data/r0/rollouts.jsonl",
+  "--out",
+  "data/r0/prepass_base.pt"
+ ],
+ "steps": [
+  [
+   "python",
+   "-m",
+   "rl.prepass",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--out",
+   "data/r0/prepass_base.pt"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_env2"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--targets",
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_attn"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.prepass",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "data/r0/rollouts.jsonl",
+   "--old-adapter",
+   "runs/r1_pg/adapter",
+   "--out",
+   "data/r1/prepass_r1.pt"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--init-adapter",
+   "runs/r1_pg/adapter",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--stale",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r1/prepass_r1.pt",
+   "--out",
+   "runs/r2_pg_env2"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--init-adapter",
+   "runs/r1_pg/adapter",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--prepass",
+   "data/r1/prepass_r1.pt",
+   "--out",
+   "runs/r2_pg_nostale"
+  ]
+ ],
+ "step": 6,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-gaps",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817554"
+ ],
+ "dependents": [
+  "817557"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261204-180516",
+ "history": [
+  {
+   "job": "817554",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 11.4,
+   "units": 6
+  }
+ ]
+}

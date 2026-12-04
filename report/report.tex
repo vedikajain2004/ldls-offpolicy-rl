@@ -17,7 +17,7 @@
 \begin{document}
 \title{Off-Policy RL with CPU Sampling and GPU Fine-Tuning:\\ Llama-3.2-1B on Campus Text-to-SQL}
 \author{\IEEEauthorblockN{Harsh Sharma, Apoorva Chaudhary, Vedika Jain}
-\IEEEauthorblockA{IIIT Delhi --- Large Deep Learning Systems, Final Project (dense family: Llama-3.2-1B-Instruct, campus text-to-SQL, A2 option (a))}}
+\IEEEauthorblockA{IIIT Delhi --- Large Deep Learning Systems, Final Project\\ Dense family: Llama-3.2-1B-Instruct, campus text-to-SQL, A2 option (a)}}
 \maketitle
 
 \begin{abstract}
@@ -30,7 +30,7 @@ much. Sequence-level importance weights collapse even on fresh data (ESS/N $=0.0
 weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1 rises from 0.12 to 0.22 with B2 and to
 0.37 with DPO applied to the same policy; KTO on B2's data reaches 0.31 after one round. All five checks pass, and
 the converted adapter reproduces 19/20 greedy outputs on an unquantised base. Everything ran on PARAM Rudra in
-\pend{XXX} GPU minutes.
+156 A100-minutes.
 \end{abstract}
 
 \section{Setup}
@@ -43,7 +43,7 @@ $T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through \texttt{
 \texttt{--lora} on the Q4\_K\_M base (C5 path A).
 
 \textbf{Machines.} Sampling and evaluation ran on PARAM Rudra CPU nodes instead of laptops (2$\times$ Xeon Gold
-6240R, 48 cores, STREAM triad 162\,GB/s, peak RSS $\le$ 2.2\,GB per sampler), training on one A100 80\,GB per job,
+6240R, 48 cores, STREAM triad 163\,GB/s, peak RSS $\le$ 2.2\,GB per sampler), training on one A100 80\,GB per job,
 at most 40 minutes. Every job is a resumable chain: steps checkpoint every few minutes, a time-limit warning ends
 the step cleanly (exit 99) and the next segment resumes, and lost jobs are requeued. Each GPU job first passed a
 CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, failures included.
@@ -51,7 +51,15 @@ CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, 
 \textbf{Day-1 checks.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
 llama.cpp's token ids equal HF's for all 252 prompts. llama.cpp's detokeniser applied an old space-cleanup rule
 (\texttt{the 'students'} became \texttt{the'students'}), so the sampler joins token pieces instead. The checkpoint is
-the ungated \texttt{unsloth} mirror; \pend{provenance check against meta-llama: weights, tokenizer, all prompt ids}.
+the ungated \texttt{unsloth} mirror (revision 5a8abab; file hashes in \texttt{results/manifest.json});
+\texttt{compare\_checkpoints.py} checks it against meta-llama's gated release (weights, tokenizer, chat template, all
+252 prompt ids) but needs a personal Hugging Face token, and it had not been run at the time of writing.
+
+\textbf{Deviations.} The shared Python environment on Rudra changed during the project (torch 2.6, transformers 5.11,
+peft 0.22, no TRL). The late ablations (marked $^*$ in Table~\ref{tab:heldout}) were therefore compared only with
+reference runs re-trained in the new environment: B2 rounds 1 and 2 re-trained there score 0.173 and 0.197 against 0.167
+and 0.211 (paired intervals $[-0.008,0.020]$ and $[-0.033,0.002]$). Evaluation is deterministic: six models evaluated again in the new environment
+gave identical results on all 40 tasks. The TRL comparisons (C3, KTO) were run in our own workspace.
 
 \section{Sampler (Part A)}
 \textbf{A1.} The system prompt and schema are prefilled once into a resident sequence, each task's
@@ -69,8 +77,12 @@ answers end at the closing fence (34 instead of 61 generated tokens). A1 is also
 with the fp32 model, median $|\log\mu-\log p_{\mathrm{HF}}|$ is 0.0016 for A1 against 0.0117 for one token per
 step.
 
-\textbf{Family question: batching.} \pend{G sweep on an exclusive node: decode throughput for $G=1\ldots16$, gain over
-$G$ separate runs, roofline from 162\,GB/s.}
+\textbf{Family question: batching.} On an exclusive node (Fig.~\ref{fig:sampler}b,c, three repetitions) decoding one
+sequence runs at 35 tokens/s, 18\% of the 192 tokens/s that 163\,GB/s allows for 0.81\,GB of weights, so a step costs
+more than its weight reads. Decoding $G$ sequences together shares that cost: 65 tokens/s at $G=16$ (1.9$\times$) with
+one KV stream per sequence, flat after $G=8$, and 117 tokens/s (3.2$\times$) with a unified cache that holds the shared
+prefix once. With one stream per sequence each holds its own copy of the 590-token prompt (39\,MB in the f32 cache),
+which at $G=16$ adds 0.6\,GB of reads per step to the 0.81\,GB of weights.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig1_sampler.pdf}
@@ -82,10 +94,10 @@ separate runs.}\label{fig:sampler}
 \section{Losses and Checks (Part B)}
 \textbf{B2.} With $\rho_t=\pi_\theta/\pi_{\mathrm{old}}$, $w_t=\min(\pi_{\mathrm{old}}/\mu,C)$ (no gradient) and the group
 advantage $A_i=(r_i-\bar r)/(\mathrm{sd}(r)+10^{-4})$ over the $G$ completions of a task,
-\begin{equation*}
-\mathcal L=-\frac{1}{\sum_i|y_i|}\sum_{i,t} w_t\min\!\big(\rho_tA_i,\ \mathrm{clip}(\rho_t,1\pm\epsilon)A_i\big)
+\begin{multline*}
+\mathcal L=-\frac{1}{\sum_i|y_i|}\sum_{i,t} w_t\min\!\big(\rho_tA_i,\ \mathrm{clip}(\rho_t,1\pm\epsilon)A_i\big)\\
 +\beta\,\overline{\mathrm{KL}}_{k3}(\pi_\theta\|\pi_{\mathrm{ref}}),
-\end{equation*}
+\end{multline*}
 with $\epsilon=0.2$, $C=2$, $\beta=0.02$ and two passes over each round's data; $\pi_{\mathrm{old}}$ and
 $\pi_{\mathrm{ref}}$ come from one teacher-forced GPU prepass per round. The naive ablation sets $w_t=1$ and
 $\pi_{\mathrm{old}}=\mu$. \textbf{DPO} uses $\beta=0.1$ on the contrast pairs mined by \texttt{mine\_pairs.py};
@@ -143,18 +155,24 @@ small; it wastes the trust region on quantisation noise.
 \textbf{Q2 Staleness.} Under the round-1 policy, round-0 data has sequence-level ESS/N of 0.0007; even round 1's own data
 has 0.033 (Fig.~\ref{fig:off}b), since $W_i$ multiplies about 70 per-token ratios (sd of $\log W$: 5.2 and 4.0). The
 per-token weights stay usable (ESS/N 0.94, mean $w$ 0.98) because truncation bounds each factor and nothing is
-multiplied along the sequence. \pend{Adding stale data in round 2: pass@1 with and without, paired difference.}
+multiplied along the sequence. Adding round 0's 656 completions as stale data in round 2 (94 instead of 54 steps)
+gives 0.197 against 0.198 without them (paired $-0.002$, $[-0.022, 0.019]$)$^*$: harmless, but no help at this age.
 
 \textbf{Q3 DPO vs policy gradient.} From round 0's 1,696 completions, DPO learns from 192 (96 pairs), B2 from 656 (the 82
 groups with $0<k<G$); 1,040 sit in zero-variance groups that neither can use. Per completion, DPO is more
 data-efficient in round 1 (0.155 from 192 vs 0.167 from 656), and from round 2 on DPO on top of the B2 policy leads
 (0.248 and 0.367 vs 0.211 and 0.217), with format errors and long outputs creeping in (7\% cut at the token limit in
-round 2). Supervised fine-tuning on the 192 correct completions alone, run with Bhaskera's own trainer, reaches
-\pend{XXX}.
+round 2). Supervised fine-tuning on the 192 correct completions alone, run with Bhaskera's own trainer (50 steps,
+3.7\,min), reaches 0.192: above B2 (paired $+0.025$, $[0.002, 0.052]$; $+0.019$ against B2 re-trained in the same
+environment) and DPO ($+0.038$, $[-0.008, 0.089]$). With binary rewards and one round, imitating the correct answers
+is as good as either off-policy loss.
 
-\textbf{Q4 Architecture.} \pend{Family answer from Fig.~\ref{fig:sampler}b,c.} LoRA targets: all seven projections train
-11.3\,M parameters at 39.7\,GB peak memory and 1.28\,min for 42 steps; attention only (q,k,v,o) trains 3.4\,M at
-29.8\,GB and 0.95\,min, \pend{held-out difference}.
+\textbf{Q4 Architecture.} For a dense 1B model the CPU sampler is not bound by weight bandwidth: it reaches 18\% of
+the roofline alone and 7\% at $G=16$ (Fig.~\ref{fig:sampler}b), so batching, which shares fixed per-step cost, is the main
+lever, and a unified KV cache becomes necessary as $G$ grows because per-sequence prefixes approach the size of the
+weights. LoRA targets$^*$: all seven projections train 11.3\,M parameters at 39.7\,GB peak memory and 1.28\,min for 42
+steps; attention only (q,k,v,o) trains 3.4\,M at 29.8\,GB and 0.95\,min. Held-out pass@1 is 0.173 against 0.163 (paired
+$+0.011$, $[-0.006, 0.030]$): the MLP adapters cost 10\,GB and 35\% more time for no measurable gain on 40 tasks.
 
 \textbf{Q5 Own ablation: no std-normalisation} (Dr.\ GRPO). Dividing advantages by the group sd changes nothing
 measurable here: pass@1 0.169 without, 0.167 with (paired $-0.002$, $[-0.011, 0.008]$); with binary rewards and $G=8$
@@ -183,7 +201,7 @@ sampling and verify by replay. (2) A 4-bit sampler is a mild behaviour policy pe
 sequence; per-token truncated weights are what make off-policy RL work here. (3) A grammar must be applied on both
 sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary rewards, and KTO's choice of data
 matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
-use: \pend{XXX} minutes, including failed jobs.
+use: 156 A100-minutes in 13 jobs, 41 of them in two failed jobs and one interrupted job.
 
 \begin{thebibliography}{9}\footnotesize
 \bibitem{dpo} R.~Rafailov \emph{et al.}, ``Direct preference optimization: Your language model is secretly a reward model,'' NeurIPS, 2023.

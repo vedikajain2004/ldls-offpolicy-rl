@@ -121,9 +121,9 @@ def fig_offpolicy():
     if d is not None:
         masked, unmasked = np.concatenate(d[0]), np.concatenate(d[1])
         bins = np.linspace(-18, 4.5, 181)
-        ax.hist(masked, bins=bins, color=S[0], alpha=0.35, histtype="stepfilled", label="trainer applies the mask (B2)")
+        ax.hist(masked, bins=bins, color=S[0], alpha=0.35, histtype="stepfilled", label="mask in trainer (B2)")
         ax.hist(masked, bins=bins, color=S[0], histtype="step", linewidth=0.9)
-        ax.hist(unmasked, bins=bins, color=S[1], histtype="step", linewidth=1.0, label="trainer ignores the mask")
+        ax.hist(unmasked, bins=bins, color=S[1], histtype="step", linewidth=1.0, label="no mask in trainer")
         ax.axvline(np.log(config.PG["C"]), color=TEXT2, linestyle="--", linewidth=0.9)
         ax.text(np.log(config.PG["C"]) + 0.3, 3e3, f"log C:\n{100 * AN['q1_quantisation']['frac_truncated_at_C']:.1f}%\nabove",
                 fontsize=5.8 * FS, color=TEXT2, va="top")
@@ -210,7 +210,7 @@ def _evals():
 def fig_results():
     res = _evals()
     hb = AN["heldout"]
-    fig, axs = plt.subplots(1, 3, figsize=(FULL, 1.95 * HS), gridspec_kw={"width_ratios": [0.8, 1.1, 1.45]})
+    fig, axs = plt.subplots(1, 3, figsize=(FULL, 1.95 * HS), gridspec_kw={"width_ratios": [0.8, 1.15, 1.25]})
     ax = axs[0]
     rounds = AN["rounds"]
     keys = sorted(rounds)
@@ -251,10 +251,10 @@ def fig_results():
     panel(ax, "b", "Held-out pass@1 (95% CI over tasks)")
     ax = axs[2]
     ab = AN.get("ablations", {})
-    lab = {"q2_stale_data_round2": "Q2: + stale r0 data (round 2)", "q4_lora_targets": "Q4: all 7 projections vs q,k,v,o",
-           "q5_std_norm": "Q5: std-normalised advantage", "env_change_round1": "new environment, round 1",
-           "env_change_round2": "new environment, round 2", "sft_vs_b2_round1": "B2 vs SFT (round 1)",
-           "sft_vs_dpo_round1": "DPO vs SFT (round 1)"}
+    lab = {"q2_stale_data_round2": "Q2 + stale data, r2", "q4_lora_targets": "Q4 all 7 vs q,k,v,o",
+           "q5_std_norm": "Q5 std-norm", "env_change_round1": "new env., r1",
+           "env_change_round2": "new env., r2", "sft_vs_b2_round1": "B2 \u2212 SFT, r1",
+           "sft_vs_dpo_round1": "DPO \u2212 SFT, r1"}
     keys = [k for k in lab if k in ab]
     for i, k in enumerate(keys):
         o = ab[k]
@@ -263,6 +263,8 @@ def fig_results():
         ax.annotate(f"{o['b_minus_a']:+.3f}", (o["ci95"][1], i), xytext=(3, 0), textcoords="offset points", va="center",
                     fontsize=5.8 * FS, color=TEXT)
     ax.axvline(0, color=NEUTRAL, linewidth=0.8)
+    ax.xaxis.set_major_locator(plt.MultipleLocator(0.04))
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:+.2f}" if abs(v) > 1e-9 else "0"))
     ax.set_yticks(range(len(keys)), [lab[k] for k in keys])
     ax.invert_yaxis()
     ax.set_xlabel("Δ held-out pass@1 (paired, 95% CI)")
@@ -273,12 +275,14 @@ def fig_results():
 
 # ------------------------------------------------------------------------------------------------ table
 def table_heldout():
-    hb = AN["heldout"]
+    hb = dict(AN["heldout"], **AN.get("heldout_rerun", {}))
     rows = [("base", "base model"), ("dpo-r1", "DPO, round 1"), ("pg-r1", "B2, round 1"), ("naive-r1", "naive B2, round 1"),
             ("dpo-r2", "DPO, round 2"), ("pg-r2", "B2, round 2"), None,
             ("dpo-r3", "DPO, round 3"), ("pg-r3", "B2, round 3"), ("kto-r1", "KTO, all labels"),
             ("kto-signal-r1", "KTO, B2's data"), ("kto-pairs-r1", "KTO, DPO's data"), ("sft-r1", "SFT (Bhaskera), round 0 data"),
-            ("pgnostd-r1", "B2 without std-norm"), ("pg-r1-attn", "B2, LoRA on q,k,v,o"), ("pg-r2-nostale", "B2 round 2, no stale data"),
+            ("pgnostd-r1", "B2 without std-norm"), None,
+            ("pg-r1-env2", "B2 round 1, new env.$^*$"), ("pg-r1-attn", "B2, LoRA on q,k,v,o$^*$"),
+            ("pg-r2-env2", "B2 round 2, new env.$^*$"), ("pg-r2-nostale", "B2 round 2, no stale data$^*$"), None,
             ("async-v12", "async run 1 (16 steps/version)"), ("async2-v12", "async run 2 (steps from data)")]
     lines = [r"\begin{tabular}{@{}lccccc@{}}", r"\toprule",
              r"model & pass@1 [95\% CI] & pass@8 & tier 1 / 2 & format & cut \\", r"\midrule"]

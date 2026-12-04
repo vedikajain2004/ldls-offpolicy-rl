@@ -1,0 +1,235 @@
+[2026-12-04 18:28:55,024][__main__] INFO Starting a private local Ray instance (1 GPU(s))
+2026-12-04 18:28:55,048	WARNING authentication_token_setup.py:85 -- Token authentication is enabled for this Ray cluster. Set RAY_AUTH_MODE=disabled to opt out. For more information, see https://docs.ray.io/en/latest/ray-security/token-auth.html
+2026-12-04 18:29:21,564	INFO worker.py:2033 -- Started a local Ray instance.
+[2026-12-04 18:29:26,497][bhaskera.launcher.ray_utils] INFO Started a private Ray instance at 172.5.3.5:45319
+[2026-12-04 18:29:26,499][__main__] INFO Ray resources: {'GPU': 1.0, 'memory': 128667672986.0, 'node:172.5.3.5': 1.0, 'accelerator_type:A100': 1.0, 'CPU': 48.0, 'object_store_memory': 55143288422.0, 'node:__internal_head__': 1.0}
+[2026-12-04 18:29:26,499][__main__] INFO 
+═══════════════════════════════════════════════════════════════
+  Bhaskera Observability
+───────────────────────────────────────────────────────────────
+  Ray Dashboard  : (disabled)
+  MLflow UI      : http://login08:6111
+═══════════════════════════════════════════════════════════════
+[2026-12-04 18:29:26,499][__main__] INFO Launching with 1 GPU worker(s)
+[2026-12-04 18:29:26,499][bhaskera.data.registry] INFO Building Ray dataset: 'local' (world_size=1)
+[2026-12-04 18:29:26,499][bhaskera.data.datasets.local_chat] INFO local dataset: split=None path='/scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/data.jsonl' -> 1 file(s)
+2026-12-04 18:29:27,295	WARNING util.py:650 -- The argument ``concurrency`` is deprecated in Ray 2.51. Please specify argument ``compute`` instead. For more information, see https://docs.ray.io/en/master/data/transforming-data.html#stateful-transforms.
+/scratch/ldls-iiitd/ldls2026/master/env/lib/python3.12/site-packages/ray/data/dataset.py:2229: UserWarning: Use 'expr' instead of 'fn' when possible for performant filters.
+  warnings.warn(
+[2026-12-04 18:29:27,363][__main__] INFO Dynamic Resource Allocation | System: 48 CPUs, 1 GPUs. Reserved data cushion of 16 CPUs (YAML workers: 4). Allocating 32 CPUs per GPU training worker.
+[36m(TrainController pid=543850)[0m Requesting resources: {'GPU': 1, 'CPU': 32} * 1
+[36m(TrainController pid=543850)[0m Attempting to start training worker group of size 1 with the following resources: [{'GPU': 1, 'CPU': 32}] * 1
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Setting up process group for: env:// [rank=0, world_size=1]
+[36m(TrainController pid=543850)[0m [2026-12-04 18:29:42,548 E 543850 543911] core_worker.cc:2297: Actor with class name: 'PreemptionWatcher' and ID: '1f33c3e21452737b6b4e95fe01000000' has constructor arguments in the object store and max_restarts > 0. If the arguments in the object store go out of scope or are lost, the actor restart will fail. See https://github.com/ray-project/ray/issues/53727 for more details.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(TrainController pid=543850)[0m Started training worker group of size 1: 
+[36m(TrainController pid=543850)[0m - (ip=172.5.3.5, pid=544119) world_rank=0, local_rank=0, node_rank=0
+[36m(RayTrainWorker pid=544119)[0m [rank 0/1] GPU 0 ready
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Decoder layer class: LlamaDecoderLayer (16 layers via fast path)
+[36m(RayTrainWorker pid=544119)[0m Auto-detected LoRA targets: ['down_proj', 'gate_proj', 'k_proj', 'o_proj', 'q_proj', 'up_proj', 'v_proj']
+[36m(RayTrainWorker pid=544119)[0m ModelProfile:
+[36m(RayTrainWorker pid=544119)[0m   model_type       = llama
+[36m(RayTrainWorker pid=544119)[0m   is_moe           = False
+[36m(RayTrainWorker pid=544119)[0m   num_experts      = 0
+[36m(RayTrainWorker pid=544119)[0m   shared_experts   = 0
+[36m(RayTrainWorker pid=544119)[0m   experts_per_tok  = 0
+[36m(RayTrainWorker pid=544119)[0m   decoder_cls      = LlamaDecoderLayer
+[36m(RayTrainWorker pid=544119)[0m   expert_cls       = None
+[36m(RayTrainWorker pid=544119)[0m   expert_modules   = 0
+[36m(RayTrainWorker pid=544119)[0m   router_modules   = 0
+[36m(RayTrainWorker pid=544119)[0m   has_aux_loss     = False
+[36m(RayTrainWorker pid=544119)[0m   lora_targets     = ['down_proj', 'gate_proj', 'k_proj', 'o_proj', 'q_proj', 'up_proj', 'v_proj']
+[36m(RayTrainWorker pid=544119)[0m   model_dtype      = torch.bfloat16
+[36m(RayTrainWorker pid=544119)[0m   hidden_layers    = 16
+[36m(RayTrainWorker pid=544119)[0m Loaded /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/base_model | params=1,235,814,400 | dtype=torch.bfloat16 | moe=False
+[36m(RayTrainWorker pid=544119)[0m Liger Kernel not applied (use_liger_kernel=auto): Bhaskera's fused linear-CE head covers the loss.
+[36m(RayTrainWorker pid=544119)[0m Fused linear-CE enabled on the LM head (no [B, T, vocab] logits in training).
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m DDP: keeping 224 LoRA parameter tensors in fp32 (autocast handles forward-time bf16; AdamW master weights stay fp32)
+[36m(RayTrainWorker pid=544119)[0m LoRA applied | targets=['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj'] | trainable=11,272,192 (0.90%)
+[36m(RayTrainWorker pid=544119)[0m Model profile: moe=False | decoder=LlamaDecoderLayer | experts=0 | dtype=torch.bfloat16 | has_aux_loss=False
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m DDP wrap complete | find_unused=False | ac=False | static_graph=False | moe=False
+[36m(RayTrainWorker pid=544119)[0m Optimizer: AdamW (Default) | Source: bhaskera.trainer.optim
+[36m(RayTrainWorker pid=544119)[0m No checkpoint directory found. Starting from step 0.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(SplitCoordinator pid=544528)[0m Starting execution of Dataset train_0358qzi5f1ZHMkYh09gbPR_0. Full logs are in /tmp/ray_817562/ray/session_2026-12-04_18-28-55_062919_540660/logs/ray-data
+[36m(SplitCoordinator pid=544528)[0m Execution plan of Dataset train_0358qzi5f1ZHMkYh09gbPR_0: InputDataBuffer[Input] -> TaskPoolMapOperator[ReadArrowJSON] -> AllToAllOperator[Repartition] -> TaskPoolMapOperator[MapBatches(_TokenizerActorFactory)] -> TaskPoolMapOperator[Filter(<lambda>)] -> OutputSplitter[split(1, equal=True)]
+[36m(SplitCoordinator pid=544528)[0m Progress bars disabled. To enable, set `ray.data.DataContext.get_current().enable_progress_bars = True`.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(MapBatches(_TokenizerActorFactory) pid=544733)[0m [transformers] return_assistant_tokens_mask==True but chat template does not contain `{% generation %}` keyword.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(SplitCoordinator pid=544528)[0m ✔️  Dataset train_0358qzi5f1ZHMkYh09gbPR_0 execution finished in 14.79 seconds
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(MapBatches(_TokenizerActorFactory) pid=544862)[0m [transformers] return_assistant_tokens_mask==True but chat template does not contain `{% generation %}` keyword.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 1] loss=0.4190 lr=2.01e-05 grad_norm=2.7753 tok/s=189 pad=39% peak_mem=10.4GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 2] loss=0.2734 lr=4.01e-05 grad_norm=3.2431 tok/s=9605 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 3] loss=0.2691 lr=6.00e-05 grad_norm=2.4860 tok/s=9984 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 4] loss=0.1998 lr=8.00e-05 grad_norm=1.4319 tok/s=10135 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 5] loss=0.2089 lr=1.00e-04 grad_norm=0.9889 tok/s=10162 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 6] loss=0.2284 lr=9.99e-05 grad_norm=4.9866 tok/s=10166 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 7] loss=0.2303 lr=9.95e-05 grad_norm=1.1304 tok/s=10221 pad=37% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 8] loss=0.2139 lr=9.89e-05 grad_norm=1.4460 tok/s=10016 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 9] loss=0.1915 lr=9.81e-05 grad_norm=1.1745 tok/s=10106 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 10] loss=0.1511 lr=9.70e-05 grad_norm=0.7459 tok/s=10060 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Checkpoint saved → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000010 (step=10)
+[36m(RayTrainWorker pid=544119)[0m Checkpoint → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000010 | kept: ['step_0000010']
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 11] loss=0.1587 lr=9.57e-05 grad_norm=1.1152 tok/s=10007 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 12] loss=0.2370 lr=9.41e-05 grad_norm=1.3834 tok/s=10097 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 13] loss=0.1805 lr=9.24e-05 grad_norm=1.1208 tok/s=9962 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 14] loss=0.1769 lr=9.05e-05 grad_norm=0.8491 tok/s=10034 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 15] loss=0.2149 lr=8.83e-05 grad_norm=0.9069 tok/s=9991 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 16] loss=0.1742 lr=8.60e-05 grad_norm=0.9064 tok/s=10032 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 17] loss=0.0888 lr=8.35e-05 grad_norm=0.6936 tok/s=10125 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 18] loss=0.1704 lr=8.08e-05 grad_norm=0.7755 tok/s=9945 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 19] loss=0.1136 lr=7.80e-05 grad_norm=0.6466 tok/s=10060 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 20] loss=0.1492 lr=7.50e-05 grad_norm=0.7146 tok/s=9980 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Pruned old checkpoint: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000010
+[36m(RayTrainWorker pid=544119)[0m Checkpoint saved → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000020 (step=20)
+[36m(RayTrainWorker pid=544119)[0m Checkpoint → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000020 | kept: ['step_0000020']
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 21] loss=0.1714 lr=7.19e-05 grad_norm=0.8104 tok/s=10108 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 22] loss=0.1311 lr=6.87e-05 grad_norm=0.8503 tok/s=10073 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 23] loss=0.2232 lr=6.55e-05 grad_norm=1.0202 tok/s=9957 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0][step 24] loss=0.1830 lr=6.21e-05 grad_norm=0.9272 tok/s=9984 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 0] avg_loss=0.1983
+[36m(SplitCoordinator pid=544528)[0m Starting execution of Dataset train_0358qzi5f1ZHMkYh09gbPR_1. Full logs are in /tmp/ray_817562/ray/session_2026-12-04_18-28-55_062919_540660/logs/ray-data
+[36m(SplitCoordinator pid=544528)[0m Execution plan of Dataset train_0358qzi5f1ZHMkYh09gbPR_1: InputDataBuffer[Input] -> TaskPoolMapOperator[ReadArrowJSON] -> AllToAllOperator[Repartition] -> TaskPoolMapOperator[MapBatches(_TokenizerActorFactory)] -> TaskPoolMapOperator[Filter(<lambda>)] -> OutputSplitter[split(1, equal=True)]
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(SplitCoordinator pid=544528)[0m ✔️  Dataset train_0358qzi5f1ZHMkYh09gbPR_1 execution finished in 2.84 seconds
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 25] loss=0.1318 lr=5.87e-05 grad_norm=0.6173 tok/s=1503 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 26] loss=0.1377 lr=5.52e-05 grad_norm=0.8480 tok/s=9930 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 27] loss=0.1480 lr=5.17e-05 grad_norm=0.6322 tok/s=9930 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 28] loss=0.2049 lr=4.83e-05 grad_norm=0.7082 tok/s=10018 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 29] loss=0.1474 lr=4.48e-05 grad_norm=0.8255 tok/s=9925 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 30] loss=0.1245 lr=4.13e-05 grad_norm=0.7077 tok/s=10057 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Pruned old checkpoint: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000020
+[36m(RayTrainWorker pid=544119)[0m Checkpoint saved → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000030 (step=30)
+[36m(RayTrainWorker pid=544119)[0m Checkpoint → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000030 | kept: ['step_0000030']
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 31] loss=0.1746 lr=3.79e-05 grad_norm=0.7483 tok/s=9901 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 32] loss=0.0981 lr=3.45e-05 grad_norm=0.5045 tok/s=9916 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 33] loss=0.1074 lr=3.13e-05 grad_norm=0.6296 tok/s=10022 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 34] loss=0.1046 lr=2.81e-05 grad_norm=0.6728 tok/s=10080 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 35] loss=0.1183 lr=2.50e-05 grad_norm=0.9268 tok/s=9957 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 36] loss=0.1395 lr=2.20e-05 grad_norm=0.6730 tok/s=10027 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 37] loss=0.1538 lr=1.92e-05 grad_norm=0.7792 tok/s=9994 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 38] loss=0.1466 lr=1.65e-05 grad_norm=0.8069 tok/s=9934 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 39] loss=0.2432 lr=1.40e-05 grad_norm=0.8862 tok/s=9914 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 40] loss=0.1233 lr=1.17e-05 grad_norm=0.6450 tok/s=9978 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Pruned old checkpoint: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000030
+[36m(RayTrainWorker pid=544119)[0m Checkpoint saved → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000040 (step=40)
+[36m(RayTrainWorker pid=544119)[0m Checkpoint → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000040 | kept: ['step_0000040']
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 41] loss=0.1031 lr=9.55e-06 grad_norm=0.5624 tok/s=9954 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 42] loss=0.1029 lr=7.60e-06 grad_norm=0.6946 tok/s=10119 pad=37% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 43] loss=0.1685 lr=5.85e-06 grad_norm=0.9297 tok/s=10025 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 44] loss=0.1246 lr=4.32e-06 grad_norm=0.5503 tok/s=9938 pad=38% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 45] loss=0.2258 lr=3.02e-06 grad_norm=0.8597 tok/s=10065 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 46] loss=0.0809 lr=1.94e-06 grad_norm=0.4945 tok/s=9866 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 47] loss=0.1088 lr=1.09e-06 grad_norm=0.6473 tok/s=10003 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1][step 48] loss=0.1274 lr=4.87e-07 grad_norm=0.6722 tok/s=10015 pad=38% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 1] avg_loss=0.1394
+[36m(SplitCoordinator pid=544528)[0m Starting execution of Dataset train_0358qzi5f1ZHMkYh09gbPR_2. Full logs are in /tmp/ray_817562/ray/session_2026-12-04_18-28-55_062919_540660/logs/ray-data
+[36m(SplitCoordinator pid=544528)[0m Execution plan of Dataset train_0358qzi5f1ZHMkYh09gbPR_2: InputDataBuffer[Input] -> TaskPoolMapOperator[ReadArrowJSON] -> AllToAllOperator[Repartition] -> TaskPoolMapOperator[MapBatches(_TokenizerActorFactory)] -> TaskPoolMapOperator[Filter(<lambda>)] -> OutputSplitter[split(1, equal=True)]
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(SplitCoordinator pid=544528)[0m ✔️  Dataset train_0358qzi5f1ZHMkYh09gbPR_2 execution finished in 2.60 seconds
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m [epoch 2][step 49] loss=0.2202 lr=1.22e-07 grad_norm=0.6987 tok/s=1604 pad=39% peak_mem=10.5GiB
+[36m(RayTrainWorker pid=544119)[0m [epoch 2][step 50] loss=0.1344 lr=0.00e+00 grad_norm=0.8725 tok/s=9896 pad=39% peak_mem=10.5GiB
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.
+[36m(RayTrainWorker pid=544119)[0m Pruned old checkpoint: /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000040
+[36m(RayTrainWorker pid=544119)[0m Checkpoint saved → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000050 (step=50)
+[36m(RayTrainWorker pid=544119)[0m Checkpoint → /scratch/ldls-iiitd/ldls2026/group_1/rl-final/runs/sft_r1/checkpoints/step_0000050 | kept: ['step_0000050']
+[36m(RayTrainWorker pid=544119)[0m [epoch 2] avg_loss=0.1773
+[36m(RayTrainWorker pid=544119)[0m Training complete.
+[2026-12-04 18:31:20,938][__main__] INFO Training finished | best checkpoint: []
+[36m(PlacementGroupCleaner pid=544030)[0m Failed to query Ray Train Controller actor state. State API may be temporarily unavailable. Continuing to monitor.

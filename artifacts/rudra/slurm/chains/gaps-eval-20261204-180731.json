@@ -1,0 +1,89 @@
+{
+ "purpose": "gaps-eval",
+ "kind": "cpu",
+ "cmd": [
+  "python",
+  "eval/evaluate.py",
+  "--name",
+  "pg-r1-env2",
+  "--lora",
+  "runs/r1_pg_env2/adapter",
+  "--parallel",
+  "4"
+ ],
+ "steps": [
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r1-env2",
+   "--lora",
+   "runs/r1_pg_env2/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r1-attn",
+   "--lora",
+   "runs/r1_pg_attn/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r2-env2",
+   "--lora",
+   "runs/r2_pg_env2/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--name",
+   "pg-r2-nostale",
+   "--lora",
+   "runs/r2_pg_nostale/adapter",
+   "--parallel",
+   "4"
+  ],
+  [
+   "python",
+   "eval/evaluate.py",
+   "--table"
+  ]
+ ],
+ "step": 5,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-gaps-eval",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "817554",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817557"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261204-180731",
+ "history": [
+  {
+   "job": "817557",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 18.8,
+   "units": 5
+  }
+ ]
+}

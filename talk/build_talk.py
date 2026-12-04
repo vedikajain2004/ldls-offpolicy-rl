@@ -211,7 +211,10 @@ def main():
     if fam.get("measured_gain_vs_separate"):
         g = fam["measured_gain_vs_separate"]
         best = max((v[str(G)] if str(G) in v else v[G], k, G) for k, v in g.items() for G in v)
-        fam_txt = f" Batching alone: {best[0]:.1f}× at G = {best[2]} ({best[1]}), far below the bandwidth roofline."
+        one = fam["measured_decode_tok_s"]["A1"]["1"] / fam["roofline_node"]["1"]["tok_s"]
+        roof = fam["roofline_node"][str(best[2])]["gain"]
+        fam_txt = (f" One sequence reaches {100 * one:.0f}% of the bandwidth bound; batching gives {best[0]:.1f}× at "
+                   f"G = {best[2]} with a unified KV cache (roofline {roof:.0f}×).")
     caption(s, f"A1 prefills the schema once (4,726 → 87 tokens per task); A2 ends answers at the closing fence "
                f"(61 → 34 tokens).{fam_txt}", y=4.35)
 
@@ -252,7 +255,7 @@ def main():
             y=4.45, h=0.4)
 
     # 7 results
-    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 0.12 → 0.37", sld,
+    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 from 0.12 to 0.37", sld,
                   notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. No model solves a held-out "
                         "tier-3 or tier-4 task, so 0.5 is the ceiling here. Ablations are paired over the same tasks.")
     fit_picture(s, FIG / "fig4_results.png", 0.5, 1.15, 9.0, 3.1, descr="Rounds, held-out pass@1, ablations")
@@ -268,8 +271,10 @@ def main():
     card(s, 0.5, 1.3, 4.4, 1.6, "Q2 Staleness", [f"Round-0 data under π₁: seq. ESS/N {q2['stale_r0_under_r1']['ess_frac_sequence']:.4f}",
                                                f"Adding it in round 2: Δ pass@1 {pair('q2_stale_data_round2')}"], size=13, name="Q2")
     card(s, 5.1, 1.3, 4.4, 1.6, "Q3 Data efficiency", ["Round 0: DPO uses 192, B2 656 of 1,696",
-                                                       f"SFT on the 192 correct ones: {f('sft-r1', d=3)}"], size=13, name="Q3")
-    card(s, 0.5, 3.05, 4.4, 1.6, "Q4 LoRA targets", ["q,k,v,o only: 3.4 M params, 30 vs 40 GB",
+                                                       f"SFT (Bhaskera) on the 192 correct ones: {f('sft-r1', d=3)}, "
+                                                       f"B2 {f('pg-r1', d=3)}, DPO {f('dpo-r1', d=3)}"], size=13, name="Q3")
+    card(s, 0.5, 3.05, 4.4, 1.6, "Q4 Architecture", ["Sampler: overhead-bound, so batch + unified KV",
+                                                     "LoRA on q,k,v,o only: 3.4 M params, 30 vs 40 GB",
                                                      f"All 7 minus attention-only: {pair('q4_lora_targets')}"], size=13, name="Q4")
     card(s, 5.1, 3.05, 4.4, 1.6, "Q5 Std-normalisation", ["Dr. GRPO: no division by the group sd",
                                                           f"With minus without: {pair('q5_std_norm')}"], size=13, name="Q5")
@@ -295,7 +300,8 @@ def main():
                "5. In an async loop the update budget must follow the data."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
     textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; no model solves a held-out "
-                                      "tier-3/4 task; ablations are single runs.", 12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
+                                      "tier-3/4 task; ablations are single runs; late ablations ran after an environment "
+                                      "change, against re-trained references.", 12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
     prs.save(args.out)
     print("wrote", args.out)

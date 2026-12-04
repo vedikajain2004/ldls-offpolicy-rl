@@ -1,0 +1,62 @@
+{
+ "purpose": "sft",
+ "kind": "gpu",
+ "cmd": [
+  "python",
+  "scripts/bhaskera_sft.py",
+  "--rollouts",
+  "data/r0/rollouts.jsonl",
+  "--out",
+  "runs/sft_r1"
+ ],
+ "steps": [
+  [
+   "python",
+   "scripts/bhaskera_sft.py",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--out",
+   "runs/sft_r1"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-sft",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 2,
+ "max_segments": 60,
+ "jobs": [
+  "817556",
+  "817562"
+ ],
+ "dependents": [
+  "817558"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "created": "20261204-180729",
+ "history": [
+  {
+   "job": "817556",
+   "segment": 1,
+   "rc": 1,
+   "minutes": 5.7,
+   "units": null
+  },
+  {
+   "job": "817562",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 5.9,
+   "units": 1
+  }
+ ]
+}

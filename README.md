@@ -14,10 +14,13 @@ Bhaskera's RL trainer is not released yet.
 **Bonus (all four built, see §8):** a third round with pass@1 against round · KTO on unpaired verifier labels
 vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ESS.
 
-**Status.** Every stage, bonus included, has run end to end on a tiny stand-in model on CPU
-(`tests/smoke_all.sh`, `tests/smoke_bonus.sh`, see *Smoke-test record*). The tiny model has the real Llama-3
-tokenizer and chat template but only 2 layers. The job chains were tested under a fake SLURM
-(`tests/test_chain.sh`). Nothing has run on the real 1B or 3B models yet: that needs Rudra.
+**Status (4 Dec).** Everything ran on Param Rudra: the required part, all four bonus parts, the analysis
+ablations, an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, and the batching sweep for
+the family question on an exclusive node, in 156 A100-minutes. Results are in §7a and §8, pulled to
+`artifacts/rudra/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
+Before that, every stage ran end to end on a tiny stand-in model on CPU (`tests/smoke_all.sh`,
+`tests/smoke_bonus.sh`, see *Smoke-test record*) and the job chains under a fake SLURM (`tests/test_chain.sh`).
+Open: the provenance check against meta-llama's gated release (§3, needs a personal Hugging Face token).
 
 ---
 
@@ -266,6 +269,31 @@ analysis/report_figures.py`, and again with `RL_MODEL=3b`, on any machine with m
 **Status (3 Dec):** everything above, every bonus and the extra ablations ran, and `cleanup.sh intermediate`
 brought group_1 from 14 GB to 4.8 GB (the 1B model and GGUF, rollouts, adapters and logs remain).
 
+**4 Dec: analysis gaps, in the new environment (R6)**
+```bash
+$S gaps -- python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt \
+  ::: python -m rl.train --loss pg --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out runs/r1_pg_env2 \
+  ::: python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl \
+        --prepass data/r0/prepass_base.pt --out runs/r1_pg_attn \
+  ::: python -m rl.prepass --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --old-adapter runs/r1_pg/adapter --out data/r1/prepass_r1.pt \
+  ::: python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --stale data/r0/rollouts.jsonl \
+        --prepass data/r1/prepass_r1.pt --out runs/r2_pg_env2 \
+  ::: python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl \
+        --prepass data/r1/prepass_r1.pt --out runs/r2_pg_nostale
+$S sft -- python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out runs/sft_r1      # Q3 baseline
+$S --cpu gaps-eval --after <GAPS JOB> -- python eval/evaluate.py --name pg-r1-env2 --lora runs/r1_pg_env2/adapter --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r1-attn --lora runs/r1_pg_attn/adapter --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r2-env2 --lora runs/r2_pg_env2/adapter --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r2-nostale --lora runs/r2_pg_nostale/adapter --parallel 4 ::: python eval/evaluate.py --table
+$S --cpu sft-eval --after <SFT JOB> -- python eval/evaluate.py --name sft-r1 --lora runs/sft_r1/adapter --parallel 4
+$S --cpu repro -- python eval/evaluate.py --name base-repro --parallel 4 \
+  ::: python eval/evaluate.py --name pg-r1-repro --lora runs/r1_pg/adapter --parallel 4      # … dpo-r1, naive-r1, dpo-r2, pg-r2
+$S --cpu --exclusive family2 -- bash scripts/bench_stream.sh \
+  ::: python scripts/bench_sampler.py --limit 8 --reps 3 --g-sweep 1 2 4 8 16                # Q4, whole node
+$S --cpu manifest -- python scripts/manifest.py                                               # sha256 of large files
+bash rudra/pack_results.sh --with-rollouts
+```
+
 ### GPU budget plan (measure the first job and adjust)
 | Job | Estimate | Notes |
 |---|---|---|
@@ -283,8 +311,10 @@ brought group_1 from 14 GB to 4.8 GB (the 1B model and GGUF, rollouts, adapters 
 
 **Used on Rudra** (`artifacts/rudra/gpu_budget.csv`, whole jobs including model loads): round 1 (prepass +
 DPO + B2 + naive + KTO) 12 min · ablation + two KTO variants 7 · round 2 8 · round 3 8 · async run 1
-30 + 12 · async run 2 33 · 3B round 1 5 (out of memory) + 12 · 3B C5 HF side 5. **Total 132 GPU minutes**,
-well under the plan: B2 and DPO take 0.5–3 min per run on the 1B model.
+30 + 12 · async run 2 33 · 3B round 1 5 (out of memory) + 12 · 3B C5 HF side 5 · 4 Dec ablations 12 · SFT
+6 (export failed) + 6. **Total 156 GPU minutes in 13 jobs**, 41 of them in the two failed jobs and the
+interrupted async run; well under the plan: B2 and DPO take 0.5–3 min per run on the 1B model. A copy of the
+file is at the repository root (`gpu_budget.csv`).
 
 ## 5. Rollout format
 Lec27 row (`task_id, model, temperature, max_tokens, completions`) plus `token_ids`, `behavior_logprobs`
@@ -309,10 +339,10 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | Question | Inputs | Output |
 |---|---|---|
 | 1. quantisation as off-policyness | r0 rollouts + prepass 1; `runs/r1_pg` vs `runs/r1_naive` logs; held-out naive-r1 vs pg-r1 | `fig_logratio_hist.png`, `fig_train_pg.png`, `analysis.json:q1_quantisation` |
-| 2. staleness | prepass 2 (round-0 data under the round-1 policy) | `fig_ess_stale.png`, `analysis.json:q2_staleness` (sequence-level ESS vs per-token truncated weights) |
-| 3. DPO vs PG data efficiency | `data/r*/round_stats.json` | `analysis.json:q3_data_efficiency` (completions each loss learns from), held-out table |
-| 4. dense family question | `results/bench_sampler.csv` + Project 1 roofline | `fig_rollouts_per_hour.png`, `analysis.json:q4_roofline_prediction`, `runs/*/config.json:lora_modules` |
-| 5. own ablation | `runs/r1_pg_nostd` (or another) | its eval row + curves |
+| 2. staleness | prepass 2 (round-0 data under the round-1 policy); `runs/r2_pg_env2` vs `runs/r2_pg_nostale` | `fig_ess_stale.png`, `analysis.json:q2_staleness` (sequence-level ESS vs per-token truncated weights), `analysis.json:ablations.q2_stale_data_round2` |
+| 3. DPO vs PG data efficiency | `data/r*/round_stats.json`; `runs/sft_r1` (SFT via Bhaskera) | `analysis.json:q3_data_efficiency` (completions each loss learns from), held-out table, `ablations.sft_vs_*` |
+| 4. dense family question | `results/bench_gsweep.csv` (exclusive node), `results/bench_stream.json`, `results/bench_sampler.csv`; `runs/r1_pg_attn` vs `runs/r1_pg_env2` | `fig_family_gsweep.png`, `fig_rollouts_per_hour.png`, `analysis.json:q4_family`, `q4_roofline_prediction`, `ablations.q4_lora_targets` |
+| 5. own ablation | `runs/r1_pg_nostd` | its eval row + curves, `ablations.q5_std_norm` |
 | bonus: rounds | `results/eval/{base,dpo-r*,pg-r*}.json` | `fig_pass_vs_round.png`, `analysis.json:bonus_pass_vs_round` |
 | bonus: KTO vs DPO | `runs/r1_kto{,_signal,_pairs}`, `results/eval/kto*-r1.json` | `fig_train_kto.png`, held-out table, `analysis.json:bonus_kto` + `q3_data_efficiency`; §8.2 |
 | bonus: 3B | `RL_MODEL=3b python analysis/report_figures.py` | everything above under `results/3b/`, compared with 1B in `results/compare_1b_3b.md` |
@@ -367,7 +397,59 @@ gains half as much on held-out (+0.023 vs +0.045 over base).
 round-0 data under the round-1 policy is 0.0007, and of round-1 data under the policy that sampled it 0.033,
 because a sequence weight multiplies ~70 per-token Q4-vs-bf16 ratios (sd of log W: 5.2 stale, 4.0 fresh).
 The per-token truncated weights B2 uses keep ESS/N at 0.94 (mean w 0.98, 1.3% truncated); round 2 gives the
-same picture (sequence 0.053 stale / 0.087 fresh, per-token 0.94).
+same picture (sequence 0.053 stale / 0.087 fresh, per-token 0.94). Adding round 0's 656 completions as stale
+data in round 2 (94 instead of 54 steps) changes held-out pass@1 by −0.002 [−0.022, 0.019] (0.197 with,
+0.198 without): the truncated per-token weights make stale data harmless, but at this age it does not help.
+
+**Q3, DPO vs PG data efficiency.** Of round 0's 1,696 completions DPO learns from 192 (96 pairs), B2 from 656
+(the 82 groups with 0 < k < 8); 1,040 sit in zero-variance groups that neither uses. Per completion DPO is
+ahead in round 1 (0.155 from 192 vs 0.167 from 656), and from round 2 on DPO on the B2 policy leads (0.248 and
+0.367 vs 0.211 and 0.217). Baseline: SFT on the same 192 correct completions through Bhaskera's own launcher
+(`scripts/bhaskera_sft.py`: LoRA r16 on all 7 projections, lr 1e-4, 8 rows per step, 50 steps, 3.7 min, then
+Bhaskera's exporter) reaches **0.192 [0.11, 0.28]**: above B2 (paired +0.025 [0.002, 0.052]; +0.019 against B2
+re-trained in the same environment) and DPO (+0.038 [−0.008, 0.089]).
+
+**Q4, dense family: batching on the CPU sampler** (`fig_family_gsweep.png`, `analysis.json:q4_family`; 8 tasks,
+3 repetitions, a whole node with `--exclusive`; STREAM triad 13 / 98 / 159 / 163 GB/s at 1 / 8 / 24 / 48
+threads). Decode tokens/s of all G sequences together, mean of 3:
+
+| G | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| A1 (one KV stream per sequence) | 34.5 | 40.6 | 58.5 | 64.4 | 65.1 |
+| A1, unified KV | 36.7 | 35.1 | 42.9 | 71.3 | 116.6 |
+| roofline, 163 GB/s, W + G·ctx·kv | 192 | 365 | 667 | 1,136 | 1,753 |
+
+One sequence reaches 18% of what bandwidth allows, so a decode step on a 48-thread node costs more than its
+0.81 GB of weight reads, and batching shares that fixed cost: 1.9× at G = 16 with per-sequence streams (flat
+after G = 8), 3.2× with a unified cache, against 9.1× for the roofline. With one stream per sequence each holds
+its own copy of the ~590-token prompt (39 MB in the f32 cache), 0.6 GB per step at G = 16; the unified cache
+holds it once. The earlier sweep on a shared node is kept in `results/bench_shared_node/` (too noisy: G = 1 ran
+at 24 and 39 tokens/s in two repetitions).
+**LoRA targets:** all 7 projections train 11.3 M parameters at 39.7 GB peak and 1.28 min for 42 steps,
+attention only (q, k, v, o) 3.4 M at 29.8 GB and 0.95 min. Held-out 0.173 vs 0.163, paired +0.011 [−0.006, 0.030].
+
+**Q5, own ablation: no std-normalisation (Dr. GRPO).** 0.169 without, 0.167 with, paired −0.002 [−0.011, 0.008];
+with binary rewards and G = 8 the group sd only ranges over 0.33–0.5.
+
+**Late runs, the environment change and reproducibility** (`analysis.json:ablations`, `fig_ablations.png`). The
+4 Dec runs ran in the new shared environment (R6), so each is compared with a reference re-trained there:
+
+| model (4 Dec) | pass@1 [95% CI] | pass@8 | compared with | paired Δ [95% CI] |
+|---|---|---|---|---|
+| pg-r1-env2 (B2 r1 re-trained) | 0.173 [0.10, 0.26] | 0.353 | pg-r1 (3 Dec) | +0.006 [−0.008, 0.020] |
+| pg-r2-env2 (B2 r2 re-trained) | 0.197 [0.12, 0.28] | 0.417 | pg-r2 (3 Dec) | −0.014 [−0.033, 0.002] |
+| pg-r1-attn (LoRA q,k,v,o) | 0.163 [0.09, 0.24] | 0.353 | pg-r1-env2 | −0.011 [−0.030, 0.006] |
+| pg-r2-nostale | 0.198 [0.12, 0.28] | 0.435 | pg-r2-env2 | +0.002 [−0.019, 0.022] |
+| sft-r1 (Bhaskera) | 0.192 [0.11, 0.28] | 0.388 | pg-r1 / dpo-r1 | +0.025 [0.002, 0.052] / +0.038 [−0.008, 0.089] |
+
+Re-evaluating six models (base, dpo-r1, pg-r1, naive-r1, dpo-r2, pg-r2) in the new environment gave identical
+per-task results on all 40 tasks: evaluation is deterministic (fixed seeds, llama.cpp on CPU), so the
+re-training differences above come from training, not evaluation.
+
+**Model provenance.** The runs used the ungated mirror `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
+every file in `results/manifest.json`). `bash rudra/get_meta_llama.sh` (your own token, typed at the prompt, not
+stored) fetches meta-llama's files; then `$S --cpu provenance -- python scripts/compare_checkpoints.py` writes
+`results/checks/model_provenance.json`. Not run yet.
 
 ## 8. Bonus (all four)
 

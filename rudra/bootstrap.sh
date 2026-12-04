@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time setup of the team folder on Param Rudra.  Nothing is installed: Python is the course's shared
-# Bhaskera environment (read-only) plus the libraries in third_party/pydeps.  Run on the login node:
+# Bhaskera environment (master/env, read-only).  Run on the login node:
 #
 #     cd /scratch/ldls-iiitd/ldls2026/group_1
 #     git clone https://github.com/vedikajain2004/ldls-offpolicy-rl rl-final && cd rl-final

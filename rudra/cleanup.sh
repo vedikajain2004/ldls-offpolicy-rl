@@ -21,7 +21,7 @@ add() { for p in "$@"; do [ -e "$p" ] && targets+=("$p"); done; }
 # they came from a laptop, so recreating them is slow)
 while IFS= read -r p; do add "$p"; done < <(find "$G/cache" -mindepth 1 -maxdepth 1 ! -name pyextra ! -name "cmake-*.whl" 2>/dev/null)
 add slurm/smoke tests/.smoke_*
-while IFS= read -r d; do add "$d"; done < <(find . -name __pycache__ -type d -not -path "./third_party/pydeps/*" 2>/dev/null)
+while IFS= read -r d; do add "$d"; done < <(find . -name __pycache__ -type d 2>/dev/null)
 
 if [ "$LEVEL" = intermediate ] || [ "$LEVEL" = all ]; then
   # prepass files that no unfinished training still needs

@@ -124,7 +124,8 @@ def main() -> None:
     ap.add_argument("--kv-unified", action=argparse.BooleanOptionalAction, default=config.ENGINE["kv_unified"])
     ap.add_argument("--fa", default=config.ENGINE["fa"], choices=["auto", "on", "off"])
     ap.add_argument("--no-repack", action="store_true")
-    ap.add_argument("--no-mmap", action=argparse.BooleanOptionalAction, default=config.ENGINE["no_mmap"])
+    # --mmap / --no-mmap (Python 3.14 refuses a BooleanOptionalAction whose own name starts with --no-)
+    ap.add_argument("--mmap", action=argparse.BooleanOptionalAction, default=not config.ENGINE["no_mmap"])
     ap.add_argument("--kv-f32", action=argparse.BooleanOptionalAction, default=config.ENGINE["kv_f32"],
                     help="f32 KV cache (default; --no-kv-f32 = f16)")
     ap.add_argument("--greedy", action="store_true")
@@ -134,6 +135,7 @@ def main() -> None:
     ap.add_argument("--fresh", action="store_true",
                     help="start over even if an interrupted run of the same command left partial output")
     args = ap.parse_args()
+    args.no_mmap = not args.mmap
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -452,8 +452,8 @@ re-training differences above come from training, not evaluation.
 **Model provenance.** The runs used the ungated mirrors `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
 every file in `results/manifest.json`) and `unsloth/Llama-3.2-3B-Instruct` at `006f5dc`.
 `bash rudra/get_meta_llama.sh [1b|3b]` (your own token, typed at the prompt, not stored) fetches meta-llama's
-files; then `$S --cpu --time 00:05:00 provenance -- python scripts/compare_checkpoints.py` (3B: `... provenance3b --
-env RL_MODEL=3b python scripts/compare_checkpoints.py`) writes `results/[3b/]checks/model_provenance.json`.
+files; then `$S --cpu provenance --time 00:05:00 -- python scripts/compare_checkpoints.py` (3B: `$S --cpu provenance3b
+--time 00:05:00 -- env RL_MODEL=3b python scripts/compare_checkpoints.py`) writes `results/[3b/]checks/model_provenance.json`.
 Each takes well under the 5-minute job limit.
 
 ## 8. Bonus (all four)

@@ -66,7 +66,7 @@ rm -rf "$HF_HOME" "$OUT/.cache" "$USED/.cache"   # nothing else of the downloads
 ls -la "$OUT"
 echo "Done. Delete the token on huggingface.co now. The comparison is a CPU job:"
 if [ "$SIZE" = 3b ]; then
-  echo "  python slurm/submit.py --cpu provenance3b -- env RL_MODEL=3b python scripts/compare_checkpoints.py"
+  echo "  python slurm/submit.py --cpu provenance3b --time 00:05:00 -- env RL_MODEL=3b python scripts/compare_checkpoints.py"
 else
-  echo "  python slurm/submit.py --cpu provenance -- python scripts/compare_checkpoints.py"
+  echo "  python slurm/submit.py --cpu provenance --time 00:05:00 -- python scripts/compare_checkpoints.py"
 fi

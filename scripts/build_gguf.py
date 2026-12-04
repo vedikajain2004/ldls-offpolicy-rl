@@ -26,12 +26,21 @@ def main() -> None:
     ap.add_argument("--quant", default="Q4_K_M")
     ap.add_argument("--keep-bf16", action="store_true",
                     help="keep the intermediate BF16 GGUF (default: delete it after quantizing; minimal data)")
+    ap.add_argument("--stage", choices=("all", "convert", "quantize"), default="all",
+                    help="convert: HF -> BF16 GGUF only; quantize: the existing BF16 GGUF -> Q4_K_M (two chain steps, "
+                         "so each fits a short job limit)")
     args = ap.parse_args()
     config.GGUF_DIR.mkdir(parents=True, exist_ok=True)
     hf = Path(args.hf)
 
-    subprocess.check_call([sys.executable, config.LLAMA_CPP_DIR / "convert_hf_to_gguf.py", hf,
-                           "--outtype", "bf16", "--outfile", config.GGUF_BF16])
+    if args.stage in ("all", "convert"):
+        part = config.GGUF_BF16.with_suffix(".part")          # a step cut off by the time limit leaves no BF16 file
+        subprocess.check_call([sys.executable, config.LLAMA_CPP_DIR / "convert_hf_to_gguf.py", hf,
+                               "--outtype", "bf16", "--outfile", part])
+        part.replace(config.GGUF_BF16)
+        if args.stage == "convert":
+            print(f"wrote {config.GGUF_BF16}")
+            return
     q = config.GGUF_DIR / f"{config.MODEL_TAG}-{args.quant}.gguf"
     subprocess.check_call([config.BIN_DIR / "llama-quantize", config.GGUF_BF16, q, args.quant])
 

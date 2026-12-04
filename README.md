@@ -452,9 +452,19 @@ re-training differences above come from training, not evaluation.
 **Model provenance.** The runs used the ungated mirrors `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
 every file in `results/manifest.json`) and `unsloth/Llama-3.2-3B-Instruct` at `006f5dc`.
 `bash rudra/get_meta_llama.sh [1b|3b]` (your own token, typed at the prompt, not stored) fetches meta-llama's
-files; then `$S --cpu provenance --time 00:05:00 -- python scripts/compare_checkpoints.py` (3B: `$S --cpu provenance3b
---time 00:05:00 -- env RL_MODEL=3b python scripts/compare_checkpoints.py`) writes `results/[3b/]checks/model_provenance.json`.
-Each takes well under the 5-minute job limit.
+files. The check is one CPU chain per model: it builds the GGUF again from the official files (two steps, so each
+fits a 5-minute job) and compares weights, tokenizer, prompt ids and the GGUF that sampled the runs:
+```bash
+mkdir -p models/hf-official && ln -sfn ../hf/meta-llama-Llama-3.2-1B-Instruct models/hf-official/Llama-3.2-1B-Instruct
+$S --cpu provenance --time 00:05:00 -- env RL_GGUF_DIR=models/gguf-official python scripts/build_gguf.py \
+     --hf models/hf-official/Llama-3.2-1B-Instruct --stage convert \
+  ::: env RL_GGUF_DIR=models/gguf-official python scripts/build_gguf.py --hf models/hf-official/Llama-3.2-1B-Instruct --stage quantize \
+  ::: python scripts/compare_checkpoints.py           # -> results/checks/model_provenance.json
+```
+(the link gives the official folder the mirror's folder name, which the converter writes into the GGUF's
+metadata; 3B: the same with `3B` and `RL_MODEL=3b`, writing `results/3b/checks/`). If weights, vocabulary,
+chat template and every prompt's token ids match, the runs used Meta's model, and the official folder replaces
+the mirror's on Rudra; if not, the runs are repeated on the official model.
 
 ## 8. Bonus (all four)
 

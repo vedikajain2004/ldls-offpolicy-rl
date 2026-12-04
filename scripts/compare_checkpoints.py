@@ -7,9 +7,13 @@ this compares, as a CPU job:
 
   * the weights: sha256 of every *.safetensors file; if they differ, tensor by tensor (names, shapes,
     max |diff|). When the mirror's weights are no longer on disk (the 3B bonus model was deleted after its
-    runs), the official files' sha256 are compared with the sha256 that Hugging Face lists for the mirror at
-    the revision the runs used (MIRROR_FILES.json, written by get_meta_llama.sh); if those differ,
-    get_meta_llama.sh fetches the mirror's weights too, for the tensor comparison
+    runs), the official files' sha256 are compared with the sha256 recorded when the runs' GGUF was built
+    from them (models/gguf/BUILD_INFO*.json), or else with Hugging Face's listing of the mirror at the
+    revision the runs used (MIRROR_FILES.json, written by get_meta_llama.sh)
+  * the behaviour policy: if a GGUF was built from the official files into models/gguf-official/
+    (RL_GGUF_DIR=models/gguf-official python scripts/build_gguf.py --hf <official dir>), its BF16 and Q4_K_M
+    sha256 against the GGUF that sampled the runs; if they differ and the runs' GGUF is still on disk,
+    tensor by tensor and metadata key by key
   * the official download itself: its sha256 against Hugging Face's listing (HF_FILES.json), if present
   * config.json, generation_config.json, special_tokens_map.json: keys that differ
   * the tokenizers: vocabulary, special tokens, chat template, and the token ids of every prompt
@@ -67,6 +71,62 @@ def listing(p: Path) -> dict | None:
     return json.loads(p.read_text())["files"] if p.exists() else None
 
 
+def runs_build_info() -> dict | None:
+    """BUILD_INFO of the GGUF that sampled the runs (built from config.HF_DIR's files; 3B: older name BUILD_INFO.json)."""
+    for p in sorted((config.ROOT / "models" / "gguf").glob("BUILD_INFO*.json")):
+        d = json.loads(p.read_text())
+        if Path(d.get("hf_dir", "")).name == config.MODEL_TAG:
+            return dict(d, file=str(p))
+    return None
+
+
+def gguf_summary(path: Path) -> tuple:
+    """Tensor bytes (sha256 per tensor) and metadata values of a GGUF, through llama.cpp's own gguf-py."""
+    sys.path.insert(0, str(config.GGUF_PY))
+    from gguf import GGUFReader
+    r = GGUFReader(str(path))
+    tensors = {t.name: (int(t.tensor_type), [int(x) for x in t.shape], hashlib.sha256(t.data.tobytes()).hexdigest())
+               for t in r.tensors}
+    meta = {}
+    for k, f in r.fields.items():
+        if k.startswith("GGUF."):
+            continue
+        try:
+            v = f.contents()
+        except Exception:          # noqa: BLE001 - any field gguf-py cannot decode: compare its raw bytes
+            v = hashlib.sha256(b"".join(f.parts[i].tobytes() for i in f.data)).hexdigest()
+        if isinstance(v, list) and len(v) > 8:   # token lists: compare by hash
+            v = "sha256:" + hashlib.sha256(json.dumps(v, default=str).encode()).hexdigest()
+        meta[k] = v
+    return tensors, meta
+
+
+def compare_gguf(used_info: dict | None) -> dict | None:
+    new_dir = config.ROOT / "models" / "gguf-official"
+    nb = new_dir / f"BUILD_INFO-{config.MODEL_TAG}.json"
+    if used_info is None or not nb.exists():
+        return None
+    n = json.loads(nb.read_text())
+    res = {"runs": {k: used_info.get(k) for k in ("gguf_bf16_sha256", "gguf_quant_sha256", "llama_cpp_commit")},
+           "official": {k: n.get(k) for k in ("gguf_bf16_sha256", "gguf_quant_sha256", "llama_cpp_commit")},
+           "bf16_identical": n.get("gguf_bf16_sha256") == used_info.get("gguf_bf16_sha256"),
+           "quant_identical": n.get("gguf_quant_sha256") == used_info.get("gguf_quant_sha256")}
+    old, new = config.ROOT / "models" / "gguf" / used_info["gguf_quant"], new_dir / n["gguf_quant"]
+    if not res["quant_identical"] and old.exists() and new.exists():
+        (ta, ma), (tb, mb) = gguf_summary(old), gguf_summary(new)
+        res["tensors"] = len(set(ta) | set(tb))
+        res["tensors_that_differ"] = sorted(k for k in set(ta) | set(tb) if ta.get(k) != tb.get(k))
+        res["metadata_that_differs"] = {k: [ma.get(k, "<absent>"), mb.get(k, "<absent>")]
+                                        for k in sorted(set(ma) | set(mb)) if ma.get(k) != mb.get(k)}
+        res["identical_tensors"] = not res["tensors_that_differ"]
+    elif res["quant_identical"]:
+        res["identical_tensors"] = True
+    else:
+        res["identical_tensors"] = None
+        res["note"] = "the runs' GGUF is no longer on disk: only the file hashes could be compared"
+    return res
+
+
 def json_diff(a: Path, b: Path) -> dict:
     x, y = json.loads(a.read_text()), json.loads(b.read_text())
     keys = sorted(set(x) | set(y))
@@ -96,9 +156,10 @@ def tensor_diff(used: Path, off: Path) -> dict:
             "identical_tensors": not diff and not names["only_used"] and not names["only_official"]}
 
 
-def compare_weights(used: Path, off: Path) -> dict:
+def compare_weights(used: Path, off: Path, info: dict | None) -> dict:
     wo, wu = weights_of(off), weights_of(used)
     res: dict = {"files_official": wo, "files_used": wu}
+    recorded = (info or {}).get("hf_files_sha256")   # sha256 of the files the runs' GGUF was built from
     ho = {f: sha256(off / f) for f in wo}
     res["sha256_official"] = ho
     hf = listing(off / "HF_FILES.json")              # the official repo's own listing: was the download complete?
@@ -107,6 +168,8 @@ def compare_weights(used: Path, off: Path) -> dict:
     if wu:                                           # the mirror's weights are on disk
         hu = {f: sha256(used / f) for f in wu}
         res["sha256_used"] = hu
+        if recorded:
+            res["used_files_are_the_ones_the_gguf_was_built_from"] = recorded == hu
         res["method"] = "sha256 of the files on disk"
         res["identical_files"] = hu == ho
         if hu == ho:
@@ -116,11 +179,18 @@ def compare_weights(used: Path, off: Path) -> dict:
             res["method"] = "tensor by tensor (files differ)"
         return res
     mirror = listing(off / "MIRROR_FILES.json")
-    if mirror is None:
-        raise SystemExit(f"{used} has no weights and {off}/MIRROR_FILES.json is missing (bash rudra/get_meta_llama.sh)")
-    hm = {f: v.get("sha256") for f, v in mirror.items() if f.endswith(".safetensors")}
+    if mirror is not None:
+        res["sha256_mirror_hf_listing"] = {f: v.get("sha256") for f, v in mirror.items() if f.endswith(".safetensors")}
+    if recorded:
+        hm = recorded
+        res["method"] = "official files' sha256 vs the sha256 recorded when the runs' GGUF was built (" + info["file"] + ")"
+    elif mirror is not None:
+        hm = res["sha256_mirror_hf_listing"]
+        res["method"] = "official files' sha256 vs the mirror's Hugging Face listing at the revision the runs used"
+    else:
+        raise SystemExit(f"{used} has no weights, and neither models/gguf/BUILD_INFO*.json nor {off}/MIRROR_FILES.json "
+                         "has their sha256 (bash rudra/get_meta_llama.sh)")
     res["sha256_used"] = hm
-    res["method"] = "official files' sha256 vs the mirror's Hugging Face listing at the revision the runs used"
     res["identical_files"] = hm == ho
     if hm != ho:
         raise SystemExit("the mirror's weight files differ from the official ones: fetch the mirror's weights "
@@ -147,8 +217,9 @@ def main() -> None:
         raise SystemExit(f"{off} has no *.safetensors (official files: bash rudra/get_meta_llama.sh)")
     if not (used / "tokenizer_config.json").exists():
         raise SystemExit(f"{used}/tokenizer_config.json is missing")
-    if not weights_of(used) and not (off / "MIRROR_FILES.json").exists():
-        raise SystemExit(f"{used} has no weights and {off}/MIRROR_FILES.json is missing")
+    info = runs_build_info()
+    if not weights_of(used) and not (off / "MIRROR_FILES.json").exists() and not (info or {}).get("hf_files_sha256"):
+        raise SystemExit(f"{used} has no weights and no record of their sha256")
     if args.dry_run:
         print("dry run: both checkpoints present")
         return
@@ -159,7 +230,8 @@ def main() -> None:
                                   for k in ("SOURCE", "REVISION")}}
     res: dict = {"model": config.MODEL_TAG, "used": meta(used), "official": meta(off)}
     # 1. weights
-    res["weights"] = compare_weights(used, off)
+    res["weights"] = compare_weights(used, off, info)
+    res["gguf"] = compare_gguf(info)
     # 2. configs
     for f in ("config.json", "generation_config.json", "special_tokens_map.json"):
         if (used / f).exists() and (off / f).exists():
@@ -201,11 +273,12 @@ def main() -> None:
         res["round0_completions_decode_identical"] = {"completions": n, "identical": d}
     res["same_model"] = bool(res["weights"]["identical_tensors"] and res["tokenizer"]["vocab_identical"]
                              and res["tokenizer"]["chat_template_identical"] and same == len(tasks)
-                             and same_stored == n_stored)
+                             and same_stored == n_stored
+                             and (res["gguf"] is None or res["gguf"]["identical_tensors"] is not False))
     out = config.RESULTS_DIR / "checks" / "model_provenance.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1))
-    print(json.dumps({k: res[k] for k in ("weights", "tokenizer", "prompts", "same_model")}, indent=1)[:3000])
+    print(json.dumps({k: res[k] for k in ("weights", "gguf", "tokenizer", "prompts", "same_model")}, indent=1)[:4000])
     print(f"written {out}")
 
 

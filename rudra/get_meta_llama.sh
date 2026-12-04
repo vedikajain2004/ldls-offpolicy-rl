@@ -19,12 +19,13 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source rudra/env.sh
+export HF_HUB_DISABLE_PROGRESS_BARS=0           # env.sh silences them for job logs; here they show the download
 SIZE="${1:-1b}"
 case "$SIZE" in
-  1b) NAME=Llama-3.2-1B-Instruct
+  1b) NAME=Llama-3.2-1B-Instruct; GB=2.5
       REV=9213176726f574b556790deb65791e0c5aa438b6   # meta-llama main on 4 Dec 2026 (files last changed 24 Oct 2024)
       MIRROR_REV=5a8abab4a5d6f164389b1079fb721cfab8d7126c ;;
-  3b) NAME=Llama-3.2-3B-Instruct
+  3b) NAME=Llama-3.2-3B-Instruct; GB=6.4
       REV=main                                       # resolved to the commit and recorded in REVISION
       MIRROR_REV=006f5dcd1393c3add266de40994ba96225e9689d ;;
   *)  echo "usage: bash rudra/get_meta_llama.sh [1b|3b]" >&2; exit 2 ;;
@@ -34,7 +35,8 @@ USED=models/hf/$NAME
 if [ -f "$OUT/REVISION" ]; then
   echo "already downloaded: $OUT"
 else
-  read -rsp "Hugging Face token (not echoed, not stored): " tok; echo
+  read -rsp "Hugging Face token (not echoed, not stored; paste, then Enter): " tok; echo
+  echo "downloading meta-llama/$NAME (about $GB GB; an interrupted download resumes when you run this again)"
   HF_TOKEN="$tok" "$RL_PY" scripts/get_model.py --repo "meta-llama/$NAME" --revision "$REV" --out "$OUT" \
       --hashes-out "$OUT/HF_FILES.json" \
     || { unset tok; echo "download failed (token without access to the gated repo?)" >&2; exit 1; }
@@ -57,7 +59,7 @@ PY
       echo "the mirror's weight files have the same sha256 as the official ones: fetching only its small files"
       env -u HF_TOKEN "$RL_PY" scripts/get_model.py --repo "unsloth/$NAME" --revision "$MIRROR_REV" --out "$USED" --no-weights
     else
-      echo "the weight files differ: fetching the mirror's weights for a tensor-by-tensor comparison"
+      echo "the weight files differ: fetching the mirror's weights ($GB GB) for a tensor-by-tensor comparison"
       env -u HF_TOKEN "$RL_PY" scripts/get_model.py --repo "unsloth/$NAME" --revision "$MIRROR_REV" --out "$USED"
     fi
   fi

@@ -1,0 +1,73 @@
+{
+ "purpose": "bench0shot",
+ "kind": "cpu",
+ "cmd": [
+  "env",
+  "RL_FEWSHOT=0",
+  "python",
+  "scripts/bench_sampler.py",
+  "--limit",
+  "10",
+  "--reps",
+  "3"
+ ],
+ "steps": [
+  [
+   "env",
+   "RL_FEWSHOT=0",
+   "python",
+   "scripts/bench_sampler.py",
+   "--limit",
+   "10",
+   "--reps",
+   "3"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-bench0shot",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48",
+  "--exclusive"
+ ],
+ "after": null,
+ "segment": 2,
+ "max_segments": 60,
+ "jobs": [
+  "817721",
+  "817723"
+ ],
+ "dependents": [
+  "817722"
+ ],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261205-013151",
+ "rl_env": {
+  "RL_PYENV": "/scratch/ldls-iiitd/ldls2026/master/env",
+  "RL_GROUP_DIR": "/scratch/ldls-iiitd/ldls2026/group_1",
+  "RL_PY": "/scratch/ldls-iiitd/ldls2026/master/env/bin/python",
+  "RL_CACHE": "/scratch/ldls-iiitd/ldls2026/group_1/cache",
+  "RL_REQUIRE_BHASKERA": "1",
+  "RL_REPO": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final"
+ },
+ "history": [
+  {
+   "job": "817721",
+   "segment": 1,
+   "rc": 99,
+   "minutes": 36.5,
+   "units": 5
+  },
+  {
+   "job": "817723",
+   "segment": 2,
+   "rc": 0,
+   "minutes": 5.6,
+   "units": 1
+  }
+ ]
+}

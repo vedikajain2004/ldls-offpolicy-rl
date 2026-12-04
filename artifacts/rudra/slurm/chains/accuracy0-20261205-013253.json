@@ -1,0 +1,60 @@
+{
+ "purpose": "accuracy0",
+ "kind": "cpu",
+ "cmd": [
+  "env",
+  "RL_FEWSHOT=0",
+  "python",
+  "scripts/engine_accuracy.py",
+  "data/bench/naive_L10_N384_rep0.jsonl",
+  "data/bench/A1_L10_N384_rep0.jsonl",
+  "data/bench/A1_f16-KV_FA_L10_N384_rep0.jsonl"
+ ],
+ "steps": [
+  [
+   "env",
+   "RL_FEWSHOT=0",
+   "python",
+   "scripts/engine_accuracy.py",
+   "data/bench/naive_L10_N384_rep0.jsonl",
+   "data/bench/A1_L10_N384_rep0.jsonl",
+   "data/bench/A1_f16-KV_FA_L10_N384_rep0.jsonl"
+  ]
+ ],
+ "step": 1,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-accuracy0",
+  "--partition=cpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=48"
+ ],
+ "after": "817721",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "817722"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": null,
+ "created": "20261205-013253",
+ "rl_env": {
+  "RL_PYENV": "/scratch/ldls-iiitd/ldls2026/master/env",
+  "RL_GROUP_DIR": "/scratch/ldls-iiitd/ldls2026/group_1",
+  "RL_PY": "/scratch/ldls-iiitd/ldls2026/master/env/bin/python",
+  "RL_CACHE": "/scratch/ldls-iiitd/ldls2026/group_1/cache",
+  "RL_REQUIRE_BHASKERA": "1",
+  "RL_REPO": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final"
+ },
+ "history": [
+  {
+   "job": "817722",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 4.1,
+   "units": 1
+  }
+ ]
+}

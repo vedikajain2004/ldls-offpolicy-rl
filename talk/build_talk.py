@@ -217,7 +217,8 @@ def main():
                                          "Reward 1 if the query returns the gold result"], name="Task")
     card(s, 5.1, 1.3, 4.4, 1.6, "Behaviour policy μ (CPU)", ["Q4_K_M GGUF, llama.cpp + our C++ sampler",
                                                               "T = 1, G = 8, ≤ 384 tokens; stores log μ per token",
-                                                              "Rudra node: 2× Xeon 6240R, 48 cores"], name="Mu")
+                                                              "Rudra 2× Xeon 6240R; laptop i7-14700HX (Part A)"],
+         name="Mu")
     card(s, 0.5, 3.05, 4.4, 1.6, "Learner π (one A100)", ["bf16 + LoRA r16, all 7 projections (11.3 M)",
                                                           "Built with Bhaskera; never samples",
                                                           "DPO, B2, naive B2 (+ KTO, SFT)"], name="Pi")
@@ -226,7 +227,11 @@ def main():
                                                         f"{gpu_min} GPU minutes in total"], name="Cluster")
 
     # 3 sampler
-    s = add_slide(prs, "CONTENT", "Sampler: up to 6× rollouts per hour", sld,
+    lap = AN.get("bench_laptop", {})
+    rb, rl = AN["bench"], lap
+    gain = lambda d: d["A1+A2 unified"]["rollouts_per_hour"] / d["naive"]["rollouts_per_hour"]      # noqa: E731
+    s = add_slide(prs, "CONTENT", "Sampler: " + (f"{gain(rb):.1f}–{gain(rl):.1f}×" if lap else f"{gain(rb):.1f}×")
+                  + " rollouts per hour", sld,
                   notes="A1: the schema prefix is prefilled once and copied to G sequences. A2: a lazy grammar on the "
                         "SQL block; the sampler stores the masked log-prob and the mask, and ends answers at the fence.")
     fit_picture(s, FIG / "fig1_sampler.png", 0.5, 1.15, 9.0, 3.1, descr="Sampler throughput and batching gain")
@@ -234,14 +239,15 @@ def main():
     for r in csv.DictReader(open(config.RESULTS_DIR / "bench_sampler.csv")):
         bench.setdefault(r["config"], []).append(r)
     mean = lambda c, k: sum(float(x[k]) for x in bench[c]) / len(bench[c])      # noqa: E731
-    tok = mean("A1+A2 unified", "generated_tok_per_s") / mean("naive", "generated_tok_per_s")
     fam_txt = ""
     if fam.get("measured_gain_vs_separate"):
         g8 = fam["measured_gain_vs_separate"]["A1"]["8"]
-        fam_txt = f" Decoding alone: {g8:.1f}× at G = 8 over G separate runs."
-    caption(s, f"Rollouts per hour = {tok:.1f}× more generated tokens/s × shorter answers "
+        fam_txt = f" Decoding alone on the node: {g8:.1f}× at G = 8."
+    where = (f"Rudra node (48 threads) {gain(rb):.1f}×, laptop (8 threads) {gain(rl):.1f}×: " if lap
+             else f"{gain(rb):.1f}×: ")
+    caption(s, where + f"more tokens/s, and A2 ends answers at the closing fence "
                f"({mean('naive', 'mean_completion_tokens'):.0f} → {mean('A1+A2 unified', 'mean_completion_tokens'):.0f} "
-               f"tokens; A2 ends them at the closing fence). A1 prefills the schema once (4,726 → 87 tokens per task)."
+               f"tokens). A1 prefills the schema once (4,726 → {mean('A1', 'prefill_tokens_per_task'):.0f} tokens per task)."
                f"{fam_txt}", y=4.35)
 
     # 4 checks
@@ -337,7 +343,7 @@ def main():
                "4. DPO and KTO learn more per completion than B2 on binary rewards.",
                "5. In an async loop the update budget must follow the data."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
-    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on a Rudra CPU node, not laptops; C5 fails on the 4-bit base; "
+    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on Rudra CPU nodes (the laptop ran the Part A benchmark); C5 fails on the 4-bit base; "
                                       "1B models almost never solve held-out tier-3/4 tasks; ablations other than naive B2 are single runs, "
                                       "late ones against references re-trained after an environment change.",
                                       12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])

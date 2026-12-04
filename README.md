@@ -21,7 +21,7 @@ vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ES
 
 **Status (4 Dec).** Everything ran on Param Rudra: the required part, all four bonus parts, the analysis
 ablations, an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, and the batching sweep for
-the family question on an exclusive node, in 166 A100-minutes. Results are in §7a and §8, pulled to
+the family question on an exclusive node, in 166 A100-minutes; the Part A benchmark also ran on a laptop. Results are in §7a and §8, pulled to
 `artifacts/rudra/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 Before that, every stage ran end to end on a tiny stand-in model on CPU (`tests/smoke_all.sh`,
 `tests/smoke_bonus.sh`, see *Smoke-test record*) and the job chains under a fake SLURM (`tests/test_chain.sh`).
@@ -725,22 +725,35 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
    are right; (b) μ is defined together with the batch layout (G sequences decoded together), like the engine
    flags of finding 1; (c) C1 passes on the replay layout and reports the single-pass gap.
 
-10. **A1 is not only faster on Rudra, it is also the more faithful engine path.** Scoring the same benchmark
-   completions with the fp32 HF model (`scripts/engine_accuracy.py`, 24 completions per path): median
-   |log μ − log p_HF| is 0.0016 for A1 (8 sequences decoded together), 0.0056 for A1 with FA + f16 KV and
-   0.0117 for the naive one-token-per-step path (p95 0.42 / 0.58 / 0.63; the tails are Q4_K_M itself). The naive
-   baseline samples visibly worse SQL on the benchmark tasks (mean reward 0.15 against 0.61, same 10 tasks and
-   random streams; its greedy output equals A1's on 7 of 10), which is finding 9's batch-shape effect again.
-   Part A therefore compares speed per configuration and reports this distance alongside.
+10. **A1 is not only faster, it is also the more faithful engine path.** Scoring the benchmark completions
+   with the fp32 HF model (`scripts/engine_accuracy.py`, 24 completions per path): median |log μ − log p_HF| is
+   0.0048 for A1 (8 sequences decoded together), 0.0117 for the naive one-token-per-step path and 0.0177 for A1
+   with FA + f16 KV (p95 0.61 / 0.63 / 0.66; the tails are Q4_K_M itself). Part A therefore compares speed per
+   configuration and reports this distance alongside.
 
-   Part A on one Rudra CPU node (48 cores, 10 train tasks × G = 8, max 384 new tokens, 3 repetitions):
+   **Part A** (10 train tasks × G = 8, max 384 new tokens, 3 repetitions, zero-shot prompt in every
+   configuration), on one Rudra CPU node (48 threads, `--exclusive`) and on the laptop (i7-14700HX in WSL2,
+   8 threads, STREAM triad 35 GB/s; `rudra/laptop/laptop_bench.sh`, results in `artifacts/laptop/`):
 
-   | configuration | rollouts / h | prefill tokens / task | mean completion tokens |
-   |---|---|---|---|
-   | naive (G separate runs) | 1,220 | 4,726 | 86.6 |
-   | A1 (shared prefix, one batch) | 2,860 | 87 | 60.9 |
-   | A1 + A2 (grammar) | 5,300 | 87 | 34.1 |
-   | A1 + A2, unified KV cache | 7,300 | 87 | 32.3 |
+   | configuration | Rudra rollouts / h | laptop rollouts / h | prefill tokens / task | completion tokens (Rudra / laptop) |
+   |---|---|---|---|---|
+   | naive (G separate runs) | 1,206 ± 35 | 1,013 ± 8 | 4,726 | 87 / 94 |
+   | A1 (shared prefix, one batch) | 2,293 ± 262 (1.9×) | 2,313 ± 44 (2.3×) | 78 | 90 / 112 |
+   | A1 + A2 (grammar) | 3,443 ± 681 (2.9×) | 4,636 ± 30 (4.6×) | 78 | 57 / 59 |
+   | A1 + A2, unified KV cache | 4,178 ± 1,144 (3.5×) | 5,720 ± 47 (5.6×) | 78 | 57 / 60 |
+
+   Generated tokens per second rise 2.3× on the node and 3.6× on the laptop; A2 makes answers about a third
+   shorter by ending them at the closing fence. On the node the second repetition of every A1 configuration ran
+   20–50% slower than the other two (same node, identical outputs), hence its spread; the laptop's repetitions
+   agree within 2%. The 8-thread laptop generates more tokens per second than the 48-thread node (95 vs 67 with
+   A1 + A2 and a unified cache): one decode step on the node costs more than its weight reads (Q4, family
+   question). Peak RSS on the laptop ≤ 2.0 GB, no swapping.
+   A first run on 3 Dec (`results/bench_3dec_mixed_prompts/`, `data/bench_3dec_mixed_prompts/`) is discarded: its
+   chain resumed in a shell where `RL_FEWSHOT=2` was left over from calibration, so every A1 configuration got the
+   two-shot prompt and the naive one did not, which made A1's answers shorter and more often correct (mean reward
+   0.61 vs 0.15) and inflated its speedup to 6×. Chains now keep their submit-time `RL_*` settings in every
+   segment (`slurm/chain.py`), and `bench_sampler.py` refuses to write a table from configurations that sampled
+   different prompts.
 
 11. **C5 on Rudra: as specified (Q4_K_M base) it fails; the conversion itself is faithful, and the greedy
    disagreement is Q4_K_M's.** With the Q4_K_M base,

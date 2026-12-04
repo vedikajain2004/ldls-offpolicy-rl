@@ -19,9 +19,10 @@ Bhaskera's RL trainer is not released yet.
 **Bonus (all four built, see §8):** a third round with pass@1 against round · KTO on unpaired verifier labels
 vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ESS.
 
-**Status (4 Dec).** Everything ran on Param Rudra: the required part, all four bonus parts, the analysis
-ablations, an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, and the batching sweep for
-the family question on an exclusive node, in 166 A100-minutes; the Part A benchmark also ran on a laptop. Results are in §7a and §8, pulled to
+**Status (5 Dec).** The required part, all four bonus parts, the analysis ablations, an SFT baseline through
+Bhaskera's own trainer, a reproducibility re-run and the batching sweep for the family question all ran on Param
+Rudra: training in 166 A100-minutes, sampling and held-out evaluation on its CPU nodes. The Part A benchmark was
+repeated on a laptop. Results are in §7a and §8, pulled to
 `artifacts/rudra/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 Before that, every stage ran end to end on a tiny stand-in model on CPU (`tests/smoke_all.sh`,
 `tests/smoke_bonus.sh`, see *Smoke-test record*) and the job chains under a fake SLURM (`tests/test_chain.sh`).
@@ -733,7 +734,7 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
 
    **Part A** (10 train tasks × G = 8, max 384 new tokens, 3 repetitions, zero-shot prompt in every
    configuration), on one Rudra CPU node (48 threads, `--exclusive`) and on the laptop (i7-14700HX in WSL2,
-   8 threads, STREAM triad 35 GB/s; `rudra/laptop/laptop_bench.sh`, results in `artifacts/laptop/`):
+   8 threads, STREAM triad 36.6 GB/s; `rudra/laptop/laptop_bench.sh`, results in `artifacts/laptop/`):
 
    | configuration | Rudra rollouts / h | laptop rollouts / h | prefill tokens / task | completion tokens (Rudra / laptop) |
    |---|---|---|---|---|
@@ -747,7 +748,7 @@ train split (192 of its 212 tasks sampled once) and 47 GPU steps.
    20–50% slower than the other two (same node, identical outputs), hence its spread; the laptop's repetitions
    agree within 2%. The 8-thread laptop generates more tokens per second than the 48-thread node (95 vs 67 with
    A1 + A2 and a unified cache): one decode step on the node costs more than its weight reads (Q4, family
-   question). Peak RSS on the laptop ≤ 2.0 GB, no swapping.
+   question). Peak RSS on the laptop 2.03 GB, no swapping.
    A first run on 3 Dec (`results/bench_3dec_mixed_prompts/`, `data/bench_3dec_mixed_prompts/`) is discarded: its
    chain resumed in a shell where `RL_FEWSHOT=2` was left over from calibration, so every A1 configuration got the
    two-shot prompt and the naive one did not, which made A1's answers shorter and more often correct (mean reward

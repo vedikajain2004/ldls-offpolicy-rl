@@ -23,16 +23,17 @@
 \begin{abstract}
 A 4-bit llama.cpp sampler on CPU nodes generates SQL answers; a bf16 LoRA learner on one GPU trains on them
 with DPO and an importance-weighted clipped policy gradient (B2), and never samples. Shared-prefix batching
-(A1) and grammar-constrained decoding (A2) give 3.5$\times$ (a 48-core cluster node) and 5.6$\times$ (a laptop)
-more completed rollouts per hour than $G$ separate runs: more tokens per second, and grammar-ended answers about a
-third shorter. The quantisation
+(A1), grammar-constrained decoding (A2) and a unified KV cache give 3.5$\times$ (a 48-core cluster node) and
+5.6$\times$ (a laptop) more completed rollouts per hour than $G$ separate runs (A1 and A2 alone: 2.9$\times$ and
+4.6$\times$): more tokens per second, and grammar-ended answers about a third shorter. The quantisation
 gap between sampler and learner is small per token ($\mathrm{sd}=0.34$ nats, 1.3\% of tokens truncated at $C=2$),
 but it is not zero: the run that ignores it clips 11\% of tokens at step 0 (B2: none) and, over three seeds, ends
 0.036 lower in held-out pass@1. Sequence-level importance weights collapse even on fresh data (ESS/N $=0.03$) while the per-token truncated
 weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1 rises from 0.12 to 0.22 with B2 and to
 0.37 with DPO applied to the same policy; KTO on B2's data reaches 0.31 after one round. C1--C4 pass; C5 passes on
 an unquantised base (19/20 identical greedy outputs) but not on the Q4\_K\_M base (0/20, as without any adapter).
-Everything ran on PARAM Rudra in 166 A100-minutes.
+Training used 166 A100-minutes on PARAM Rudra; sampling and held-out evaluation ran on its CPU nodes, and the
+Part A benchmark was repeated on a laptop.
 \end{abstract}
 
 \section{Setup}
@@ -81,7 +82,7 @@ cheaper on the smoke run.
 \textbf{Throughput} (Fig.~\ref{fig:sampler}a; 10 tasks $\times$ 8, three repetitions, the same zero-shot prompt in
 every configuration). Rudra node: 1,210 rollouts/h for $G$ separate runs, 2,290 with A1, 3,440 with A1+A2 and 4,180
 with a unified KV cache (3.5$\times$; repetitions differ by up to 27\%). Laptop (i7-14700HX, WSL2, 8 threads, STREAM
-35\,GB/s, peak RSS $\le$ 2.0\,GB, no swap): 1,010, 2,310, 4,640 and 5,720 (5.6$\times$, spread under 2\%). Generated
+36.6\,GB/s, peak RSS 2.03\,GB, no swap): 1,010, 2,310, 4,640 and 5,720 (5.6$\times$, spread under 2\%). Generated
 tokens per second rise 2.3$\times$ and 3.6$\times$, and A2 makes answers about a third shorter by ending them at the
 closing fence (87 $\rightarrow$ 57 tokens on the node). A first run, which by mistake gave A1's configurations a
 two-shot prompt, is discarded. A1 is also the more faithful

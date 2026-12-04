@@ -212,7 +212,8 @@ def main():
     # 2 setup
     s = add_slide(prs, "CONTENT", "Setup", sld,
                   notes="Behaviour policy and learner are the same checkpoint at different precision; that gap is the "
-                        "off-policyness we measure. Everything ran on Rudra; every job is a resumable chain.")
+                        "off-policyness we measure. Training ran on Rudra's A100s, sampling and evaluation on its CPU nodes; the "
+                        "Part A benchmark was repeated on a laptop. Every job is a resumable chain.")
     card(s, 0.5, 1.3, 4.4, 1.6, "Task", ["Lec27 campus text-to-SQL", "212 train, 40 held-out tasks (4 tiers × 10)",
                                          "Reward 1 if the query returns the gold result"], name="Task")
     card(s, 5.1, 1.3, 4.4, 1.6, "Behaviour policy μ (CPU)", ["Q4_K_M GGUF, llama.cpp + our C++ sampler",
@@ -243,9 +244,11 @@ def main():
     if fam.get("measured_gain_vs_separate"):
         g8 = fam["measured_gain_vs_separate"]["A1"]["8"]
         fam_txt = f" Decoding alone on the node: {g8:.1f}× at G = 8."
-    where = (f"Rudra node (48 threads) {gain(rb):.1f}×, laptop (8 threads) {gain(rl):.1f}×: " if lap
-             else f"{gain(rb):.1f}×: ")
-    caption(s, where + f"more tokens/s, and A2 ends answers at the closing fence "
+    g2 = lambda d: d["A1+A2"]["rollouts_per_hour"] / d["naive"]["rollouts_per_hour"]      # noqa: E731
+    where = (f"A1 + A2 + unified KV cache: {gain(rb):.1f}× on the Rudra node (48 threads), {gain(rl):.1f}× on the laptop "
+             f"(8 threads); A1 + A2 alone {g2(rb):.1f}× and {g2(rl):.1f}×. " if lap
+             else f"A1 + A2 + unified KV cache: {gain(rb):.1f}×; A1 + A2 alone {g2(rb):.1f}×. ")
+    caption(s, where + f"More tokens/s, and A2 ends answers at the closing fence "
                f"({mean('naive', 'mean_completion_tokens'):.0f} → {mean('A1+A2 unified', 'mean_completion_tokens'):.0f} "
                f"tokens). A1 prefills the schema once (4,726 → {mean('A1', 'prefill_tokens_per_task'):.0f} tokens per task)."
                f"{fam_txt}", y=4.35)

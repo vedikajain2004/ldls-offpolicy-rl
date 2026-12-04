@@ -4,6 +4,7 @@
 #   included: results/ (tables, checks, analysis json), gpu_budget.csv, job logs and chain records, per-run
 #             config/summary/log/export files, per-round calibration / run statistics, eval scores
 #   --with-rollouts: also the rollouts of each training round (1B rounds 0-2, 3B round 0) and their grammar masks and mined pairs,
+#             and the held-out completions of the -meta evaluations (the eight models of the results table),
 #             about 3 MB each compressed; the brief asks for rollout files (or their hashes, if large)
 #   left out: models, adapters, async chunks, prepass log-probs (large; results/manifest.json, written by
 #             scripts/manifest.py, has their sha256 and size, and they stay on Rudra until cleanup)
@@ -28,6 +29,8 @@ list=$(mktemp)
   ls models/*/BUILD_INFO*.json models/hf/*/REVISION models/hf/*/SOURCE 2>/dev/null || true
   if [ "${1:-}" = "--with-rollouts" ]; then
     ls data/r[0-9]/rollouts.jsonl data/3b/r0/rollouts.jsonl data/r[0-9]/rollouts.masks.json data/3b/r0/rollouts.masks.json data/r[0-9]/pairs_tok.jsonl data/3b/r0/pairs_tok.jsonl 2>/dev/null || true
+    # held-out completions of the evaluations behind the results table (README 7a), for independent rescoring
+    ls data/eval/*-meta.jsonl data/eval/*-meta.masks.json data/eval/*-meta.prompts.json 2>/dev/null || true
   fi
 } | sort -u > "$list"
 tar -czf "$out" -T "$list" || { echo "packing failed"; exit 1; }

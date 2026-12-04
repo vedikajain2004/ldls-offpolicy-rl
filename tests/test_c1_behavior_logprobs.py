@@ -57,7 +57,8 @@ def rescore(rollouts: Path, layout: str, limit: int, model: str, out: Path) -> l
         for j, ci in enumerate(o["completion_index"]):
             a = r["behavior_logprobs"][ci]
             b = o["behavior_logprobs"][j]
-            assert r["token_ids"][ci] == o["token_ids"][j]
+            assert r["token_ids"][ci] == o["token_ids"][j], (o["task_id"], ci, "token ids differ")
+            assert len(a) == len(b) == len(r["token_ids"][ci]), (o["task_id"], ci, "lengths differ", len(a), len(b))
             d = [abs(x - (y if y is not None else float("-inf"))) for x, y in zip(a, b)]
             diffs.append({"task_id": o["task_id"], "completion": ci, "tokens": len(d), "max_abs": max(d),
                           "mean_abs": sum(d) / len(d)})
@@ -73,19 +74,21 @@ def main() -> None:
     rp = Path(args.rollouts)
     res = {}
     for layout in ("batch", "replay"):
-        d = rescore(rp, layout, args.limit if layout == "batch" else 8, args.model,
-                    rp.with_suffix(f".rescore_{layout}.jsonl"))
-        if layout == "replay":
-            d = d[: max(args.limit, 8)]
+        # replay steps whole groups (G completions of a task together, as when sampling), so --limit 20 replays
+        # three groups of 8: 24 completions; batch rescoring stops at exactly --limit completions
+        d = rescore(rp, layout, args.limit, args.model, rp.with_suffix(f".rescore_{layout}.jsonl"))
+        assert len(d) >= args.limit, f"{layout}: only {len(d)} completions rescored, {args.limit} required"
         toks = sum(x["tokens"] for x in d)
         worst = max(x["max_abs"] for x in d)
         res[layout] = {"completions": len(d), "tokens": toks, "max_abs_diff": worst,
                        "mean_abs_diff": sum(x["mean_abs"] * x["tokens"] for x in d) / toks,
                        "tokens_over_tol": sum(1 for x in d if x["max_abs"] > TOL), "per_completion": d}
-    ok = res["replay"]["max_abs_diff"] <= TOL
+    ok = res["replay"]["max_abs_diff"] <= TOL and res["replay"]["completions"] >= args.limit
+    res["required_completions"] = args.limit
+    res["model"] = args.model
     res["tolerance"] = TOL
     res["pass"] = ok
-    res["pass_criterion"] = "replay layout within tolerance"
+    res["pass_criterion"] = f"replay layout: at least {args.limit} completions, every token within tolerance"
     res["batch_layout_within_tolerance"] = res["batch"]["max_abs_diff"] <= TOL
     out = config.RESULTS_DIR / "checks" / f"c1_behavior_logprobs_{rp.parent.name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

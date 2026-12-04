@@ -369,6 +369,8 @@ def main() -> None:
     log.close()
     model.save_pretrained(out / "adapter")
     summary = {"minutes": prior_min + (time.time() - t_start) / 60, "steps": step, "resumed": resume, **data_info}
+    if torch.cuda.is_available():            # this job segment's peak (Q4: what the LoRA targets cost)
+        summary["peak_gpu_mem_gb"] = torch.cuda.max_memory_allocated() / 1e9
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     if ckpt.exists():                                # keep only what the next stage needs (course rule)
         import shutil

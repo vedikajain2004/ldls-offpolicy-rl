@@ -3,7 +3,10 @@
 # be deleted from Rudra later.  Writes <repo>/outbox/results-<time>.tar.gz and prints its path and size.
 #   included: results/ (tables, checks, analysis json), gpu_budget.csv, job logs and chain records, per-run
 #             config/summary/log/export files, per-round calibration / run statistics, eval scores
-#   left out: models, adapters, rollouts, prepass log-probs (large; they stay on Rudra until cleanup)
+#   --with-rollouts: also the rollouts of each training round (1B rounds 0-2, 3B round 0) and their mined pairs,
+#             about 3 MB each compressed; the brief asks for rollout files (or their hashes, if large)
+#   left out: models, adapters, async chunks, prepass log-probs (large; results/manifest.json, written by
+#             scripts/manifest.py, has their sha256 and size, and they stay on Rudra until cleanup)
 set -uo pipefail          # no -e: a missing folder just contributes nothing
 cd "$(dirname "$0")/.."
 mkdir -p outbox
@@ -21,6 +24,9 @@ list=$(mktemp)
        -o -name "log.jsonl" -o -name "trainer_state.json" -o -name "BUILD_INFO.json" \) -size -5M 2>/dev/null
   find data -path "*/calibration/*" -type f -size -5M 2>/dev/null
   ls models/*/BUILD_INFO*.json models/hf/*/REVISION models/hf/*/SOURCE 2>/dev/null || true
+  if [ "${1:-}" = "--with-rollouts" ]; then
+    ls data/r[0-9]/rollouts.jsonl data/3b/r0/rollouts.jsonl data/r[0-9]/pairs_tok.jsonl data/3b/r0/pairs_tok.jsonl 2>/dev/null || true
+  fi
 } | sort -u > "$list"
 tar -czf "$out" -T "$list" || { echo "packing failed"; exit 1; }
 rm -f "$list"

@@ -94,10 +94,13 @@ gpu_budget.csv               one row per GPU job segment, written automatically 
 - Trace collection runs on CPU nodes only; the GPU only scores stored tokens and trains. Fine-tuning uses
   Bhaskera (jobs refuse to fall back to plain transformers).
 - The class shares one account, so no tokens or keys are stored there. The runs use the ungated `unsloth`
-  copy of Llama-3.2-1B-Instruct (the gated repo needed an access request on day 1). Once access was granted,
-  `rudra/get_meta_llama.sh` (run by hand; it reads the token without echo and never stores it) fetches the
-  official files and `scripts/compare_checkpoints.py` checks weights, tokenizer, chat template and the token
-  ids of every prompt against the copy the runs used (`results/checks/model_provenance.json`).
+  copies of Llama-3.2-1B/3B-Instruct (the gated repos needed an access request on day 1). Once access was
+  granted, `rudra/get_meta_llama.sh [1b|3b]` (run by hand; it reads the token without echo and never stores it)
+  fetches the official files and `scripts/compare_checkpoints.py` checks weights, tokenizer, chat template and
+  the token ids of every prompt against the copy the runs used (`results/checks/model_provenance.json`,
+  `results/3b/checks/` for 3B). The 3B mirror's weights were deleted after its runs, so for 3B the script
+  compares the official weights' sha256 with the mirror's Hugging Face listing at the revision the runs used,
+  and fetches the mirror's weights only if those differ.
 - At most 10 jobs (running + queued) for the *whole class*: one job chain can run several commands in a row
   (`:::`), so a whole round takes one queue slot.
 
@@ -446,10 +449,12 @@ Re-evaluating six models (base, dpo-r1, pg-r1, naive-r1, dpo-r2, pg-r2) in the n
 per-task results on all 40 tasks: evaluation is deterministic (fixed seeds, llama.cpp on CPU), so the
 re-training differences above come from training, not evaluation.
 
-**Model provenance.** The runs used the ungated mirror `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
-every file in `results/manifest.json`). `bash rudra/get_meta_llama.sh` (your own token, typed at the prompt, not
-stored) fetches meta-llama's files; then `$S --cpu provenance -- python scripts/compare_checkpoints.py` writes
-`results/checks/model_provenance.json`. Not run yet.
+**Model provenance.** The runs used the ungated mirrors `unsloth/Llama-3.2-1B-Instruct` at `5a8abab` (sha256 of
+every file in `results/manifest.json`) and `unsloth/Llama-3.2-3B-Instruct` at `006f5dc`.
+`bash rudra/get_meta_llama.sh [1b|3b]` (your own token, typed at the prompt, not stored) fetches meta-llama's
+files; then `$S --cpu --time 00:05:00 provenance -- python scripts/compare_checkpoints.py` (3B: `... provenance3b --
+env RL_MODEL=3b python scripts/compare_checkpoints.py`) writes `results/[3b/]checks/model_provenance.json`.
+Each takes well under the 5-minute job limit.
 
 ## 8. Bonus (all four)
 

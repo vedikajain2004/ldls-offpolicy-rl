@@ -96,7 +96,7 @@ def plan() -> list:
                   check=f"{HF1}/model.safetensors"))
     T.append(dict(name="gguf-laptop", kind="local", deps=["hf1b"], prio=40, slots=SLOTS,
                   cmd=f"RL_GGUF_DIR={GL} {PY} scripts/build_gguf.py --keep-bf16 && "
-                      f"RL_GGUF_DIR={GL} {PY} scripts/build_gguf.py --quant Q8_0 --stage quantize && "
+                      f"RL_GGUF_DIR={GL} {PY} scripts/build_gguf.py --quant Q8_0 --stage quantize --keep-bf16 && "
                       f"{PY} rudra/laptop/compare_gguf.py {GL}/{TAG}-Q4_K_M.gguf --ref {Q4} --build-info {BI1} && "
                       f"{PY} rudra/laptop/compare_gguf.py {GL}/{TAG}-BF16.gguf --key gguf_bf16_sha256 --build-info {BI1}",
                   check=f"{GL}/{TAG}-Q8_0.gguf"))

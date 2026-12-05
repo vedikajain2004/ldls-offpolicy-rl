@@ -127,6 +127,9 @@ def main() -> None:
     ap.add_argument("--backend", default="auto", choices=["auto", "bhaskera", "hf"])
     ap.add_argument("--micro-tokens", type=int, default=12288)
     ap.add_argument("--micro-items", type=int, default=16)
+    ap.add_argument("--export-gguf", action="store_true",
+                    help="also write policies/v{K}/adapter.gguf before publishing K: the laptop sampler (Rudra is GPU-only, "
+                         "so the sampler is on the laptop) then needs no converter of its own")
     ap.add_argument("--dry-run", action="store_true", help="CPU smoke test: one iteration, 2 steps, nothing published")
     args = ap.parse_args()
     if args.dry_run:
@@ -298,6 +301,10 @@ def main() -> None:
         model.save_pretrained(vdir / "adapter")
         torch.save(opt.state_dict(), vdir / "optimizer.pt")
         (vdir / "meta.json").write_text(json.dumps(rec, indent=1))
+        if args.export_gguf:
+            import subprocess
+            subprocess.run([sys.executable, str(config.ROOT / "scripts" / "export_adapter.py"), "--adapter",
+                            str(vdir / "adapter"), "--out", str(vdir / "adapter.gguf")], check=True, capture_output=True)
         publish(root, k_new)
         log.write(json.dumps(rec) + "\n")
         log.flush()

@@ -66,9 +66,5 @@ PY
 fi
 rm -rf "$HF_HOME" "$OUT/.cache" "$USED/.cache"   # nothing else of the downloads is kept
 ls -la "$OUT"
-echo "Done. Delete the token on huggingface.co now. The comparison is a CPU job:"
-if [ "$SIZE" = 3b ]; then
-  echo "  python slurm/submit.py --cpu provenance3b --time 00:05:00 -- env RL_MODEL=3b python scripts/compare_checkpoints.py"
-else
-  echo "  python slurm/submit.py --cpu provenance --time 00:05:00 -- python scripts/compare_checkpoints.py"
-fi
+echo "Done. Delete the token on huggingface.co now. (Rudra is GPU-only: the hash comparison with the mirror uses"
+echo "the sha256 Hugging Face publishes for each file, HF_FILES.json / MIRROR_FILES.json; nothing to run here.)"

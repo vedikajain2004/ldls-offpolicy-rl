@@ -28,8 +28,15 @@ def main() -> None:
     ap.add_argument("--adapter", required=True)
     ap.add_argument("--out", default=None)
     ap.add_argument("--merge", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="smoke test: the converter and the base config exist")
     args = ap.parse_args()
     ad = Path(args.adapter)
+    if args.dry_run:
+        for f in (config.LLAMA_CPP_DIR / "convert_lora_to_gguf.py", Path(config.HF_DIR) / "config.json"):
+            if not f.exists():
+                sys.exit(f"missing {f}")
+        print("export_adapter dry run ok")
+        return
     if not args.merge:
         out = Path(args.out or ad.parent / "adapter.gguf")
         subprocess.check_call([sys.executable, config.LLAMA_CPP_DIR / "convert_lora_to_gguf.py", "--base", config.HF_DIR,

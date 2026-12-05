@@ -32,6 +32,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INCOMPLETE = 99
+# Course rule (instructor, 5 Dec): Param Rudra is for GPU jobs only.  Sampling and evaluation run on our laptops
+# (rudra/laptop/worker.py); nothing in this repository may submit to the CPU partition.
+CPU_OFF = ("Param Rudra is GPU-only for this course (instructor, 5 Dec): CPU jobs are not allowed. Sampling and "
+           "evaluation run on the laptop (rudra/laptop/worker.py).")
+
+
+def gpu_only(doc: dict) -> None:
+    """Refuse any job that is not a GPU job on the GPU partition (checked before every sbatch)."""
+    parts = [o.split("=", 1)[1] for o in doc.get("sbatch", []) if o.startswith("--partition=")]
+    if doc.get("kind") != "gpu" or not any(o.startswith("--gres=gpu") for o in doc.get("sbatch", [])) \
+            or any(p.strip().lower() in ("cpu", "standard", "shared") for p in parts):
+        raise RuntimeError(CPU_OFF)
 LOST_STATES = ("NODE_FAIL", "TIMEOUT", "OUT_OF_MEMORY", "OUT_OF_ME+", "FAILED", "PREEMPTED", "BOOT_FAIL",
                "DEADLINE", "REVOKED", "UNKNOWN")
 
@@ -116,6 +128,7 @@ def rl_env(environ) -> dict:
 
 
 def sbatch(doc: dict, chain: Path, env: dict | None = None) -> str:
+    gpu_only(doc)
     args = ["sbatch", "--parsable", *doc["sbatch"]]
     if doc.get("after"):
         args.append(f"--dependency=afterok:{doc['after']}")
@@ -216,6 +229,8 @@ def heal(squeue_ids: set) -> list:
     chains = ROOT / "slurm" / "chains"
     for path in sorted(chains.glob("*.json")) if chains.exists() else []:
         d = load(path)
+        if d.get("kind") != "gpu":
+            continue                        # CPU chains are never resubmitted (Rudra is GPU-only)
         if d["status"] not in ("queued", "running") or not d["jobs"] or d["jobs"][-1] in squeue_ids:
             continue
         job = d["jobs"][-1]

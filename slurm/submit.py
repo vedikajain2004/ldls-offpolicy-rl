@@ -1,26 +1,24 @@
 #!/usr/bin/env python3
-"""Submit a job chain on Param Rudra.  GPU jobs run their CPU smoke test first (project rule).
+"""Submit a GPU job chain on Param Rudra.  Rudra is GPU-only for this course (instructor, 5 Dec): there is no
+--cpu any more, and the smoke test runs as the first step INSIDE the GPU job (it used to run on the CPU partition).
 
-    python slurm/submit.py [--cpu] <purpose> [--after JOBID] [--skip-smoke] [--time HH:MM:SS] [--exclusive] -- <command ...>
-    (--exclusive: the whole node, for timing measurements that other jobs on the node would disturb)
+    python slurm/submit.py <purpose> [--after JOBID] [--skip-smoke] [--time HH:MM:SS] -- <command ...>
     python slurm/submit.py <purpose> -- <command 1> ::: <command 2> ::: ...   # steps in order, one queue slot
     python slurm/submit.py --status                 # every chain: status, segments, jobs
     python slurm/submit.py --resume <chain.json>    # resubmit a stopped / cancelled / needs-resume chain
-    python slurm/submit.py --heal                   # resubmit chains whose job vanished (node failure, ...);
+    python slurm/submit.py --heal                   # resubmit GPU chains whose job vanished (node failure, ...);
                                                     # every submit.py call does this first anyway
 
-    python slurm/submit.py --cpu r0-sample -- python scripts/sample_shards.py --parallel 4 --split train \\
-           --round 0 --grammar --out data/r0/rollouts.jsonl
-    python slurm/submit.py prepass1 -- python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt
-    python slurm/submit.py r1-pg --after <prepass job id> -- python -m rl.train --loss pg ...
+    python slurm/submit.py r1 -- python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out data/r0/prepass_base.pt \\
+           ::: python -m rl.train --loss pg --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out runs/r1_pg
 
-Partition, time limit, cores, memory, reservation, QoS and account come from slurm/site.env.  Every job is a
-chain: when it reaches the time limit it saves its state, exits 99 and the next segment continues (see
+Sampling and evaluation run on the laptop (rudra/laptop/worker.py); the GPU stages it needs are defined in
+slurm/stages.py.  Partition, time limit, cores, reservation, QoS and account come from slurm/site.env.  Every job
+is a chain: when it reaches the time limit it saves its state, exits 99 and the next segment continues (see
 slurm/job.sbatch, slurm/chain.py).  --after waits for a whole chain, not just its first job.
 
-GPU jobs: the smoke test is the SAME command with --dry-run and RL_TINY=1 (tiny model, CPU, 2 batches),
-written to a scratch output folder, run through srun on the CPU partition (login nodes kill compute work).
-If it fails, nothing is submitted.  --skip-smoke is for a command that already passed; it is recorded.
+Smoke test: the job's first step runs every later step with --dry-run and RL_TINY=1 (tiny model, 2 batches),
+writing to slurm/smoke/; if it fails, the job stops before any real step.  --skip-smoke leaves it out (recorded).
 """
 from __future__ import annotations
 
@@ -89,21 +87,11 @@ def smoke_cmd(cmd: list) -> list:
     return out + ["--dry-run"]
 
 
-def run_smoke(cmds: list, s: dict) -> int:
+def smoke_step(cmds: list) -> list:
+    """The smoke test as the chain's first step, run inside the GPU job (never on the CPU partition)."""
     scs = [smoke_cmd(c) for c in cmds]
-    inner = (f"source {shlex.quote(str(ROOT / 'slurm' / 'job_env.sh'))} >/dev/null 2>&1; export RL_TINY=1; "
-             + " && ".join(shlex.join(sc) for sc in scs))
-    if shutil.which("srun") and not os.environ.get("RL_SMOKE_LOCAL"):
-        launcher = ["srun", f"--partition={s['CPU_PARTITION']}", "--nodes=1", "--ntasks=1",
-                    f"--cpus-per-task={s['SMOKE_CPUS']}", f"--time={s['SMOKE_TIME']}", "--job-name=rl-smoke",
-                    *common_opts(s, "cpu")]
-    else:                                          # laptop / CI: no SLURM here
-        launcher = []
-    for sc in scs:
-        print("CPU smoke test:", shlex.join(sc), flush=True)
-    # stdin=DEVNULL: srun forwards stdin to the task, and when this script is itself fed to bash on stdin
-    # (ssh host bash -s < script) the smoke test would swallow the rest of that script
-    return subprocess.run([*launcher, "bash", "-c", inner], cwd=ROOT, stdin=subprocess.DEVNULL).returncode
+    inner = "export RL_TINY=1; " + " && ".join(shlex.join(sc) for sc in scs)
+    return ["bash", "-c", inner]
 
 
 def partition_limit(part: str) -> int | None:
@@ -200,10 +188,11 @@ def main() -> None:
     steps.append(cur)
     if any(not st for st in steps):
         sys.exit("empty step (check the ':::' separators)")
-    kind = "cpu" if "--cpu" in head else "gpu"
-    head = [a for a in head if a != "--cpu"]
+    if "--cpu" in head:
+        sys.exit(chainlib.CPU_OFF)
+    kind = "gpu"
     purpose, opts = head[0], head[1:]
-    skip = "--skip-smoke" in opts or kind == "cpu"
+    skip = "--skip-smoke" in opts
     after = opts[opts.index("--after") + 1] if "--after" in opts else None
     s = site()
     time_limit = opts[opts.index("--time") + 1] if "--time" in opts else s["TIME"]
@@ -214,19 +203,16 @@ def main() -> None:
     for d in (LOGS, CHAINS, ROOT / "slurm" / "smoke"):
         d.mkdir(parents=True, exist_ok=True)
 
-    if kind == "gpu" and not skip:
-        rc = run_smoke(steps, s)
-        if rc != 0:
-            sys.exit(f"smoke test FAILED (rc={rc}); not submitting")
-        print("smoke test passed")
+    if not skip:
+        steps = [smoke_step(steps)] + steps         # first step of the GPU job itself
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = CHAINS / f"{purpose}-{stamp}.json"
     doc = {"purpose": purpose, "kind": kind, "cmd": steps[0], "steps": steps, "step": 0, "time": time_limit,
-           "sbatch": sbatch_opts(s, kind, purpose, time_limit) + (["--exclusive"] if "--exclusive" in opts else []),
+           "sbatch": sbatch_opts(s, kind, purpose, time_limit),
            "after": after, "segment": 1,
            "max_segments": int(s.get("MAX_SEGMENTS", 60)), "jobs": [], "dependents": [], "status": "new",
-           "smoke_skipped": skip if kind == "gpu" else None, "created": stamp,
+           "smoke_skipped": skip, "smoke": "in-job" if not skip else None, "created": stamp,
            # the project's RL_* settings at submission: every segment runs with exactly these, so a chain resumed
            # from a shell with other settings (e.g. RL_FEWSHOT=2 left over) does not change what it measures
            "rl_env": chainlib.rl_env(os.environ)}

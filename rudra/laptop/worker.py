@@ -519,9 +519,10 @@ class Worker:
                 log(f"{name}: helper {kind} failed (rc {r[0]}): {r[2][-300:]}; retrying")
                 return
             if kind == "push":
-                self.set(name, sent=s["sent"] + s["sending"], sending=[])
+                self.set(name, sent=s["sent"] + s["sending"], sending=[], need_sync=True)
                 (UP / s["tar"]).unlink(missing_ok=True)
             elif kind == "sync":
+                self.set(name, need_sync=False)
                 lat = at_lines(r[1], "LATEST")
                 stop = at_lines(r[1], "STOP")
                 stg = at_lines(r[1], "STAGE")
@@ -531,7 +532,7 @@ class Worker:
                 if stg and stg[0][2] == "FAILED":
                     (root / "STOP").touch()
                     return self.fail(name, f"async trainer failed: {' '.join(stg[0][3:])}\n{r[1][-1500:]}")
-                n_remote = int(total[0][4]) if total else 0
+                n_remote = int(total[0][5]) if total else 0
                 if not s["submitted"] and n_remote >= 2:
                     self.set(name, submitted="pending")
                 if k > s["k"] and have_gguf:
@@ -570,6 +571,9 @@ class Worker:
         if s.get("stop") and sampler_done:
             log(f"{name}: trainer reached its target; sampler stopped; pulling the trainer's logs")
             return self.set(name, phase="wait", status="running")
+        if s.get("need_sync"):                # Rudra unpacks what was just pushed
+            q = q_sh(f"{run}-sync", f"sync {run}", timeout=120)
+            return self.set(name, q=q, qkind="sync", synced=time.time())
         new = sorted(p.name[:-len(".sampler.json")] for p in (root / "rollouts").glob("chunk_L*.sampler.json")
                      if p.name[:-len(".sampler.json")] not in s["sent"])
         if new and self.hello_ok:
@@ -580,7 +584,7 @@ class Worker:
                         tf.add(f, arcname=f.name)
             q = q_put("push", f"{run}-chunks", f"{tar} {REMOTE}/inbox/\n")
             return self.set(name, q=q, qkind="push", sending=new, tar=tar)
-        if time.time() - s.get("synced", 0) > SYNC_S and s["sent"]:
+        if s["sent"] and time.time() - s.get("synced", 0) > SYNC_S:     # nothing new: ask for the newest policy
             q = q_sh(f"{run}-sync", f"sync {run}", timeout=120)
             self.set(name, q=q, qkind="sync", synced=time.time())
 

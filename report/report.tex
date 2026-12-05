@@ -207,9 +207,10 @@ sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary 
 matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
 use: 135 A100-minutes in 12 jobs, 3 of them in one failed job.
 
-\textbf{Contributions.} All of the work in this report was done by Vedika Jain: the CPU sampler (A1, A2) and
-the GGUF round trip, both losses and checks C1--C5, the laptop and GPU pipeline, training and the rounds, the
-analysis questions, the bonus parts, the figures, the report and the talk.
+\textbf{Team roles.} Vedika Jain (project and RL lead): the CPU sampler (A1, A2) and GGUF round trip, both losses
+and checks C1--C5, the laptop and GPU pipeline, training and the rounds, the analysis questions and the bonus parts.
+Apoorva Chaudhary: the figures, the check of the model files against Meta's official release, and the assembly of
+the report and slides. Harsh Sharma: the GPU jobs on PARAM Rudra and the GPU budget.
 
 \begin{thebibliography}{9}\footnotesize
 \bibitem{dpo} R.~Rafailov \emph{et al.}, ``Direct preference optimization: Your language model is secretly a reward model,'' NeurIPS, 2023.

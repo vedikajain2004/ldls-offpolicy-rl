@@ -3,9 +3,10 @@
 Dense family: **meta-llama/Llama-3.2-1B-Instruct** · environment: **campus text-to-SQL (Lec27)** ·
 A2 option: **(a) grammar-constrained decoding** · engine: llama.cpp `2bc46ba` (same commit as Project 1)
 
-**Team.** Vedika Jain, Apoorva Chaudhary, Harsh Sharma. All of the work in this repository was done by Vedika Jain:
-the CPU sampler (A1, A2) and GGUF round trip, both losses and checks C1–C5, the laptop and GPU pipeline, training and
-the rounds, the analysis questions, the bonus parts, the figures, the report and the talk.
+**Team.** Vedika Jain, project and RL lead: the CPU sampler (A1, A2) and GGUF round trip, both losses and checks
+C1–C5, the laptop and GPU pipeline, training and the rounds, the analysis questions and the bonus parts · Apoorva
+Chaudhary: the figures, the check of the model files against Meta's official release, and the assembly of the report
+and slides · Harsh Sharma: the GPU jobs on PARAM Rudra and the GPU budget.
 
 The loop: a laptop samples with a Q4_K_M llama.cpp model (behaviour policy **μ**), the Lec27 verifier scores, an
 A100 on PARAM Rudra trains a LoRA on the bf16 model (**π_θ**) with DPO and an importance-weighted clipped policy

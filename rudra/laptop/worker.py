@@ -193,6 +193,19 @@ def plan() -> list:
     return T
 
 
+# what goes to ldls\laptop-run\export (for the report and GitHub): results, statistics, logs of every run, and the
+# rollouts / held-out completions themselves (the brief asks for rollout files); never models or adapters
+EXPORT = ["results/**/*", "data/**/round_stats.json", "data/**/calibration/*", "data/**/*.run.json",
+          "data/**/*.sampler.json", "data/**/mine_pairs_stdout.txt", "data/async*/log.jsonl",
+          "data/async*/trainer_state.json", "data/async*/policies/*/meta.json",
+          "data/r[0-9]/rollouts.jsonl", "data/r[0-9]/rollouts.masks.json", "data/r[0-9]/pairs_tok.jsonl",
+          "data/r0-twoshot/rollouts.jsonl", "data/3b/r0/rollouts.jsonl", "data/3b/r0/rollouts.masks.json",
+          "data/3b/r0/pairs_tok.jsonl", "data/c1*/rollouts.jsonl", "data/eval/*.jsonl", "data/eval/*.masks.json",
+          "data/3b/eval/*.jsonl", "data/bench/*.jsonl", "runs/**/config.json", "runs/**/summary.json",
+          "runs/**/log.jsonl", "runs/**/export.json", "runs/**/c5/*.json", "slurm/chains/*.json", "slurm/logs/*.out",
+          "models/gguf*/BUILD_INFO*.json"]
+
+
 # ------------------------------------------------------------------------------------------------ helpers
 def now() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S")
@@ -614,6 +627,26 @@ class Worker:
                     data = f.read_bytes()[-200_000:]
                     d.write_bytes(data)
 
+    def export(self) -> None:
+        """Copy new or changed outputs to ldls\\laptop-run\\export (every 5 minutes)."""
+        if time.time() - getattr(self, "last_export", 0) < 300:
+            return
+        self.last_export = time.time()
+        n = 0
+        for pat in EXPORT:
+            for f in REPO.glob(pat):
+                if not f.is_file() or "/tmp/" in str(f) or ".shard" in f.name or f.suffix in (".gguf", ".pt"):
+                    continue
+                d = RUN / "export" / f.relative_to(REPO)
+                st = f.stat()
+                if d.exists() and d.stat().st_size == st.st_size and d.stat().st_mtime >= st.st_mtime:
+                    continue
+                d.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, d)
+                n += 1
+        if n:
+            log(f"exported {n} files to {RUN / 'export'}")
+
     def update(self) -> None:
         if not UPDATE or time.time() - self.last_pull < 600:
             return
@@ -690,6 +723,7 @@ class Worker:
                     log("the Rudra helper (rudra.ps1) has not answered for "
                         f"{helper_alive() / 60:.0f} min: is its window still open?")
                 self.mirror()
+                self.export()
                 if all(self.st[t["name"]]["status"] in ("done", "failed") or self.blocked(t) for t in self.tasks):
                     left = [n for n, s in self.st.items() if s["status"] != "done"]
                     log("all tasks finished" + (f"; not done: {', '.join(left)}" if left else ""))

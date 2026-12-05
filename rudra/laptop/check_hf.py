@@ -12,7 +12,7 @@ from pathlib import Path
 
 d = Path(sys.argv[1])
 want = {}
-bi = Path(__file__).resolve().parents[2] / "artifacts" / "rudra" / "models" / "gguf" / f"BUILD_INFO-{d.name}.json"
+bi = Path(__file__).resolve().parents[2] / "artifacts" / "models" / f"BUILD_INFO-{d.name}.json"
 if bi.exists():
     want = dict(json.loads(bi.read_text()).get("hf_files_sha256", {}))
 if (d / "HF_FILES.json").exists():

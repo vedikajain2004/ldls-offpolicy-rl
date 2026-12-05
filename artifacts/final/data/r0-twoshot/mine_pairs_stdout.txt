@@ -1,0 +1,6 @@
+tasks: 212   with contrast: 72   no contrast (k=0 or k=G): 140
+pairs written: 81 -> data/r0-twoshot/pairs.jsonl   (dropped for length mismatch: 25)
+
+mean length in characters        chosen   rejected
+  random pairing                    108        172
+  length-matched pairing            114        115

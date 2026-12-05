@@ -1,0 +1,27 @@
+model: Llama-3.2-1B-Instruct-Q4_K_M+adapter   split: train   tasks: 212   completions: 1696   G = 8
+format ok: 98.9%   verifier timeouts: 0   crashes: 0
+mean pass rate: 0.264
+
+tasks by k = number of correct completions out of 8:
+  k=0    89  ##################################################
+  k=1    25  ##############
+  k=2    21  ############
+  k=3    24  #############
+  k=4    11  ######
+  k=5    11  ######
+  k=6    14  ########
+  k=7    10  ######
+  k=8     7  ####
+
+all wrong (k=0):   89 (42%)
+all right (k=G):    7 (3%)
+-> 45% of prompts give GRPO zero gradient.
+
+tier   tasks   mean pass rate   zero-gradient
+  1      40        0.553           15%
+  2      50        0.440           12%
+  3      60        0.150           53%
+  4      62        0.046           84%
+
+keep set (0 < k < G): 116 tasks -> out/keep_train.jsonl
+per-task pass rates     -> out/passrate_train.csv

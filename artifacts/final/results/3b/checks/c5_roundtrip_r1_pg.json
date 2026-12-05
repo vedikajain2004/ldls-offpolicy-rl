@@ -1,0 +1,242 @@
+{
+ "path": "A (--lora)",
+ "base_gguf": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+ "hf_mode": "teacher",
+ "hf_dtype": "torch.float32",
+ "prompts": 20,
+ "greedy_exact_agreement": 0.35,
+ "mean_common_prefix_frac": 0.47273710927484125,
+ "control_without_adapter": {
+  "greedy_exact_agreement": 0.35,
+  "mean_common_prefix_frac": 0.5689964194160089,
+  "first_divergence_median_margin_nats": 0.25756263732910156
+ },
+ "perplexity_on_heldout_gold": {
+  "llama_adapter": 1.5323719945893166,
+  "llama_base": 1.535069856383941,
+  "hf_merged": 1.5523489463564881,
+  "hf_base": 1.5564687683684808
+ },
+ "per_prompt": [
+  {
+   "task_id": "T01-01",
+   "llama_len": 26,
+   "common_prefix": 26,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T03-02",
+   "llama_len": 40,
+   "common_prefix": 10,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": " title \nFROM courses \nWHERE",
+    "llama": " credits",
+    "hf": " dept"
+   }
+  },
+  {
+   "task_id": "T06-03",
+   "llama_len": 31,
+   "common_prefix": 5,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT COUNT",
+    "llama": "(st",
+    "hf": "(*)"
+   }
+  },
+  {
+   "task_id": "T08-04",
+   "llama_len": 30,
+   "common_prefix": 30,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T11-05",
+   "llama_len": 31,
+   "common_prefix": 31,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T13-06",
+   "llama_len": 54,
+   "common_prefix": 14,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "FROM faculty AS T1 \n",
+    "llama": "JOIN",
+    "hf": "INNER"
+   }
+  },
+  {
+   "task_id": "T15-07",
+   "llama_len": 55,
+   "common_prefix": 55,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T18-08",
+   "llama_len": 60,
+   "common_prefix": 8,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "\nSELECT COUNT(DISTINCT",
+    "llama": " T",
+    "hf": " offering"
+   }
+  },
+  {
+   "task_id": "T21-08",
+   "llama_len": 36,
+   "common_prefix": 5,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT name",
+    "llama": "\n",
+    "hf": ","
+   }
+  },
+  {
+   "task_id": "T24-09",
+   "llama_len": 78,
+   "common_prefix": 10,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " hostel \nFROM students \nWHERE",
+    "llama": " hostel",
+    "hf": " program"
+   }
+  },
+  {
+   "task_id": "T05-01",
+   "llama_len": 46,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " DISTINCT",
+    "hf": " name"
+   }
+  },
+  {
+   "task_id": "T05-05",
+   "llama_len": 35,
+   "common_prefix": 35,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T05-09",
+   "llama_len": 46,
+   "common_prefix": 21,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": " = 'MTech' \n",
+    "llama": " ",
+    "hf": "AND"
+   }
+  },
+  {
+   "task_id": "T10-03",
+   "llama_len": 28,
+   "common_prefix": 28,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T10-07",
+   "llama_len": 28,
+   "common_prefix": 28,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T17-01",
+   "llama_len": 82,
+   "common_prefix": 28,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " e.stu_id\nJOIN",
+    "llama": " offerings",
+    "hf": " courses"
+   }
+  },
+  {
+   "task_id": "T17-05",
+   "llama_len": 97,
+   "common_prefix": 13,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "\nFROM students s\nJOIN",
+    "llama": " departments",
+    "hf": " enroll"
+   }
+  },
+  {
+   "task_id": "T17-09",
+   "llama_len": 110,
+   "common_prefix": 13,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "\nFROM students s\nJOIN",
+    "llama": " departments",
+    "hf": " enroll"
+   }
+  },
+  {
+   "task_id": "T23-03",
+   "llama_len": 198,
+   "common_prefix": 7,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "sql\nSELECT T1.title",
+    "llama": "\n",
+    "hf": " \n"
+   }
+  },
+  {
+   "task_id": "T23-07",
+   "llama_len": 71,
+   "common_prefix": 15,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " courses AS T1 \nJOIN",
+    "llama": " enroll",
+    "hf": " offerings"
+   }
+  }
+ ],
+ "adapter_effect": {
+  "tokens": 2154,
+  "corr_llama_vs_hf": 0.8133099675178528,
+  "mean_abs_effect_llama": 0.03998358175158501,
+  "mean_abs_effect_hf": 0.03928565979003906,
+  "mean_abs_diff_of_effects": 0.023027721792459488,
+  "engine_gap_with_adapter": 0.07449020450512907,
+  "engine_gap_base": 0.07195695319765034
+ },
+ "first_divergence_hf_margin_nats": {
+  "median": 0.2484130859375,
+  "max": 1.0507678985595703,
+  "share_below_0.5": 0.6923076923076923
+ },
+ "verifier_score_agreement_lower_bound": 0.35
+}

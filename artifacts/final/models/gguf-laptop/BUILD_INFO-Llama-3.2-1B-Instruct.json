@@ -1,0 +1,13 @@
+{
+  "hf_dir": "/home/vedikajain2004/ldls-laptop/rl-final/models/hf/Llama-3.2-1B-Instruct",
+  "hf_revision": "9213176726f574b556790deb65791e0c5aa438b6",
+  "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
+  "hf_files_sha256": {
+    "model.safetensors": "1ff795ff6a07e6a68085d206fb84417da2f083f68391c2843cd2b8ac6df8538f"
+  },
+  "gguf_bf16": "Llama-3.2-1B-Instruct-BF16.gguf",
+  "gguf_bf16_sha256": "49d34034a98f83ee3926073e8c6835cc5596a386563fc846ce275cd97590585c",
+  "gguf_quant": "Llama-3.2-1B-Instruct-Q8_0.gguf",
+  "gguf_quant_sha256": "9ba06196ecd1a9627d0f1959d16fd93817670ba5555682501c3c94aae7709660",
+  "gguf_quant_bytes": 1321082656
+}

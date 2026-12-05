@@ -4,10 +4,10 @@
 The template is the team's Project 1 deck, which uses the common template: its layouts (COVER, CONTENT,
 CLOSING), theme (Cambria / Calibri, rust accent) and footer are kept, its slides are dropped, and every slide
 here is built on those layouts with the same card, caption and table styling. Numbers come from
-results/analysis.json and results/eval (artifacts/rudra), figures from analysis/paper_figures.py --slides.
+results/analysis.json and results/eval (artifacts/final), figures from analysis/paper_figures.py --slides.
 
-    RL_OUTPUT_ROOT=artifacts/rudra python analysis/paper_figures.py --slides
-    RL_OUTPUT_ROOT=artifacts/rudra python talk/build_talk.py --template <Project 1 talk.pptx>
+    RL_OUTPUT_ROOT=artifacts/final python analysis/paper_figures.py --slides
+    RL_OUTPUT_ROOT=artifacts/final python talk/build_talk.py --template <Project 1 talk.pptx>
 """
 from __future__ import annotations
 

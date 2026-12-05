@@ -65,7 +65,7 @@ if [ ! -f models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf ]; then
 fi
 python - <<'PY'
 import hashlib, json, sys
-want = json.load(open("artifacts/rudra/models/gguf/BUILD_INFO-Llama-3.2-1B-Instruct.json"))["gguf_quant_sha256"]
+want = json.load(open("artifacts/models/BUILD_INFO-Llama-3.2-1B-Instruct.json"))["gguf_quant_sha256"]
 h = hashlib.sha256()
 with open("models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf", "rb") as f:
     for b in iter(lambda: f.read(1 << 24), b""):

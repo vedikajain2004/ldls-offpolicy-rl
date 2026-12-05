@@ -3,8 +3,8 @@
 
 Same sources as analysis/report_figures.py (run that first: it writes results/analysis.json), so off Rudra:
 
-    RL_OUTPUT_ROOT=artifacts/rudra python analysis/report_figures.py
-    RL_OUTPUT_ROOT=artifacts/rudra python analysis/paper_figures.py      # -> report/figures/, report/tables/
+    RL_OUTPUT_ROOT=artifacts/final python analysis/report_figures.py
+    RL_OUTPUT_ROOT=artifacts/final python analysis/paper_figures.py      # -> report/figures/, report/tables/
 
 Fig. 1 sampler: rollouts/hour by configuration; decode throughput and gain against G (family question)
 Fig. 2 off-policyness: log(pi_old/mu) at round 0; ESS of stale and fresh data; asynchronous lag

@@ -50,7 +50,7 @@ TINY = os.environ.get("RL_TINY") == "1"                  # tests only: the tiny 
 TAG = "tiny" if TINY else "Llama-3.2-1B-Instruct"
 HF1 = "models/tiny-hf" if TINY else f"models/hf/{TAG}"
 Q4 = f"models/{'tiny' if TINY else 'gguf'}/{TAG}-Q4_K_M.gguf"
-BI1 = "artifacts/rudra/models/gguf/BUILD_INFO-Llama-3.2-1B-Instruct.json"
+BI1 = "artifacts/models/BUILD_INFO-Llama-3.2-1B-Instruct.json"
 RES = "results/tiny" if TINY else "results"
 
 
@@ -148,7 +148,7 @@ def plan() -> list:
     T.append(dict(name="3b-model", kind="local", gate="file:models/hf/Llama-3.2-3B-Instruct/.complete", prio=13,
                   slots=SLOTS, cmd=f"RL_MODEL=3b {PY} scripts/build_gguf.py && "
                       f"{PY} rudra/laptop/compare_gguf.py models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf "
-                      "--build-info artifacts/rudra/models/gguf/BUILD_INFO-Llama-3.2-3B-Instruct.json",
+                      "--build-info artifacts/models/BUILD_INFO-Llama-3.2-3B-Instruct.json",
                   check="models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf"))
     T.append(sample_round("3b-r0", 0, "data/3b/r0", None, ["3b-model", "r2s"], 13, env=B3, parallel=1))
     T.append(dict(name="gpu:3b", kind="gpu", group="3b", inputs=["data/3b/r0"], deps=["3b-r0"], prio=13))

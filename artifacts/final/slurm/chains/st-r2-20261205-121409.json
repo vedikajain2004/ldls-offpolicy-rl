@@ -1,0 +1,92 @@
+{
+ "purpose": "st-r2",
+ "kind": "gpu",
+ "cmd": [
+  "bash",
+  "-c",
+  "export RL_TINY=1; python -m rl.prepass --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --old-adapter runs/r1_pg/adapter --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/prepass_r1.pt --dry-run && python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --stale data/r0/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r2_pg --dry-run && python scripts/export_adapter.py --adapter runs/r2_pg/adapter --dry-run"
+ ],
+ "steps": [
+  [
+   "bash",
+   "-c",
+   "export RL_TINY=1; python -m rl.prepass --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --old-adapter runs/r1_pg/adapter --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/prepass_r1.pt --dry-run && python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --stale data/r0/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r2_pg --dry-run && python scripts/export_adapter.py --adapter runs/r2_pg/adapter --dry-run"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.prepass",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "data/r0/rollouts.jsonl",
+   "--old-adapter",
+   "runs/r1_pg/adapter",
+   "--out",
+   "data/r1/prepass_r1.pt"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--init-adapter",
+   "runs/r1_pg/adapter",
+   "--rollouts",
+   "data/r1/rollouts.jsonl",
+   "--stale",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r1/prepass_r1.pt",
+   "--out",
+   "runs/r2_pg"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r2_pg/adapter"
+  ]
+ ],
+ "step": 4,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-st-r2",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": null,
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "818080"
+ ],
+ "dependents": [
+  "818081"
+ ],
+ "status": "done",
+ "smoke_skipped": false,
+ "smoke": "in-job",
+ "created": "20261205-121409",
+ "rl_env": {
+  "RL_PYENV": "/scratch/ldls-iiitd/ldls2026/master/env",
+  "RL_GROUP_DIR": "/scratch/ldls-iiitd/ldls2026/group_1",
+  "RL_PY": "/scratch/ldls-iiitd/ldls2026/master/env/bin/python",
+  "RL_CACHE": "/scratch/ldls-iiitd/ldls2026/group_1/cache",
+  "RL_REQUIRE_BHASKERA": "1",
+  "RL_REPO": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final"
+ },
+ "history": [
+  {
+   "job": "818080",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 7.9,
+   "units": 4
+  }
+ ]
+}

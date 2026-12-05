@@ -1,0 +1,33 @@
+{
+ "iteration": 5,
+ "version_in": 2,
+ "version_out": 3,
+ "time": "2026-12-05T14:51:39",
+ "created": 1796462499.2191014,
+ "chunks": 7,
+ "new_chunks": 1,
+ "completions": 448,
+ "groups_with_signal": 18,
+ "new_groups_with_signal": 2,
+ "steps": 16,
+ "iteration_sec": 38.91493535041809,
+ "lag": {
+  "2": {
+   "completions": 448,
+   "ess_frac_sequence": 0.004350561120305753,
+   "per_token_mean_w": 0.967024584821099,
+   "per_token_trunc_frac": 0.01940590428457918,
+   "mean_age_min": 4.633312698444795
+  }
+ },
+ "mean_lag": 2.0,
+ "train": {
+  "pg_loss": 0.08975002206861973,
+  "kl": 0.1848289175890386,
+  "clip_frac": 0.06311401388250018,
+  "outside_trust_frac": 0.07425790432543122,
+  "mean_w": 0.9365341618657113,
+  "trunc_frac": 0.016058617795587513,
+  "ratio_mean": 0.9803105592727661
+ }
+}

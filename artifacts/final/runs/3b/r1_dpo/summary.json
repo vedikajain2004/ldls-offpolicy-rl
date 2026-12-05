@@ -1,0 +1,9 @@
+{
+  "minutes": 2.4089867870012918,
+  "steps": 54,
+  "resumed": false,
+  "pairs": 212,
+  "completions_used": 424,
+  "dpo_reference": "base model",
+  "peak_gpu_mem_gb": 9.49905152
+}

@@ -1,8 +1,0 @@
-{
-  "minutes": 0.6580545504887899,
-  "steps": 36,
-  "resumed": false,
-  "pairs": 138,
-  "completions_used": 276,
-  "dpo_reference": "init adapter (round-1 policy)"
-}

@@ -119,8 +119,9 @@ def fig_bench():
                     for n in names}
     _, stream = _node_bandwidth()           # the machine that sampled (the laptop since 5 Dec)
     if stream:
+        best = max(stream["runs"], key=lambda r: r["triad_GBs"])
         OUT["bench"]["machine"] = {k: stream.get(k) for k in ("host", "cpu", "sockets", "allocated_cpus")} | {
-            "triad_GBs": max(stream["runs"], key=lambda r: r["threads"])["triad_GBs"]}
+            "triad_GBs": best["triad_GBs"], "triad_threads": best["threads"]}
 
 
 # ------------------------------------------------------------------------------------------- Q1
@@ -503,7 +504,7 @@ def _node_bandwidth() -> tuple[float | None, dict]:
     if not f.exists():
         return None, {}
     d = json.loads(f.read_text())
-    best = max(d["runs"], key=lambda r: r["threads"])
+    best = max(d["runs"], key=lambda r: r["triad_GBs"])    # the best of the thread counts: a roofline is a ceiling
     return best["triad_GBs"] * 1e9, d
 
 

@@ -1,0 +1,241 @@
+{
+ "purpose": "st-r1x",
+ "kind": "gpu",
+ "cmd": [
+  "bash",
+  "-c",
+  "export RL_TINY=1; python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_nostd --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_nostd/adapter --dry-run && python -m rl.train --loss kto --kto-data pairs --pairs data/r0/pairs_tok.jsonl --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_kto_pairs --dry-run && python scripts/export_adapter.py --adapter runs/r1_kto_pairs/adapter --dry-run && python -m rl.train --loss kto --kto-data signal --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_kto_signal --dry-run && python scripts/export_adapter.py --adapter runs/r1_kto_signal/adapter --dry-run && python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_attn --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_attn/adapter --dry-run && python -m rl.train --loss pg --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_s1 --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_s1/adapter --dry-run && python -m rl.train --loss pg --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_s2 --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_s2/adapter --dry-run && python -m rl.train --loss naive --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_naive_s1 --dry-run && python scripts/export_adapter.py --adapter runs/r1_naive_s1/adapter --dry-run && python -m rl.train --loss naive --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_naive_s2 --dry-run && python scripts/export_adapter.py --adapter runs/r1_naive_s2/adapter --dry-run && python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/sft_r1 --dry-run && python scripts/export_adapter.py --adapter runs/sft_r1/adapter --dry-run"
+ ],
+ "steps": [
+  [
+   "bash",
+   "-c",
+   "export RL_TINY=1; python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_nostd --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_nostd/adapter --dry-run && python -m rl.train --loss kto --kto-data pairs --pairs data/r0/pairs_tok.jsonl --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_kto_pairs --dry-run && python scripts/export_adapter.py --adapter runs/r1_kto_pairs/adapter --dry-run && python -m rl.train --loss kto --kto-data signal --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_kto_signal --dry-run && python scripts/export_adapter.py --adapter runs/r1_kto_signal/adapter --dry-run && python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_attn --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_attn/adapter --dry-run && python -m rl.train --loss pg --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_s1 --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_s1/adapter --dry-run && python -m rl.train --loss pg --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_pg_s2 --dry-run && python scripts/export_adapter.py --adapter runs/r1_pg_s2/adapter --dry-run && python -m rl.train --loss naive --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_naive_s1 --dry-run && python scripts/export_adapter.py --adapter runs/r1_naive_s1/adapter --dry-run && python -m rl.train --loss naive --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/r1_naive_s2 --dry-run && python scripts/export_adapter.py --adapter runs/r1_naive_s2/adapter --dry-run && python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out /scratch/ldls-iiitd/ldls2026/group_1/rl-final/slurm/smoke/sft_r1 --dry-run && python scripts/export_adapter.py --adapter runs/sft_r1/adapter --dry-run"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--no-std-norm",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_nostd"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_pg_nostd/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "kto",
+   "--kto-data",
+   "pairs",
+   "--pairs",
+   "data/r0/pairs_tok.jsonl",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_kto_pairs"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_kto_pairs/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "kto",
+   "--kto-data",
+   "signal",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_kto_signal"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_kto_signal/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--targets",
+   "q_proj",
+   "k_proj",
+   "v_proj",
+   "o_proj",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_attn"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_pg_attn/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--seed",
+   "1",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_s1"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_pg_s1/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "pg",
+   "--seed",
+   "2",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_pg_s2"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_pg_s2/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "naive",
+   "--seed",
+   "1",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_naive_s1"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_naive_s1/adapter"
+  ],
+  [
+   "python",
+   "-m",
+   "rl.train",
+   "--loss",
+   "naive",
+   "--seed",
+   "2",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--prepass",
+   "data/r0/prepass_base.pt",
+   "--out",
+   "runs/r1_naive_s2"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/r1_naive_s2/adapter"
+  ],
+  [
+   "python",
+   "scripts/bhaskera_sft.py",
+   "--rollouts",
+   "data/r0/rollouts.jsonl",
+   "--out",
+   "runs/sft_r1"
+  ],
+  [
+   "python",
+   "scripts/export_adapter.py",
+   "--adapter",
+   "runs/sft_r1/adapter"
+  ]
+ ],
+ "step": 19,
+ "time": "00:40:00",
+ "sbatch": [
+  "--job-name=rl-st-r1x",
+  "--partition=gpu",
+  "--time=00:40:00",
+  "--signal=B:USR1@180",
+  "--cpus-per-task=8",
+  "--gres=gpu:1",
+  "--reservation=bhaskera"
+ ],
+ "after": "818064",
+ "segment": 1,
+ "max_segments": 60,
+ "jobs": [
+  "818065"
+ ],
+ "dependents": [],
+ "status": "done",
+ "smoke_skipped": false,
+ "smoke": "in-job",
+ "created": "20261205-113858",
+ "rl_env": {
+  "RL_PYENV": "/scratch/ldls-iiitd/ldls2026/master/env",
+  "RL_GROUP_DIR": "/scratch/ldls-iiitd/ldls2026/group_1",
+  "RL_PY": "/scratch/ldls-iiitd/ldls2026/master/env/bin/python",
+  "RL_CACHE": "/scratch/ldls-iiitd/ldls2026/group_1/cache",
+  "RL_REQUIRE_BHASKERA": "1",
+  "RL_REPO": "/scratch/ldls-iiitd/ldls2026/group_1/rl-final"
+ },
+ "history": [
+  {
+   "job": "818065",
+   "segment": 1,
+   "rc": 0,
+   "minutes": 20.5,
+   "units": 19
+  }
+ ]
+}

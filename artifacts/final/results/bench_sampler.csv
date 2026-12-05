@@ -1,0 +1,16 @@
+config,rep,G,threads,rollouts_per_hour,prefill_tokens_per_task,decode_tok_per_s,generated_tok_per_s,mean_completion_tokens,peak_rss_gb,swapped,mean_reward,file,identical_to_naive
+naive,0,8,8,930.9021753447809,4725.6,42.017497059901324,24.232547251943828,93.7125,1.463578624,False,0.125,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/naive_L10_N384_rep0.jsonl,
+naive,1,8,8,911.8387459078313,4725.6,41.52571275081332,23.736302354413233,93.7125,1.463894016,False,0.125,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/naive_L10_N384_rep1.jsonl,
+naive,2,8,8,926.8546711225246,4725.6,42.41643641191742,24.127185657658217,93.7125,1.464025088,False,0.125,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/naive_L10_N384_rep2.jsonl,
+A1,0,8,8,2256.9853550741195,77.7,74.8502096009668,70.37405725196388,112.25,2.005925888,False,0.175,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_L10_N384_rep0.jsonl,0.15
+A1,1,8,8,2223.904877918523,77.7,73.62587262807611,69.3425895962095,112.25,2.005692416,False,0.175,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_L10_N384_rep1.jsonl,0.15
+A1,2,8,8,2248.1832382424186,77.7,74.40099670217806,70.09960235908655,112.25,2.00531968,False,0.175,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_L10_N384_rep2.jsonl,0.15
+A1+A2,0,8,8,4312.0354865050485,77.7,82.34325191933476,70.42991294624913,58.8,2.031546368,False,0.1625,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_L10_N384_rep0.jsonl,0.175
+A1+A2,1,8,8,4501.607924762824,77.7,85.65920086709268,73.52626277112613,58.8,2.031337472,False,0.1625,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_L10_N384_rep1.jsonl,0.175
+A1+A2,2,8,8,4183.093692603493,77.7,79.79050118073546,68.32386364585706,58.8,2.031763456,False,0.1625,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_L10_N384_rep2.jsonl,0.175
+A1+A2 unified,0,8,8,5481.5721187238405,77.7,111.43741353739598,91.24533589292392,59.925,1.694744576,False,0.1375,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_unified_L10_N384_rep0.jsonl,0.1125
+A1+A2 unified,1,8,8,5232.84716278484,77.7,106.93307561373378,87.10510173052265,59.925,1.694756864,False,0.1375,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_unified_L10_N384_rep1.jsonl,0.1125
+A1+A2 unified,2,8,8,5532.700338556735,77.7,112.85511835011954,92.09640771889232,59.925,1.695248384,False,0.1375,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1pA2_unified_L10_N384_rep2.jsonl,0.1125
+A1 f16-KV FA,0,8,8,2517.1647338840717,77.7,67.57536072583305,63.86431496698234,91.3375,1.701183488,False,0.1875,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep0.jsonl,0.1625
+A1 f16-KV FA,1,8,8,2582.3852887514195,77.7,69.50247414032094,65.51906008648132,91.3375,1.701023744,False,0.1875,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep1.jsonl,0.1625
+A1 f16-KV FA,2,8,8,2555.625262298223,77.7,68.4435872669621,64.84011733198999,91.3375,1.701015552,False,0.1875,/home/vedikajain2004/ldls-laptop/rl-final/data/bench/A1_f16-KV_FA_L10_N384_rep2.jsonl,0.1625

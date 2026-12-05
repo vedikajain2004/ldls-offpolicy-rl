@@ -21,53 +21,45 @@
 \maketitle
 
 \begin{abstract}
-A 4-bit llama.cpp sampler on CPU nodes generates SQL answers; a bf16 LoRA learner on one GPU trains on them
-with DPO and an importance-weighted clipped policy gradient (B2), and never samples. Shared-prefix batching
-(A1), grammar-constrained decoding (A2) and a unified KV cache give 3.5$\times$ (a 48-core cluster node) and
-5.6$\times$ (a laptop) more completed rollouts per hour than $G$ separate runs (A1 and A2 alone: 2.9$\times$ and
-4.6$\times$): more tokens per second, and grammar-ended answers about a third shorter. The quantisation
-gap between sampler and learner is small per token ($\mathrm{sd}=0.34$ nats, 1.3\% of tokens truncated at $C=2$),
-but it is not zero: the run that ignores it clips 11\% of tokens at step 0 (B2: none) and, over three seeds, ends
-0.036 lower in held-out pass@1. Sequence-level importance weights collapse even on fresh data (ESS/N $=0.03$) while the per-token truncated
-weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1 rises from 0.12 to 0.22 with B2 and to
-0.37 with DPO applied to the same policy; KTO on B2's data reaches 0.31 after one round. C1--C4 pass; C5 passes on
-an unquantised base (19/20 identical greedy outputs) but not on the Q4\_K\_M base (0/20, as without any adapter).
-Training used 166 A100-minutes on PARAM Rudra; sampling and held-out evaluation ran on its CPU nodes, and the
-Part A benchmark was repeated on a laptop.
+A 4-bit llama.cpp sampler on a laptop CPU generates SQL answers; a bf16 LoRA learner on one A100 of PARAM Rudra
+trains on them with DPO and an importance-weighted clipped policy gradient (B2), and never samples. Shared-prefix
+batching (A1), grammar-constrained decoding (A2) and a unified KV cache give 5.9$\times$ more completed rollouts per
+hour than $G$ separate runs (A1 and A2 alone: 4.7$\times$): more tokens per second, and grammar-ended answers half as
+long. The quantisation gap between sampler and learner is small per token ($\mathrm{sd}=0.35$ nats, 1.4\% of tokens
+truncated at $C=2$), but it is not zero: the run that ignores it clips 8.7\% of tokens at step 0 (B2: none) and, over
+three seeds, ends 0.036 lower in held-out pass@1. Sequence-level importance weights collapse even on fresh data
+(ESS/N $=0.05$) while the per-token truncated weights B2 uses keep ESS/N at 0.94. Over three rounds, held-out pass@1
+rises from 0.125 to 0.234 with B2 and to 0.300 with DPO applied to the same policy; KTO on B2's data reaches 0.300
+after one round. C1--C4 pass; C5 holds on an unquantised base (17/20 identical greedy outputs, the other three split at
+0.03-nat ties) but not on the Q4\_K\_M base (0/20, as without any adapter). Training used 135 A100-minutes on PARAM
+Rudra; every sampling, evaluation and CPU check ran on the laptop.
 \end{abstract}
 
 \section{Setup}
 \textbf{Task and model.} The Lec27 campus text-to-SQL environment: 212 training tasks and 40 held-out tasks in
 four tiers of ten; the verifier gives reward 1 when the query returns the gold result. The learner $\pi_\theta$ is
-Llama-3.2-1B-Instruct in bf16 with LoRA ($r=16$, $\alpha=32$, 11.3\,M parameters) on all seven attention and MLP
-projections, built with Bhaskera's model loader; AdamW, learning rate $2\cdot10^{-5}$. The behaviour policy $\mu$ is
-the same checkpoint as a Q4\_K\_M GGUF (0.81\,GB) sampled by our C++ sampler inside llama.cpp (commit 2bc46ba) at
-$T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through \texttt{convert\_lora\_to\_gguf} and
-\texttt{--lora} on the Q4\_K\_M base (C5 path A).
+Meta's Llama-3.2-1B-Instruct (revision 9213176) in bf16 with LoRA ($r=16$, $\alpha=32$, 11.3\,M parameters) on all
+seven attention and MLP projections, built with Bhaskera's model loader; AdamW, learning rate $2\cdot10^{-5}$. The
+behaviour policy $\mu$ is the same checkpoint as a Q4\_K\_M GGUF (0.81\,GB) sampled by our C++ sampler inside
+llama.cpp (commit 2bc46ba) at $T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through
+\texttt{convert\_lora\_to\_gguf} and \texttt{--lora} on the Q4\_K\_M base (C5 path A).
 
-\textbf{Machines.} Sampling and evaluation ran on PARAM Rudra CPU nodes instead of laptops (the Part A benchmark
-was also run on a laptop; 2$\times$ Xeon Gold
-6240R, 48 cores, STREAM triad 163\,GB/s; peak RSS per sampler process at most 2.9\,GB for 1B and 4.0\,GB for 3B,
-within Project 1's 4.5\,GB, no swapping), training on one A100 80\,GB per job,
-at most 40 minutes. Every job is a resumable chain: steps checkpoint every few minutes, a time-limit warning ends
-the step cleanly (exit 99) and the next segment resumes, and lost jobs are requeued. Each GPU job first passed a
-CPU smoke test with a tiny model; \texttt{gpu\_budget.csv} has one row per job, failures included.
+\textbf{Machines.} Sampling, held-out evaluation and every CPU check ran on a laptop (i7-14700HX, WSL2, 7.6\,GB, two
+sampler processes of 8 threads; STREAM triad 28.6\,GB/s at 8 threads; peak RSS per process 2.0\,GB for 1B, no swap).
+Training ran on one A100 80\,GB of PARAM Rudra per job, at most 40 minutes, and only on its GPU partition: the course
+allows no CPU jobs there. A worker on the laptop (\texttt{rudra/laptop/worker.py}) ran the whole plan in dependency
+order, pushed each round's rollouts to Rudra, submitted the GPU stage (prepass, training, GGUF export) and pulled the
+adapters back. Every GPU job is a resumable chain whose first step is a CPU smoke test of all its steps on a tiny
+model; \texttt{gpu\_budget.csv} has one row per job, failures included.
 
-\textbf{Day-1 checks.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
+\textbf{Day-1 checks and provenance.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
 llama.cpp's token ids equal HF's for all 252 prompts. llama.cpp's detokeniser applied an old space-cleanup rule
-(\texttt{the 'students'} became \texttt{the'students'}), so the sampler joins token pieces instead. The checkpoint is
-the ungated \texttt{unsloth} copy (revision 5a8abab), because Meta's gated repository needed an access request.
-Checked against Meta's release once access came (\texttt{compare\_checkpoints.py}), the weight files are
-byte-identical for 1B and 3B, and so are the vocabulary, the chat template and the token ids of all 252 prompts; the
-copy's config only adds a padding token. The Q4\_K\_M GGUF rebuilt from Meta's files has identical tensors and lacks
-only that padding entry, and evaluating with it reproduces the held-out results task for task (eight 1B and two
-3B models); the held-out completions of the eight 1B runs are in the repository.
+(\texttt{the 'students'} became \texttt{the'students'}), so the sampler joins token pieces instead. The weights are
+Meta's official files; the laptop rebuilt the Q4\_K\_M GGUFs of 1B and 3B and the 1B BF16 GGUF from them, and all
+three are byte-identical (sha256) to the GGUFs built from the same files before.
 
-\textbf{Deviations.} The shared Python environment on Rudra changed during the project (torch 2.6, transformers 5.11,
-peft 0.22, no TRL). The late ablations (marked $^*$ in Table~\ref{tab:heldout}) were therefore compared only with
-reference runs re-trained in the new environment: B2 rounds 1 and 2 re-trained there score 0.173 and 0.197 against 0.167
-and 0.211 (paired intervals $[-0.008,0.020]$ and $[-0.033,0.002]$). Evaluation is deterministic: six models evaluated again in the new environment
-gave identical results on all 40 tasks. The TRL comparisons (C3, KTO) were run in our own workspace.
+\textbf{Deviation.} A first run sampled on Rudra's CPU nodes; after the instructor's ruling that Rudra is for GPU jobs
+only, everything in this report was run again with the laptop sampling, and the first run's results are not used.
 
 \section{Sampler (Part A)}
 \textbf{A1.} The system prompt and schema are prefilled once into a resident sequence, each task's
@@ -80,27 +72,24 @@ token looks off-policy (Fig.~\ref{fig:off}a). Masks are cached by grammar state,
 cheaper on the smoke run.
 
 \textbf{Throughput} (Fig.~\ref{fig:sampler}a; 10 tasks $\times$ 8, three repetitions, the same zero-shot prompt in
-every configuration). Rudra node: 1,210 rollouts/h for $G$ separate runs, 2,290 with A1, 3,440 with A1+A2 and 4,180
-with a unified KV cache (3.5$\times$; repetitions differ by up to 27\%). Laptop (i7-14700HX, WSL2, 8 threads, STREAM
-36.6\,GB/s, peak RSS 2.03\,GB, no swap): 1,010, 2,310, 4,640 and 5,720 (5.6$\times$, spread under 2\%). Generated
-tokens per second rise 2.3$\times$ and 3.6$\times$, and A2 makes answers about a third shorter by ending them at the
-closing fence (87 $\rightarrow$ 57 tokens on the node). A first run, which by mistake gave A1's configurations a
-two-shot prompt, is discarded. A1 is also the more faithful
-path: scored with the fp32 model, median $|\log\mu-\log p_{\mathrm{HF}}|$ is 0.0048 for A1 against 0.0117 for one
-token per step (0.0177 with FA and an f16 KV cache).
+every configuration, the laptop otherwise idle): 923 rollouts/h for $G$ separate runs, 2,243 with A1, 4,332 with A1+A2
+and 5,416 with a unified KV cache (5.9$\times$; repetitions within 3\%). Generated tokens per second rise from 24 to 70
+with A1 and to 90 with the unified cache, and A2 halves the answers by ending them at the closing fence (112
+$\rightarrow$ 59 tokens). Scored with the fp32 model, median $|\log\mu-\log p_{\mathrm{HF}}|$ is 0.006 for one token per
+step and 0.018 for A1 (0.018 with FA and an f16 KV cache; p95 0.60--0.74 in all three, which is Q4\_K\_M itself): on this
+CPU the batched decode is slightly further from the model, and $\mu$ is whatever the sampler stored (C1).
 
-\textbf{Family question: batching.} On an exclusive node (Fig.~\ref{fig:sampler}b,c, three repetitions) decoding one
-sequence runs at 35 tokens/s, 18\% of the 192 tokens/s that 163\,GB/s allows for 0.81\,GB of weights, so a step costs
-more than its weight reads. Decoding $G$ sequences together shares that cost: 65 tokens/s at $G=16$ (1.9$\times$) with
-one KV stream per sequence, flat after $G=8$, and 117 tokens/s (3.2$\times$) with a unified cache that holds the shared
-prefix once. With one stream per sequence each holds its own copy of the 590-token prompt (39\,MB in the f32 cache),
-which at $G=16$ adds 0.6\,GB of reads per step to the 0.81\,GB of weights.
+\textbf{Family question: batching.} Decoding one sequence runs at 35 tokens/s, at the 34 tokens/s that 28.6\,GB/s
+allows for 0.81\,GB of weights: on the laptop a single stream is bandwidth-bound (Fig.~\ref{fig:sampler}b,c). Decoding
+$G$ sequences together shares those reads: 133 tokens/s at $G=16$ (3.4$\times$) with a unified cache that holds the
+shared prefix once, but only 82 (2.3$\times$, flat after $G=4$) with one KV stream per sequence, where each holds its own
+copy of the 590-token prompt (39\,MB in the f32 cache, 0.6\,GB of extra reads per step at $G=16$). The roofline would
+allow 308 tokens/s at $G=16$, so beyond a few sequences something other than bandwidth (compute and per-sequence work) sets the limit.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig1_sampler.pdf}
-\caption{Sampler (Part A). (a) Rollouts per hour on a Rudra CPU node and on the laptop (mean $\pm$ sd of 3 runs). (b) Decode
-throughput of all sequences together against $G$, with the bandwidth roofline of the node. (c) Gain over $G$
-separate runs.}\label{fig:sampler}
+\caption{Sampler (Part A) on the laptop. (a) Rollouts per hour (mean $\pm$ sd of 3 runs). (b) Decode throughput of all
+sequences together against $G$, with the bandwidth roofline. (c) Gain over $G$ separate runs.}\label{fig:sampler}
 \end{figure*}
 
 \section{Losses and Checks (Part B)}
@@ -115,37 +104,40 @@ $\pi_{\mathrm{ref}}$ come from one teacher-forced GPU prepass per round. The nai
 $\pi_{\mathrm{old}}=\mu$. \textbf{DPO} uses $\beta=0.1$ on the contrast pairs mined by \texttt{mine\_pairs.py};
 its reference is the base model in round 1 and the starting adapter in later rounds.
 
-\textbf{Checks} (\texttt{tests/}, results in \texttt{results/checks}; C1--C4 pass, C5 only on a BF16 base). C1: replaying 24 stored
-completions (three whole groups of 8) in the sampling layout reproduces every $\log\mu$ exactly (1,441 tokens, max
-$|\Delta|=0$); rescoring 20 completions in one forward pass differs by mean 0.022 (max 0.45), because on the real model llama.cpp's int8 activation rounding depends on batch shape, so
-$\mu$ is defined with its batch layout. C2: with $\mu(\text{best})=0.05$, B2 reaches $\pi(\text{best})=0.99$ (naive:
-0.28) and DPO prefers the best action. C3: DPO loss is $\log 2$ at $\pi=\pi_{\mathrm{ref}}$ and matches TRL's
-DPOTrainer within $1.2\cdot10^{-7}$. C4: with $\mu=\pi_{\mathrm{old}}=\pi_\theta$ the B2 gradient equals REINFORCE with a
-group baseline (max $|\Delta|=0$). C5 (path A): on the Q4\_K\_M base, 0/20 greedy outputs agree with HF + merged
-adapter, so C5 as specified fails; but 0/20 also agree \emph{without} any adapter. Agreement rises with the base's
-precision: 17/20 on Q8\_0 (15/20 without adapter) and 19/20 on BF16 (the last splits at a 0.03-nat tie), and the
-adapter's per-token effect correlates 0.87, 0.978 and 0.998 across engines (engine gap 0.003 nats/token on BF16):
-the conversion is faithful and the disagreement is quantisation. Perplexity on the held-out gold answers: 1.642 (llama.cpp + adapter) vs 1.657 (HF merged).
+\textbf{Checks} (\texttt{tests/}, results in \texttt{results/checks}; C1--C4 pass, C5 only on an unquantised base). C1
+(laptop): replaying 24 stored completions (three whole groups of 8) in the sampling layout reproduces every $\log\mu$
+exactly (1,347 tokens, max $|\Delta|=0$, the same with 1, 8 and 16 threads); rescoring 20 completions in one forward pass
+differs by mean 0.024 (max 0.44), because llama.cpp's int8 activation rounding depends on batch shape, so $\mu$ is
+defined with its batch layout. C2: with $\mu(\text{best})=0.05$, B2 reaches $\pi(\text{best})=0.99$ (naive: 0.28) and DPO
+prefers the best action. C3: DPO loss is $\log 2$ at $\pi=\pi_{\mathrm{ref}}$ and matches TRL's DPOTrainer within
+$1.2\cdot10^{-7}$. C4: with $\mu=\pi_{\mathrm{old}}=\pi_\theta$ the B2 gradient equals REINFORCE with a group baseline
+(max $|\Delta|=0$). C5 (path A; llama.cpp side on the laptop, HF side in fp32 on the GPU): on the Q4\_K\_M base 0/20
+greedy outputs agree with HF + merged adapter, so C5 as specified fails; but 0/20 also agree \emph{without} any adapter.
+Agreement rises with the base's precision: 16/20 on Q8\_0 (16/20 without adapter) and 17/20 on BF16 (20/20 without), where all three
+differences start at a 0.03-nat tie; the adapter's per-token effect correlates 0.85, 0.978 and 0.998 across engines
+(engine gap 0.004 nats/token on BF16): the conversion is faithful and the disagreement is quantisation. Perplexity on
+the held-out gold answers: 1.638 (llama.cpp + adapter, BF16 base) vs 1.638 (HF merged).
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig2_offpolicy.pdf}
 \caption{Off-policyness. (a) Per-token $\log(\pi_{\mathrm{old}}/\mu)$ of round 0 ($\pi_{\mathrm{old}}=$ base,
-129k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights
+130k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights
 $W_i=\prod_t\pi_{\mathrm{old}}/\mu$ and of B2's per-token truncated weights, for stale and fresh data. (c) Policy lag in the
 asynchronous loop.}\label{fig:off}
 \end{figure*}
 
 \section{Two (and Three) Rounds (Part C)}
-Each round samples 212 tasks $\times$ 8 with the previous B2 policy, calibrates, mines pairs, runs the prepass and
-trains DPO and B2 from the same starting point; round 2 adds round 0's completions to B2 as stale data. Mean
-train reward rises 0.11 $\rightarrow$ 0.21 $\rightarrow$ 0.28 and zero-variance groups fall 61\% $\rightarrow$ 49\%
-(Fig.~\ref{fig:res}a). Table~\ref{tab:heldout} gives held-out pass@1 and pass@8 (16 samples per task, unbiased
-estimators, 95\% bootstrap intervals over tasks). Tiers 3--4 stay almost unsolved (only DPO round 1 gets one sample
-in 16 right on each of two tier-4 tasks), so 1B pass@1 is capped near 0.5 and the gains are on tiers 1--2. Training curves are in Fig.~\ref{fig:train}: DPO's preference accuracy
-reaches 0.88--1.0; B2's mean clip fraction is 3--4\% and its mean $w_t$ 0.983--0.989.
+Each round samples 212 tasks $\times$ 8 on the laptop with the previous B2 policy, calibrates, mines pairs, and sends the
+rollouts to Rudra, where one GPU job runs the prepass and trains DPO and B2 from the same starting point; round 2 adds
+round 0's completions to B2 as stale data. Mean train reward rises 0.11 $\rightarrow$ 0.21 $\rightarrow$ 0.26 and
+zero-variance groups fall 64\% $\rightarrow$ 47\% $\rightarrow$ 45\% (Fig.~\ref{fig:res}a). Table~\ref{tab:heldout}
+gives held-out pass@1 and pass@8 (16 samples per task, unbiased estimators, 95\% bootstrap intervals over tasks).
+Tiers 3--4 stay unsolved by the 1B models (B2 round 2 gets one sample in 16 right on two tier-4 tasks), so the gains
+are on tiers 1--2. Training curves are in Fig.~\ref{fig:train}: DPO's preference accuracy reaches 0.86--0.88; B2's mean
+clip fraction is 3.0--4.2\% and its mean $w_t$ 0.982--0.990.
 
 \begin{table}[t]\centering\scriptsize\setlength{\tabcolsep}{3pt}
-\caption{Held-out results (40 tasks $\times$ 16 samples). Above the line: the six required models.}\label{tab:heldout}
+\caption{Held-out results (40 tasks $\times$ 16 samples). Above the first line: the six required models.}\label{tab:heldout}
 \input{tables/heldout.tex}
 \end{table}
 
@@ -156,41 +148,37 @@ clip fraction, mean $w_t$ and KL to the reference, with the naive run.}\label{fi
 \end{figure*}
 
 \section{Analysis}
-\textbf{Q1 Quantisation as off-policyness.} Per token, $\log(\pi_{\mathrm{old}}/\mu)$ has mean $-0.05$, sd 0.34 and
-mean $|\cdot|$ 0.14 at round 0; 1.3\% of tokens exceed $\log C$ (Fig.~\ref{fig:off}a). 97\% of tokens are generated under
-the grammar, and without the trainer mask the sd would be 0.99 and the forced tokens would sit near $-11$. The gap is
-small, but ignoring it is not free: the naive run clips 11\% of tokens at step 0 (B2: 0), because $\pi_\theta/\mu\ne1$
-before any update, and ends at 4.4$\times$ B2's KL (0.032 vs 0.007). The first run scored 0.022 below B2 (paired
-interval $[0.000, 0.044]$), so we trained both with three seeds$^*$: naive B2 reaches 0.131 against B2's 0.168, B2 is
-ahead in every seed (by 0.027--0.042), and the paired difference pooled over seeds is $+0.036$ $[0.012, 0.068]$. It
-does not diverge, because the per-token gap is
-small; it wastes the trust region on quantisation noise.
+\textbf{Q1 Quantisation as off-policyness.} Per token, $\log(\pi_{\mathrm{old}}/\mu)$ has mean $-0.05$, sd 0.35 and
+mean $|\cdot|$ 0.15 at round 0; 1.4\% of tokens exceed $\log C$ (Fig.~\ref{fig:off}a). 97\% of tokens are generated
+under the grammar, and without the trainer mask the sd would be 0.99. The gap is small, but ignoring it is not free:
+the naive run clips 8.7\% of tokens at step 0 (B2: 0), because $\pi_\theta/\mu\ne1$ before any update, and ends at
+2.7$\times$ B2's KL (0.017 vs 0.006). Over three training seeds naive B2 reaches 0.135 against B2's 0.171, B2 is ahead
+in every seed (by 0.021--0.050), and the paired difference pooled over seeds is $+0.036$ $[0.012, 0.063]$. It does not
+diverge, because the per-token gap is small; it wastes the trust region on quantisation noise.
 
-\textbf{Q2 Staleness.} Under the round-1 policy, round-0 data has sequence-level ESS/N of 0.0007; even round 1's own data
-has 0.033 (Fig.~\ref{fig:off}b), since $W_i$ multiplies about 70 per-token ratios (sd of $\log W$: 5.2 and 4.0). The
-per-token weights stay usable (ESS/N 0.94, mean $w$ 0.98) because truncation bounds each factor and nothing is
-multiplied along the sequence. Adding round 0's 656 completions as stale data in round 2 (94 instead of 54 steps)
-gives 0.197 against 0.198 without them (paired $-0.002$, $[-0.022, 0.019]$)$^*$: harmless, but no help at this age.
+\textbf{Q2 Staleness.} Under the round-1 policy, round-0 data has sequence-level ESS/N of 0.07, and round 1's own data
+0.05 (Fig.~\ref{fig:off}b), since $W_i$ multiplies about 70 per-token ratios (sd of $\log W$: 5.2 and 4.4). The per-token
+weights stay usable (ESS/N 0.94, mean $w$ 0.985) because truncation bounds each factor and nothing is multiplied
+along the sequence. Adding round 0's 616 completions as stale data in round 2 (96 instead of 56 steps) gives 0.216
+against 0.219 without them (paired $-0.003$, $[-0.017, 0.011]$): harmless, but no help at this age.
 
-\textbf{Q3 DPO vs policy gradient.} From round 0's 1,696 completions, DPO learns from 192 (96 pairs), B2 from 656 (the 82
-groups with $0<k<G$); 1,040 sit in zero-variance groups that neither can use. Per completion, DPO is more
-data-efficient in round 1 (0.155 from 192 vs 0.167 from 656), and from round 2 on DPO on top of the B2 policy leads
-(0.248 and 0.367 vs 0.211 and 0.217), with format errors and long outputs creeping in (7\% cut at the token limit in
-round 2). Supervised fine-tuning on the 192 correct completions alone, run with Bhaskera's own trainer (50 steps,
-3.7\,min), reaches 0.192: above B2 (paired $+0.025$, $[0.002, 0.052]$; $+0.019$ against B2 re-trained in the same
-environment) and DPO ($+0.038$, $[-0.008, 0.089]$). With binary rewards and one round, imitating the correct answers
-is as good as either off-policy loss.
+\textbf{Q3 DPO vs policy gradient.} From round 0's 1,696 completions, DPO learns from 176 (88 pairs), B2 from 616 (the
+77 groups with $0<k<G$); 1,080 sit in zero-variance groups that neither can use. Per completion DPO is far more
+data-efficient: 0.253 from 176 against 0.173 from 616 in round 1, and 0.300 against 0.234 after round 3, with some
+format errors and long outputs creeping in (5\% cut at the token limit in round 2). Supervised fine-tuning on the 179
+correct completions alone, run with Bhaskera's own trainer (50 steps, 3.7\,min), reaches 0.205: above B2 (paired
+$+0.031$, $[0.008, 0.058]$), below DPO ($-0.048$, $[-0.092, -0.008]$). With binary rewards and one round, imitating the
+correct answers beats the policy gradient, and DPO's contrast with a wrong answer adds to it.
 
-\textbf{Q4 Architecture.} For a dense 1B model the CPU sampler is not bound by weight bandwidth: it reaches 18\% of
-the roofline alone and 7\% at $G=16$ (Fig.~\ref{fig:sampler}b), and an 8-thread laptop out-generates the 48-core node
-(95 vs 67 tokens/s). Batching, which shares fixed per-step cost, is the main
-lever, and a unified KV cache becomes necessary as $G$ grows because per-sequence prefixes approach the size of the
-weights. LoRA targets$^*$: all seven projections train 11.3\,M parameters at 39.7\,GB peak memory and 1.28\,min for 42
-steps; attention only (q,k,v,o) trains 3.4\,M at 29.8\,GB and 0.95\,min. Held-out pass@1 is 0.173 against 0.163 (paired
-$+0.011$, $[-0.006, 0.030]$): the MLP adapters cost 10\,GB and 35\% more time for no measurable gain on 40 tasks.
+\textbf{Q4 Architecture.} For a dense 1B model on the laptop the sampler is bandwidth-bound at $G=1$ but reaches only
+43\% of the roofline at $G=16$: batching with a unified cache gives 3.4$\times$ at $G=16$ (Fig.~\ref{fig:sampler}b,c), and the
+per-sequence KV copies of the prompt are what cap the non-unified layout. LoRA targets: all seven projections train
+11.3\,M parameters at 40.1\,GB peak memory and 1.22\,min for 40 steps; attention only (q,k,v,o) trains 3.4\,M at
+30.3\,GB and 0.92\,min. Held-out pass@1 is 0.173 against 0.156 (paired $+0.017$, $[0.005, 0.034]$): the MLP adapters
+cost 10\,GB and a third more time and buy a small, measurable gain.
 
 \textbf{Q5 Own ablation: no std-normalisation} (Dr.\ GRPO). Dividing advantages by the group sd changes nothing
-measurable here: pass@1 0.169 without, 0.167 with (paired $-0.002$, $[-0.011, 0.008]$); with binary rewards and $G=8$
+measurable here: pass@1 0.172 without, 0.173 with (paired $+0.002$, $[-0.013, 0.016]$); with binary rewards and $G=8$
 the sd varies only between 0.33 and 0.5.
 
 \begin{figure*}[t]\centering
@@ -200,15 +188,16 @@ round), with the one-round variants. (c) Ablations as paired differences on the 
 \end{figure*}
 
 \section{Bonus}
-\textbf{Third round:} DPO 0.367, B2 0.217 (Fig.~\ref{fig:res}b). \textbf{KTO vs DPO:} on exactly DPO's 192 completions,
-KTO matches DPO (0.169 vs 0.155); on B2's 656 it reaches 0.314; with all 1,696 labels it degenerates: the 1,040
-failures of all-wrong groups are pushed down to $\beta\log\pi/\pi_{\mathrm{ref}}\approx-9.5$, $z_0$ stays near 0, and 31\% of
-held-out answers run to the token limit. \textbf{3B with QLoRA:} round 0 reward 0.42; pass@1 base 0.338, DPO 0.470,
-B2 0.420, now with some tier-3/4 solves; NF4 makes $\pi_{\mathrm{old}}$ no closer to $\mu$ (sd 0.34); gradient
-checkpointing was needed to fit 80\,GB; C5 on a BF16 base: 20/20. \textbf{Asynchronous loop:} with a fixed 16 steps per
-policy version and one 8-task chunk arriving per version, the learner overfit about 15 groups and collapsed (pass@1
-0.056, 23\% cut answers), while the per-token mean $w$ fell to 0.78 at lag 6 (Fig.~\ref{fig:off}c). Tying the steps of a
-version to its new data (47 steps in all, lag $\le4$, mean $w$ 0.98) reached 0.359.
+\textbf{Third round:} DPO 0.300, B2 0.234 (Fig.~\ref{fig:res}b). \textbf{KTO vs DPO:} on exactly DPO's 176 completions,
+KTO stays below DPO (0.205 vs 0.253); on B2's 616 it reaches 0.300; with all 1,696 labels it degenerates: the 1,517
+failures are pushed down to $\beta\log\pi/\pi_{\mathrm{ref}}\approx-6.7$, and 18\% of held-out answers run to the token
+limit. \textbf{3B with QLoRA:} round 0 (sampled on the laptop, 41\,min) has mean reward 0.42 and 27\% zero-variance
+groups; pass@1 base 0.336, DPO 0.353, B2 0.380, with tier-3/4 solves (B2: 0.19 / 0.05); one GPU job of 14\,min; C5 on the
+4-bit base: 7/20 agree, as without the adapter. \textbf{Asynchronous loop} (laptop sampler and Rudra trainer exchanging
+chunks and adapters every minute or two): with a fixed 16 steps per policy version, 8-task chunks and 192 steps in all,
+the per-token mean $w$ fell to 0.82 at lag 6 and the late versions degenerated (34\% of held-out answers cut, pass@1
+0.173); tying the steps of a version to its new data (16-task chunks, 54 steps in all, mean $w \ge 0.979$) reached 0.316,
+the best single model here.
 
 \section{What We Learned}
 (1) The engine is part of $\mu$: flags, KV precision and even batch shape change the log-probs, so store them while
@@ -216,12 +205,12 @@ sampling and verify by replay. (2) A 4-bit sampler is a mild behaviour policy pe
 sequence; per-token truncated weights are what make off-policy RL work here. (3) A grammar must be applied on both
 sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary rewards, and KTO's choice of data
 matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
-use: 166 A100-minutes in 14 jobs, 41 of them in two failed jobs and one interrupted job.
+use: 135 A100-minutes in 12 jobs, 3 of them in one failed job.
 
 \textbf{Team roles.} Vedika Jain (project and RL lead): the CPU sampler (A1, A2) and GGUF round trip, both losses
 and checks C1--C5, training and the rounds, the analysis questions and the bonus parts. Apoorva Chaudhary: the
 figures, the check of our checkpoint against Meta's official release, and the assembly of the report and slides.
-Harsh Sharma: the evaluation and benchmark runs on PARAM Rudra and the GPU budget.
+Harsh Sharma: the GPU jobs on PARAM Rudra and the GPU budget.
 
 \begin{thebibliography}{9}\footnotesize
 \bibitem{dpo} R.~Rafailov \emph{et al.}, ``Direct preference optimization: Your language model is secretly a reward model,'' NeurIPS, 2023.

@@ -1,0 +1,277 @@
+{
+ "path": "A (--lora)",
+ "base_gguf": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+ "hf_mode": "teacher",
+ "hf_dtype": "torch.float32",
+ "prompts": 20,
+ "greedy_exact_agreement": 0.0,
+ "mean_common_prefix_frac": 0.14825653659702948,
+ "control_without_adapter": {
+  "greedy_exact_agreement": 0.0,
+  "mean_common_prefix_frac": 0.13179748178625061,
+  "first_divergence_median_margin_nats": 0.5889110565185547
+ },
+ "perplexity_on_heldout_gold": {
+  "llama_adapter": 1.631268909648891,
+  "llama_base": 1.6075327531475918,
+  "hf_merged": 1.6377472004648639,
+  "hf_base": 1.61945610458618
+ },
+ "per_prompt": [
+  {
+   "task_id": "T01-01",
+   "llama_len": 45,
+   "common_prefix": 22,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "_year = 2023;\n",
+    "llama": "``",
+    "hf": "```"
+   }
+  },
+  {
+   "task_id": "T03-02",
+   "llama_len": 37,
+   "common_prefix": 13,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": " WHERE credits = 4 AND",
+    "llama": " dept",
+    "hf": " code"
+   }
+  },
+  {
+   "task_id": "T06-03",
+   "llama_len": 44,
+   "common_prefix": 5,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT COUNT",
+    "llama": "(name",
+    "hf": "(st"
+   }
+  },
+  {
+   "task_id": "T08-04",
+   "llama_len": 48,
+   "common_prefix": 9,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "SELECT MAX(cgpa)",
+    "llama": " FROM",
+    "hf": " AS"
+   }
+  },
+  {
+   "task_id": "T11-05",
+   "llama_len": 88,
+   "common_prefix": 29,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": " LIKE 'HCD%';\n",
+    "llama": "``",
+    "hf": "```"
+   }
+  },
+  {
+   "task_id": "T13-06",
+   "llama_len": 52,
+   "common_prefix": 31,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " code = 'CSE');\n",
+    "llama": "``",
+    "hf": "```"
+   }
+  },
+  {
+   "task_id": "T15-07",
+   "llama_len": 87,
+   "common_prefix": 8,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "\nSELECT DISTINCT T1.name",
+    "llama": " FROM",
+    "hf": " \n"
+   }
+  },
+  {
+   "task_id": "T18-08",
+   "llama_len": 120,
+   "common_prefix": 6,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT COUNT(*)",
+    "llama": " FROM",
+    "hf": " \n"
+   }
+  },
+  {
+   "task_id": "T21-08",
+   "llama_len": 112,
+   "common_prefix": 7,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "sql\nSELECT T1.name",
+    "llama": " FROM",
+    "hf": ","
+   }
+  },
+  {
+   "task_id": "T24-09",
+   "llama_len": 197,
+   "common_prefix": 11,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "1.hostel, COUNT(T",
+    "llama": "1",
+    "hf": "2"
+   }
+  },
+  {
+   "task_id": "T05-01",
+   "llama_len": 167,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " T",
+    "hf": " name"
+   }
+  },
+  {
+   "task_id": "T05-05",
+   "llama_len": 163,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " T",
+    "hf": " name"
+   }
+  },
+  {
+   "task_id": "T05-09",
+   "llama_len": 167,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " T",
+    "hf": " name"
+   }
+  },
+  {
+   "task_id": "T10-03",
+   "llama_len": 50,
+   "common_prefix": 8,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "\nSELECT MIN(join_year)",
+    "llama": " FROM",
+    "hf": " AS"
+   }
+  },
+  {
+   "task_id": "T10-07",
+   "llama_len": 50,
+   "common_prefix": 8,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "\nSELECT MIN(join_year)",
+    "llama": " FROM",
+    "hf": " AS"
+   }
+  },
+  {
+   "task_id": "T17-01",
+   "llama_len": 207,
+   "common_prefix": 11,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " T1.name\nFROM students",
+    "llama": " AS",
+    "hf": " S"
+   }
+  },
+  {
+   "task_id": "T17-05",
+   "llama_len": 247,
+   "common_prefix": 5,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT DISTINCT",
+    "llama": " T",
+    "hf": " D"
+   }
+  },
+  {
+   "task_id": "T17-09",
+   "llama_len": 236,
+   "common_prefix": 5,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT DISTINCT",
+    "llama": " T",
+    "hf": " D"
+   }
+  },
+  {
+   "task_id": "T23-03",
+   "llama_len": 384,
+   "common_prefix": 51,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": ".offering_id \nWHERE T",
+    "llama": "3",
+    "hf": "2"
+   }
+  },
+  {
+   "task_id": "T23-07",
+   "llama_len": 223,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " T",
+    "hf": " DISTINCT"
+   }
+  }
+ ],
+ "adapter_effect": {
+  "tokens": 2154,
+  "corr_llama_vs_hf": 0.8491206169128418,
+  "mean_abs_effect_llama": 0.07951119542121887,
+  "mean_abs_effect_hf": 0.07543519884347916,
+  "mean_abs_diff_of_effects": 0.04372114688158035,
+  "engine_gap_with_adapter": 0.12720279979318433,
+  "engine_gap_base": 0.12165878127048438
+ },
+ "first_divergence_hf_margin_nats": {
+  "median": 0.40647125244140625,
+  "max": 2.0794849395751953,
+  "share_below_0.5": 0.55
+ },
+ "verifier_score_agreement_lower_bound": 0.0
+}

@@ -1,0 +1,50 @@
+{
+  "model_file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+  "model_sha256": "22a4a188520f5cc63bfbb94b825cedc55ea2821ce7837db049b52296472b7390",
+  "quantization": "Q4_K_M",
+  "settings": {
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "G": 8,
+    "max_new_tokens": 384,
+    "implementation": "own inverse-CDF draw from softmax(logits / 1.0) over the full vocabulary (double); no llama.cpp sampler chain, so no hidden top-k/top-p/min-p",
+    "greedy": false
+  },
+  "mode": "a1",
+  "kv_unified": true,
+  "flash_attn": "off",
+  "no_repack": false,
+  "kv_f32": true,
+  "no_mmap": true,
+  "model_family": "3b",
+  "threads": 16,
+  "grammar": "grammars/sql_answer.gbnf",
+  "grammar_trigger": "```[sS][qQ][lL]",
+  "masks_file": "rollouts.masks.json",
+  "lora": null,
+  "lora_path": null,
+  "lora_sha256": null,
+  "round": 0,
+  "seed": 1000,
+  "shard": "0/1",
+  "llama_cpp_commit": "2bc46baa9207d098d03741ac394e7faaf1a955b6",
+  "hf_revision": "0cb88a4f764b7a12671c53f0838cd831a0843b95",
+  "chat_date": "26 Jul 2024",
+  "env": {
+    "verifier": "/home/vedikajain2004/ldls-laptop/rl-final/lab/solutions/sql_env.py",
+    "fewshot_k": 0,
+    "fewshot_ids": [],
+    "system_prompt": "You are an expert SQLite analyst. You are given the schema of a university database and a question about it. Think briefly if you need to, then give your final answer as exactly one SQLite SELECT query inside a ```sql code block. The query must return only the columns the question asks for."
+  },
+  "prompts_file": "rollouts.prompts.json",
+  "shards": [
+    {
+      "file": "data/3b/r0/rollouts.shard0of1.jsonl",
+      "seed": 1000,
+      "shard": "0/1"
+    }
+  ]
+}

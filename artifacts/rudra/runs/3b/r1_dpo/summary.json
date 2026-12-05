@@ -1,8 +1,0 @@
-{
-  "minutes": 2.3141666889190673,
-  "steps": 50,
-  "resumed": false,
-  "pairs": 200,
-  "completions_used": 400,
-  "dpo_reference": "base model"
-}

@@ -87,9 +87,12 @@ def plan() -> list:
     T = []
     # models: the HF weights (pulled by Claude through the helper) -> BF16, Q4_K_M (sha256 checked against the
     # GGUF in use) and Q8_0, all built here
-    T.append(dict(name="hf1b", kind="local", gate="pull-hf1b", prio=5, slots=0,
-                  cmd="d=$(ls -d \"$LDLS\"/rudra/down/*-pull-hf1b/Llama-3.2-1B-Instruct | tail -1) && "
-                      f"mkdir -p {HF1} && cp -f \"$d\"/* {HF1}/ && ls -la {HF1}",
+    # (either copied from Rudra by the helper, or downloaded here by rudra/get_3b.sh); sha256 checked against HF
+    T.append(dict(name="hf1b", kind="local", gate=f"pull-hf1b|file:{HF1}/.complete", prio=5, slots=0,
+                  cmd=f"if [ ! -f {HF1}/.complete ]; then "
+                      "d=$(ls -d \"$LDLS\"/rudra/down/*-pull-hf1b/Llama-3.2-1B-Instruct | tail -1) && "
+                      f"mkdir -p {HF1} && cp -f \"$d\"/* {HF1}/; fi && ls -la {HF1} && "
+                      f"{PY} rudra/laptop/check_hf.py {HF1}",
                   check=f"{HF1}/model.safetensors"))
     T.append(dict(name="gguf-laptop", kind="local", deps=["hf1b"], prio=40, slots=SLOTS,
                   cmd=f"RL_GGUF_DIR={GL} {PY} scripts/build_gguf.py --keep-bf16 && "
@@ -270,6 +273,8 @@ def q_result(name: str):
 def gate_ok(gate: str) -> bool:
     """A pull Claude queued through the helper (NNNN-<gate>.pull) has finished without error, or (file:<path>)
     a file in the repository exists (e.g. the marker rudra/get_3b.sh writes when the 3B download is complete)."""
+    if "|" in gate:
+        return any(gate_ok(g) for g in gate.split("|"))
     if gate.startswith("file:"):
         return (REPO / gate[5:]).exists()
     for rc in OUT.glob(f"*-{gate}.rc"):

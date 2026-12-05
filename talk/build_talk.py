@@ -156,7 +156,7 @@ def table(s, x, y, w, rows, col_w, size=12):
 
 AUTHORS = "Vedika Jain, Apoorva Chaudhary, Harsh Sharma"
 ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, laptop and GPU pipeline, training, analysis)  ·  "
-         "Apoorva Chaudhary: figures, model-file check against Meta's release, report and slides  ·  Harsh Sharma: GPU "
+         "Apoorva Chaudhary: figures, report and slides  ·  Harsh Sharma: GPU "
          "jobs on PARAM Rudra, GPU budget")
 
 

@@ -639,7 +639,8 @@ class Worker:
                     continue
                 d = RUN / "export" / f.relative_to(REPO)
                 st = f.stat()
-                if d.exists() and d.stat().st_size == st.st_size and d.stat().st_mtime >= st.st_mtime:
+                # whole seconds: the Windows folder keeps mtimes at 100 ns, so exact float comparisons never match
+                if d.exists() and d.stat().st_size == st.st_size and int(d.stat().st_mtime) >= int(st.st_mtime):
                     continue
                 d.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, d)

@@ -667,6 +667,8 @@ class Worker:
         for f in d.iterdir():
             n = f.name.replace("_", ":", 1) if f.name not in self.by else f.name
             if n in self.by and self.st[n]["status"] == "failed":
+                t = self.by[n]                 # forget the stage status that made it fail (it may have been resubmitted)
+                self.stage_info.pop(t.get("stage") or t.get("run") or "", None)
                 self.st[n] = {"status": "pending"}
                 save_state(n, self.st[n])
                 log(f"retry {n}")

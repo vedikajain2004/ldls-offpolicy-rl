@@ -34,6 +34,10 @@ say "2/5 repository in $W/rl-final"
 mkdir -p "$W"
 if [ -d "$W/rl-final/.git" ]; then git -C "$W/rl-final" pull -q --ff-only; else git clone -q "$REPO" "$W/rl-final"; fi
 cd "$W/rl-final"; echo "commit $(git log --oneline -1)"
+# the copy in the Windows folder can be older than the repository's: run the repository's from here on
+if [ -z "${RL_LAPTOP_REEXEC:-}" ] && ! cmp -s "${BASH_SOURCE[0]}" rudra/laptop/run_laptop.sh; then
+  echo "(running the repository's newer run_laptop.sh)"; RL_LAPTOP_REEXEC=1 exec bash rudra/laptop/run_laptop.sh
+fi
 
 say "3/5 Python environment (transformers, numpy; torch for CPU only, for the GGUF builds and the fp32 checks)"
 [ -d "$W/venv" ] || python3 -m venv "$W/venv"

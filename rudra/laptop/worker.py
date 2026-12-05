@@ -213,11 +213,11 @@ def plan() -> list:
     T.append(c5_llama("runs/3b/r1_pg", "_q8", f"{G3}/Llama-3.2-3B-Instruct-Q8_0.gguf", ["pull:3b", "gguf-3b-more",
                                                                                        "c5llama:r1_pg-3b"], 62, env=B3))
     T.append(c5_llama("runs/3b/r1_pg", "_bf16", f"{G3}/Llama-3.2-3B-Instruct-BF16.gguf", ["c5llama:r1_pg_q8-3b"], 62,
-                      env=B3) | {"gate": "mem:10"})       # 6.4 GB of weights: needs more than WSL's default memory
+                      env=B3) | {"gate": "mem:9"})       # 6.4 GB of weights: needs more than WSL's default memory
     for g, dep in (("c5_3bq", "c5llama:r1_pg_q8-3b"), ("c5_3bb", "c5llama:r1_pg_bf16-3b")):
         T.append(dict(name=f"gpu:{g}", kind="gpu", group=g, inputs=["runs/3b/r1_pg/c5"], prio=62, deps=[dep]))
         T.append(dict(name=f"pull:{g}", kind="pull", stage=g, deps=[f"gpu:{g}"], prio=62))
-    T.append(dict(name="day1-3b", kind="local", prio=63, slots=SLOTS, deps=["3b-model"], gate="mem:10",
+    T.append(dict(name="day1-3b", kind="local", prio=63, slots=SLOTS, deps=["3b-model"], gate="mem:9",
                   env={"RL_MODEL": "3b", "RL_DAY1_DTYPE": "bf16"}, cmd=f"{PY} scripts/check_day1.py",
                   check=f"{RES}/3b/checks/day1.json"))
     T.append(dict(name="figdata-3b", kind="local", prio=64, slots=0, gate="pull-3b-prepass",

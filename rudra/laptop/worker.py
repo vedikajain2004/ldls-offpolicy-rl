@@ -187,6 +187,46 @@ def plan() -> list:
                   cmd=f"{PY} scripts/check_day1.py", check=f"{RES}/checks/day1.json"))
     T.append(dict(name="figdata", kind="local", prio=54, slots=0, deps=["async", "async2"],
                   cmd=f"{PY} analysis/figdata.py && {PY} eval/evaluate.py --table && RL_MODEL=3b {PY} eval/evaluate.py --table"))
+    # ---- everything else the first run had: C1 diagnostics (each variant sampled with its own setting, since the
+    # replay uses the setting the rollouts were sampled with), 3B C5 on Q8_0 / BF16 bases, 3B day-1, 3B log-ratios,
+    # the sha256 manifest
+    for v in ("nolf", "avx2"):
+        T.append(dict(name=f"build-{v}", kind="local", prio=60, slots=SLOTS, cmd=f"{PY} scripts/build_variant.py {v}",
+                      check=f"third_party/llama.cpp/build-{v}/bin/llama-rl-sampler"))
+    for nm, extra, slots, deps in (("c1_t1", " --threads 1", 1, []), ("c1_t16", " --threads 16", SLOTS, []),
+                                   ("c1_t28", " --threads 28", SLOTS, []), ("c1_unified", " --kv-unified", 1, []),
+                                   ("c1_norepack", " --no-repack", 1, []), ("c1_nogram", "", 1, []),
+                                   ("c1_nolf", "", 1, ["build-nolf"]), ("c1_avx2", "", 1, ["build-avx2"])):
+        gram = "" if nm == "c1_nogram" else " --grammar"
+        env = {"RL_SAMPLER_BIN": f"third_party/llama.cpp/build-{nm[3:]}/bin/llama-rl-sampler"} if nm in ("c1_nolf", "c1_avx2") else {}
+        T.append(dict(name=nm, kind="local", prio=61, slots=slots, deps=deps, env=env,
+                      cmd=f"rm -rf data/{nm} && {PY} scripts/sample.py --split train --limit 20{gram}{extra} "
+                          f"--out data/{nm}/rollouts.jsonl && "
+                          f"({PY} tests/test_c1_behavior_logprobs.py --rollouts data/{nm}/rollouts.jsonl || true)",
+                      check=f"{RES}/checks/c1_behavior_logprobs_{nm}.json"))
+    G3 = "models/gguf-laptop-3b"
+    T.append(dict(name="gguf-3b-more", kind="local", prio=62, slots=SLOTS, deps=["3b-model"],
+                  cmd=f"RL_MODEL=3b RL_GGUF_DIR={G3} {PY} scripts/build_gguf.py --quant Q8_0 --keep-bf16 && "
+                      f"{PY} rudra/laptop/compare_gguf.py {G3}/Llama-3.2-3B-Instruct-BF16.gguf --key gguf_bf16_sha256 "
+                      "--build-info artifacts/models/BUILD_INFO-Llama-3.2-3B-Instruct.json",
+                  check=f"{G3}/Llama-3.2-3B-Instruct-Q8_0.gguf"))
+    T.append(c5_llama("runs/3b/r1_pg", "_q8", f"{G3}/Llama-3.2-3B-Instruct-Q8_0.gguf", ["pull:3b", "gguf-3b-more",
+                                                                                       "c5llama:r1_pg-3b"], 62, env=B3))
+    T.append(c5_llama("runs/3b/r1_pg", "_bf16", f"{G3}/Llama-3.2-3B-Instruct-BF16.gguf", ["c5llama:r1_pg_q8-3b"], 62,
+                      env=B3) | {"gate": "mem:10"})       # 6.4 GB of weights: needs more than WSL's default memory
+    T.append(dict(name="gpu:c5_3bx", kind="gpu", group="c5_3bx", inputs=["runs/3b/r1_pg/c5"], prio=62,
+                  deps=["c5llama:r1_pg_q8-3b", "c5llama:r1_pg_bf16-3b"]))
+    T.append(dict(name="pull:c5_3bx", kind="pull", stage="c5_3bx", deps=["gpu:c5_3bx"], prio=62))
+    T.append(dict(name="day1-3b", kind="local", prio=63, slots=SLOTS, deps=["3b-model"], gate="mem:10",
+                  env={"RL_MODEL": "3b", "RL_DAY1_DTYPE": "bf16"}, cmd=f"{PY} scripts/check_day1.py",
+                  check=f"{RES}/3b/checks/day1.json"))
+    T.append(dict(name="figdata-3b", kind="local", prio=64, slots=0, gate="pull-3b-prepass",
+                  cmd="d=$(ls -d \"$LDLS\"/rudra/down/*-pull-3b-prepass | tail -1) && cp \"$d\"/prepass_base.pt data/3b/r0/ && "
+                      f"RL_MODEL=3b {PY} analysis/figdata.py", check=f"{RES}/3b/figdata/q1_r0.npz"))
+    T.append(dict(name="manifest", kind="local", prio=70, slots=0,
+                  deps=["c1_t1", "c1_t16", "c1_t28", "c1_unified", "c1_norepack", "c1_nogram", "c1_nolf", "c1_avx2",
+                        "gguf-3b-more", "pull:c5_3bx", "day1-3b", "figdata-3b"],
+                  cmd=f"{PY} scripts/manifest.py", check=f"{RES}/manifest.json"))
     for t in T:
         t.setdefault("deps", [])
         t.setdefault("env", {})
@@ -289,6 +329,9 @@ def gate_ok(gate: str) -> bool:
     a file in the repository exists (e.g. the marker rudra/get_3b.sh writes when the 3B download is complete)."""
     if "|" in gate:
         return any(gate_ok(g) for g in gate.split("|"))
+    if gate.startswith("mem:"):                  # WSL memory of at least N GB (C:\\Users\\<you>\\.wslconfig)
+        kb = int(next(ln.split()[1] for ln in open("/proc/meminfo") if ln.startswith("MemTotal")))
+        return kb / 2**20 >= float(gate[4:])
     if gate.startswith("file:"):
         return (REPO / gate[5:]).exists()
     for rc in OUT.glob(f"*-{gate}.rc"):

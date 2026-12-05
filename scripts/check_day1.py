@@ -29,7 +29,10 @@ def main() -> None:
     # 1. HF checkpoint loads and runs a forward pass
     import torch
     from transformers import AutoModelForCausalLM
-    m = AutoModelForCausalLM.from_pretrained(config.HF_DIR, torch_dtype=torch.float32)
+    import os
+    dt = os.environ.get("RL_DAY1_DTYPE", "fp32")          # bf16 for the 3B model on the laptop (fp32 needs 13 GB)
+    m = AutoModelForCausalLM.from_pretrained(config.HF_DIR, torch_dtype={"fp32": torch.float32, "bf16": torch.bfloat16}[dt])
+    res["hf_forward_dtype"] = dt
     ids = tok.apply_chat_template([{"role": "user", "content": "Say hi."}], add_generation_prompt=True,
                                   return_tensors="pt", date_string=config.CHAT_DATE)
     ids = ids["input_ids"] if hasattr(ids, "keys") else ids

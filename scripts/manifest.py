@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config  # noqa: E402
 
 PATTERNS = [
-    "models/hf/*/model.safetensors", "models/hf/*/*.json", "models/gguf/*.gguf",
+    "models/hf/*/model.safetensors", "models/hf/*/model-*.safetensors", "models/hf/*/*.json", "models/gguf*/*.gguf",
     "data/r[0-9]/rollouts.jsonl", "data/r[0-9]/pairs_tok.jsonl", "data/r0-twoshot/rollouts.jsonl",
     "data/3b/r0/rollouts.jsonl", "data/3b/r0/pairs_tok.jsonl", "data/bench/*.jsonl", "data/eval/*.jsonl",
     "data/async*/rollouts/*.jsonl", "data/async*/policies/v*/adapter/adapter_model.safetensors",

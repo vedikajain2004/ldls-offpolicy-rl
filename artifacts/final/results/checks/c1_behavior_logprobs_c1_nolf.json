@@ -1,0 +1,334 @@
+{
+ "batch": {
+  "completions": 20,
+  "tokens": 961,
+  "max_abs_diff": 0.4802713992440797,
+  "mean_abs_diff": 0.017365451541815114,
+  "tokens_over_tol": 20,
+  "per_completion": [
+   {
+    "task_id": "T01-01",
+    "completion": 0,
+    "tokens": 48,
+    "max_abs": 0.1711362821352509,
+    "mean_abs": 0.014210855741217351
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 1,
+    "tokens": 52,
+    "max_abs": 0.18196170761180142,
+    "mean_abs": 0.011499633075854554
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 2,
+    "tokens": 68,
+    "max_abs": 0.4802713992440797,
+    "mean_abs": 0.040364727489090015
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 3,
+    "tokens": 62,
+    "max_abs": 0.1893386451592889,
+    "mean_abs": 0.023831529105750645
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 4,
+    "tokens": 77,
+    "max_abs": 0.17628263976819625,
+    "mean_abs": 0.012899752006207682
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 5,
+    "tokens": 24,
+    "max_abs": 0.11771068746924129,
+    "mean_abs": 0.009157749050405636
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 6,
+    "tokens": 62,
+    "max_abs": 0.26044688355754886,
+    "mean_abs": 0.029046279626759007
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 7,
+    "tokens": 25,
+    "max_abs": 0.11771068746924129,
+    "mean_abs": 0.010405662177785189
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 0,
+    "tokens": 60,
+    "max_abs": 0.2850013150629884,
+    "mean_abs": 0.01815055899623784
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 1,
+    "tokens": 73,
+    "max_abs": 0.2210445314036953,
+    "mean_abs": 0.01480029007897577
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 2,
+    "tokens": 26,
+    "max_abs": 0.04727048344513207,
+    "mean_abs": 0.006069484943128081
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 3,
+    "tokens": 49,
+    "max_abs": 0.1674194183386568,
+    "mean_abs": 0.02037855651707245
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 4,
+    "tokens": 27,
+    "max_abs": 0.16132875703536342,
+    "mean_abs": 0.010970428329785111
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 5,
+    "tokens": 47,
+    "max_abs": 0.3723205314591347,
+    "mean_abs": 0.031852434240766704
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 6,
+    "tokens": 66,
+    "max_abs": 0.16996907162663533,
+    "mean_abs": 0.011257131096640215
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 7,
+    "tokens": 26,
+    "max_abs": 0.04727048344513207,
+    "mean_abs": 0.006069484943128081
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 0,
+    "tokens": 26,
+    "max_abs": 0.07351472867543052,
+    "mean_abs": 0.007174338395552892
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 1,
+    "tokens": 66,
+    "max_abs": 0.1370442635082192,
+    "mean_abs": 0.008102107217560325
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 2,
+    "tokens": 53,
+    "max_abs": 0.1766724955983321,
+    "mean_abs": 0.017522095552828874
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 3,
+    "tokens": 24,
+    "max_abs": 0.12641473889873822,
+    "mean_abs": 0.01007775507895392
+   }
+  ]
+ },
+ "replay": {
+  "completions": 24,
+  "tokens": 1226,
+  "max_abs_diff": 0.0,
+  "mean_abs_diff": 0.0,
+  "tokens_over_tol": 0,
+  "per_completion": [
+   {
+    "task_id": "T01-01",
+    "completion": 0,
+    "tokens": 48,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 1,
+    "tokens": 52,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 2,
+    "tokens": 68,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 3,
+    "tokens": 62,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 4,
+    "tokens": 77,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 5,
+    "tokens": 24,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 6,
+    "tokens": 62,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-01",
+    "completion": 7,
+    "tokens": 25,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 0,
+    "tokens": 60,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 1,
+    "tokens": 73,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 2,
+    "tokens": 26,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 3,
+    "tokens": 49,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 4,
+    "tokens": 27,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 5,
+    "tokens": 47,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 6,
+    "tokens": 66,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-02",
+    "completion": 7,
+    "tokens": 26,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 0,
+    "tokens": 26,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 1,
+    "tokens": 66,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 2,
+    "tokens": 53,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 3,
+    "tokens": 24,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 4,
+    "tokens": 88,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 5,
+    "tokens": 90,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 6,
+    "tokens": 24,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   {
+    "task_id": "T01-03",
+    "completion": 7,
+    "tokens": 63,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   }
+  ]
+ },
+ "required_completions": 20,
+ "model": "/home/vedikajain2004/ldls-laptop/rl-final/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+ "tolerance": 0.001,
+ "pass": true,
+ "pass_criterion": "replay layout: at least 20 completions, every token within tolerance",
+ "batch_layout_within_tolerance": false
+}

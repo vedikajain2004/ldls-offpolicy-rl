@@ -24,7 +24,7 @@ vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ES
 
 **Status (6 Dec).** Everything ran on 5 Dec in the setup above: the required part, all four bonus parts, the
 ablations (three seeds for naive B2), an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, the
-two-shot calibration round, Part A and the batching sweep. Training took 135 A100-minutes in 12 GPU jobs; sampling,
+two-shot calibration round, Part A and the batching sweep. Training took 145 A100-minutes in 14 GPU jobs; sampling,
 evaluation and every CPU check ran on the laptop (i7-14700HX, WSL2). Results are in §7a and §8 and in
 `artifacts/final/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 The weights are Meta's official files (1B revision 9213176, 3B 0cb88a4); the laptop rebuilt the GGUFs from them
@@ -127,7 +127,7 @@ token, read without echo, never stored; delete it afterwards).
 | r2 | r2, r2b | prepass of round 1 (+ round 0 as stale) under B2-r1 → B2-r2 + export; DPO-r2, B2-r2 without stale data |
 | r3 | r3 | prepass of round 2 → B2-r3, DPO-r3 |
 | 3b | 3b | QLoRA prepass, B2 and DPO on the laptop's 3B round 0 |
-| c5, c5_3b | c5, c5_3b | C5's Hugging Face side (fp32) after the laptop's llama.cpp side |
+| c5, c5_3b, c5_3bq, c5_3bb | one each | C5's Hugging Face side (fp32) after the laptop's llama.cpp side (1B: Q4, Q8, BF16 bases; 3B: Q4, then Q8, then BF16) |
 | async2, async | async2, async | the asynchronous trainer; it exports each policy version to GGUF for the laptop's sampler |
 
 **Interruptions.** A GPU job is a chain (`slurm/chain.py`): at the time-limit warning the step saves its state and
@@ -144,8 +144,9 @@ accuracy, day-1 checks) followed until 21:50. GPU use (`gpu_budget.csv`, rows `s
 | r1 (prepass, B2) | 6 | async2 | 25 |
 | r1b (DPO, naive, KTO) | 11 | async | 22 |
 | r1x (ablations, seeds, SFT) | 21 | 3b (the first try failed in its smoke step) | 3 + 14 |
-| r2 / r2b | 8 / 6 | c5_3b / c5 | 4 / 5 |
-| r3 | 10 | **total** | **135 in 12 jobs** |
+| r2 / r2b | 8 / 6 | c5 (1B) | 5 |
+| r3 | 10 | c5_3b / c5_3bq / c5_3bb | 4 / 5 / 5 |
+| | | **total** | **145 in 14 jobs** |
 
 **Results to GitHub, and cleaning up.** The worker's export folder is the source of `artifacts/final/` (results,
 statistics, run logs, the rollouts of rounds 0–2 and of 3B round 0, the held-out completions of the eight main
@@ -280,7 +281,11 @@ threads, unified KV cache): mean reward 0.42, 27% zero-variance groups, 155 grou
 (14 min, NF4 base via Bhaskera, gradient checkpointing) ran the QLoRA prepass, B2 and DPO; its first try failed in the
 smoke step (with the GPU visible, bitsandbytes put the dry run's weights on it; the smoke step now hides the GPU).
 Held-out pass@1: base 0.336, DPO 0.353, B2 0.380 (pass@8 0.711 / 0.708 / 0.742), now with tier-3/4 solves (B2: 0.19 /
-0.05). C5 on the 4-bit 3B base: 7/20 identical greedy outputs, 7/20 without the adapter, effect correlation 0.81.
+0.05). NF4 brings π_old no closer to μ: sd of log(π_old/μ) 0.353 at round 0, as for 1B. C5 (llama.cpp side on the
+laptop, HF side in fp32 on the GPU): 7/20 identical greedy outputs on the 4-bit base (7/20 without the adapter, effect
+correlation 0.81), 17/20 on Q8_0 (16/20 without; the differences start at ties of at most 0.11 nats; correlation
+0.96) and 20/20 on BF16 (correlation 0.997, perplexity 1.552 in both engines). The day-1 checks pass for 3B too (HF
+forward in bf16, the laptop's 7.6 GB being too small for fp32).
 `artifacts/final/results/compare_1b_3b.md` puts 1B and 3B side by side.
 
 ### 8.4 An asynchronous loop: the laptop samples while the GPU trains
@@ -330,10 +335,24 @@ loop the update budget must follow the data.
 
 9. **On the real 1B model, llama.cpp's log-probs depend on batch shape even with FA off and an f32 KV cache.**
    C1 on the laptop: teacher-forced replay in the sampling layout reproduces every stored log-prob exactly (24
-   completions in three whole groups, 1,347 tokens, max |Δ| = 0, the same with 1, 8 and 16 threads), but rescoring
-   each completion in one forward pass differs by mean 0.024, max 0.44 (20 completions, 1,141 tokens). The first run
-   saw the same on a Rudra node (AVX-512), where thread count, weight repacking, the llamafile GEMM path and AVX-512
-   were ruled out. The likely cause is the 8-bit requantisation of activations before each quantised matmul.
+   completions in three whole groups, 1,347 tokens, max |Δ| = 0), but rescoring each completion in one forward pass
+   differs by mean 0.024, max 0.44 (20 completions, 1,141 tokens). Each setting below was sampled with that setting
+   and replayed with it (`data/c1_*`, `results/checks/c1_behavior_logprobs_*.json`):
+
+   | setting | completion tokens | replay max \|Δ\| | one-pass mean / max \|Δ\| |
+   |---|---|---|---|
+   | 8 threads (default) | 1,347 | 0 | 0.024 / 0.44 |
+   | 1, 16, 28 threads | 1,347 (identical completions) | 0 | 0.024 / 0.44 |
+   | plain AVX2 build (no -march=native) | 1,347 (identical) | 0 | 0.024 / 0.44 |
+   | unified KV cache | 1,416 | 0 | 0.023 / 0.60 |
+   | no weight repacking | 1,425 | 0 | 0.023 / 0.52 |
+   | no grammar | 2,052 | 0 | 0.025 / 0.44 |
+   | built without llamafile | 1,226 | 0 | 0.017 / 0.48 |
+
+   Thread count and the ISA build do not change a single bit; repacking, llamafile and the KV layout change the
+   numerics (other completions), but every setting reproduces itself exactly and none removes the one-pass gap. The
+   likely cause is the 8-bit requantisation of activations before each quantised matmul, whose summation order
+   depends on the batch shape.
    Consequences: (a) the stored μ is exact for what was sampled (replay proves it), so the importance weights are
    right; (b) μ is defined together with the batch layout (G sequences decoded together), like the engine flags of
    finding 1; (c) C1 passes on the replay layout and reports the single-pass gap.

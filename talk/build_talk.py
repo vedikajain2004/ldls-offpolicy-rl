@@ -266,7 +266,7 @@ def main():
                         "The disagreement is quantisation, not the conversion.")
     rows = [["Check", "What we measured", "Result"],
             ["C1 log μ", f"{c1['replay']['completions']} completions replayed as sampled: max |Δ| = "
-                         f"{c1['replay']['max_abs_diff']:g}", "pass" if c1["pass"] else "fail"],
+                         f"{c1['replay']['max_abs_diff']:g} (9 engine settings)", "pass" if c1["pass"] else "fail"],
             ["C2 bandit", "μ(best) = 0.05 → B2 π(best) 0.99 (naive 0.28)", "pass"],
             ["C3 DPO", "log 2 at π = π_ref; TRL within 1.2e-7", "pass"],
             ["C4 on-policy", "B2 gradient = REINFORCE (|Δ| = 0)", "pass"],
@@ -339,7 +339,7 @@ def main():
     card(s, 5.3, 1.2, 4.2, 1.05, "KTO vs DPO", [f"DPO's data {f('kto-pairs-r1', d=2)}, B2's {f('kto-signal-r1', d=2)}; "
                                                 f"all labels degenerate"], size=12, name="KTO")
     card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", [f"pass@1 {h3['base']['pass@1']:.2f} → {h3['dpo-r1']['pass@1']:.2f} (DPO), "
-                                                    f"{h3['pg-r1']['pass@1']:.2f} (B2)", "Some tier-3/4 solves"],
+                                                    f"{h3['pg-r1']['pass@1']:.2f} (B2)", "C5: 7/20 Q4, 17/20 Q8, 20/20 BF16"],
          size=12, name="QLoRA")
     card(s, 5.3, 3.5, 4.2, 1.05, "Asynchronous loop", [f"Fixed 16 steps/version: {f('async-v12', d=2)}",
                                                        f"Steps from new data: {f('async2-v12', d=2)}"], size=12, name="Async")

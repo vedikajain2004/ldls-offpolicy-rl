@@ -20,7 +20,7 @@
   "kv_f32": true,
   "no_mmap": false,
   "model_family": "1b",
-  "threads": 8,
+  "threads": 1,
   "grammar": "grammars/sql_answer.gbnf",
   "grammar_trigger": "```[sS][qQ][lL]",
   "masks_file": "rollouts.masks.json",

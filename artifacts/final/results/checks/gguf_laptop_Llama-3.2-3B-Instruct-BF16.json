@@ -1,0 +1,11 @@
+{
+ "file": "models/gguf-laptop-3b/Llama-3.2-3B-Instruct-BF16.gguf",
+ "bytes": 6433687776,
+ "sha256": "7173e56136064e5870b4641b8601a05cbc181b3e45e90f1da6d399eb542e9018",
+ "build_info": {
+  "file": "artifacts/models/BUILD_INFO-Llama-3.2-3B-Instruct.json",
+  "gguf_bf16_sha256": "7173e56136064e5870b4641b8601a05cbc181b3e45e90f1da6d399eb542e9018",
+  "built_on": "Param Rudra (before 5 Dec)"
+ },
+ "identical_to_build_info": true
+}

@@ -1,0 +1,192 @@
+{
+ "path": "A (--lora)",
+ "base_gguf": "Llama-3.2-3B-Instruct-Q8_0.gguf",
+ "hf_mode": "teacher",
+ "hf_dtype": "torch.float32",
+ "prompts": 20,
+ "greedy_exact_agreement": 0.85,
+ "mean_common_prefix_frac": 0.905368625277162,
+ "control_without_adapter": {
+  "greedy_exact_agreement": 0.8,
+  "mean_common_prefix_frac": 0.8977280067758329,
+  "first_divergence_median_margin_nats": 0.05468940734863281
+ },
+ "perplexity_on_heldout_gold": {
+  "llama_adapter": 1.5579907810167075,
+  "llama_base": 1.5570664887747236,
+  "hf_merged": 1.5523489463564881,
+  "hf_base": 1.5564687683684808
+ },
+ "per_prompt": [
+  {
+   "task_id": "T01-01",
+   "llama_len": 26,
+   "common_prefix": 26,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T03-02",
+   "llama_len": 40,
+   "common_prefix": 27,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": " LIKE 'CSE%')",
+    "llama": " AND",
+    "hf": " \n"
+   }
+  },
+  {
+   "task_id": "T06-03",
+   "llama_len": 28,
+   "common_prefix": 28,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T08-04",
+   "llama_len": 30,
+   "common_prefix": 30,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T11-05",
+   "llama_len": 31,
+   "common_prefix": 31,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T13-06",
+   "llama_len": 55,
+   "common_prefix": 55,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T15-07",
+   "llama_len": 55,
+   "common_prefix": 55,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T18-08",
+   "llama_len": 59,
+   "common_prefix": 59,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T21-08",
+   "llama_len": 39,
+   "common_prefix": 39,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T24-09",
+   "llama_len": 53,
+   "common_prefix": 53,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T05-01",
+   "llama_len": 44,
+   "common_prefix": 4,
+   "identical": false,
+   "llama_reward": 1.0,
+   "diverge_at": {
+    "context": "```sql\nSELECT",
+    "llama": " DISTINCT",
+    "hf": " name"
+   }
+  },
+  {
+   "task_id": "T05-05",
+   "llama_len": 35,
+   "common_prefix": 35,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T05-09",
+   "llama_len": 44,
+   "common_prefix": 44,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T10-03",
+   "llama_len": 28,
+   "common_prefix": 28,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T10-07",
+   "llama_len": 28,
+   "common_prefix": 28,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T17-01",
+   "llama_len": 82,
+   "common_prefix": 28,
+   "identical": false,
+   "llama_reward": 0.0,
+   "diverge_at": {
+    "context": " e.stu_id\nJOIN",
+    "llama": " offerings",
+    "hf": " courses"
+   }
+  },
+  {
+   "task_id": "T17-05",
+   "llama_len": 98,
+   "common_prefix": 98,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T17-09",
+   "llama_len": 98,
+   "common_prefix": 98,
+   "identical": true,
+   "llama_reward": 1.0
+  },
+  {
+   "task_id": "T23-03",
+   "llama_len": 88,
+   "common_prefix": 88,
+   "identical": true,
+   "llama_reward": 0.0
+  },
+  {
+   "task_id": "T23-07",
+   "llama_len": 89,
+   "common_prefix": 89,
+   "identical": true,
+   "llama_reward": 1.0
+  }
+ ],
+ "adapter_effect": {
+  "tokens": 2154,
+  "corr_llama_vs_hf": 0.960091769695282,
+  "mean_abs_effect_llama": 0.04147932678461075,
+  "mean_abs_effect_hf": 0.03928565979003906,
+  "mean_abs_diff_of_effects": 0.010475675575435162,
+  "engine_gap_with_adapter": 0.010606337666634474,
+  "engine_gap_base": 0.010508920206378667
+ },
+ "first_divergence_hf_margin_nats": {
+  "median": 0.08891868591308594,
+  "max": 0.10999870300292969,
+  "share_below_0.5": 1.0
+ },
+ "verifier_score_agreement_lower_bound": 0.85
+}

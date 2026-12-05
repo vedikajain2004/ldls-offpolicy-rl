@@ -1,8 +1,8 @@
 | | 1B (bf16 + LoRA) | 3B (NF4 + QLoRA) |
 |---|---|---|
-| sd of log(π_old/μ), round 0 | 0.352 | - |
-| mean \|log(π_old/μ)\| | 0.147 | - |
-| fraction truncated at C | 0.014 | - |
+| sd of log(π_old/μ), round 0 | 0.352 | 0.353 |
+| mean \|log(π_old/μ)\| | 0.147 | 0.112 |
+| fraction truncated at C | 0.014 | 0.013 |
 | held-out pass@1 base | 0.125 | 0.336 |
 | held-out pass@8 base | 0.285 | 0.711 |
 | held-out pass@1 dpo-r1 | 0.253 | 0.353 |

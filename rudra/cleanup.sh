@@ -73,7 +73,9 @@ fi
 
 if [ "$LEVEL" = all ]; then
   ls outbox/*.tar.gz >/dev/null 2>&1 && echo "note: outbox/ still has packed results; make sure they reached GitHub"
-  add "$G/cache" models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/site.env outbox third_party/llama.cpp
+  add "$G/cache" models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/stages slurm/site.env outbox inbox \
+      third_party/llama.cpp
+  while IFS= read -r d; do add "$d"; done < <(find "$G" -mindepth 1 -maxdepth 1 -name "old-cpu-runs-*" 2>/dev/null)   # first run
 fi
 
 [ ${#targets[@]} -eq 0 ] && { echo "nothing to delete at level '$LEVEL'"; exit 0; }

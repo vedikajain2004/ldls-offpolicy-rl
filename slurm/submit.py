@@ -90,7 +90,9 @@ def smoke_cmd(cmd: list) -> list:
 def smoke_step(cmds: list) -> list:
     """The smoke test as the chain's first step, run inside the GPU job (never on the CPU partition)."""
     scs = [smoke_cmd(c) for c in cmds]
-    inner = "export RL_TINY=1; " + " && ".join(shlex.join(sc) for sc in scs)
+    # GPU hidden: the dry runs are CPU smoke tests (as on the CPU partition before); with the GPU visible, bitsandbytes
+    # puts the QLoRA weights on it while the dry run's inputs stay on the CPU
+    inner = "export RL_TINY=1 CUDA_VISIBLE_DEVICES=; " + " && ".join(shlex.join(sc) for sc in scs)
     return ["bash", "-c", inner]
 
 

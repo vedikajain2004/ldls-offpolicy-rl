@@ -68,11 +68,9 @@ def fig_sampler():
                             gridspec_kw={"width_ratios": [1.25, 1, 1]} if gs.exists() else None)
     axs = np.atleast_1d(axs)
     ax = axs[0]
-    lp = config.ROOT / "artifacts" / "laptop" / "bench_sampler.csv"         # the same benchmark on the laptop (WSL)
-    lrows = list(csv.DictReader(lp.open())) if lp.exists() else []
     cols = [NEUTRAL, S[0], S[1], S[2]]
     y = np.arange(len(names))
-    sets = [("Rudra node, 48 threads", rows, 0.0)] + ([("laptop, 8 threads", lrows, 0.36)] if lrows else [])
+    sets = [("laptop, 8 threads", rows, 0.0)]           # Param Rudra is GPU-only: Part A runs on the laptop
     hgt = 0.6 if len(sets) == 1 else 0.34
     xmax = 0
     for j, (setname, rr, off) in enumerate(sets):
@@ -110,7 +108,7 @@ def fig_sampler():
         if roof:
             Gr = sorted(int(k) for k in roof)
             axs[1].plot(Gr, [roof[str(G)]["tok_s"] if str(G) in roof else roof[G]["tok_s"] for G in Gr], color=TEXT2,
-                        linestyle="--", label=f"roofline ({fam['node_triad_GBs']:.0f} GB/s)")
+                        linestyle="--", label=f"roofline ({fam['node_triad_GBs']:.1f} GB/s)")
             axs[2].plot(Gr, [roof[str(G)]["gain"] if str(G) in roof else roof[G]["gain"] for G in Gr], color=TEXT2,
                         linestyle="--", label="roofline")
         Gall = sorted({int(r["G"]) for r in g})
@@ -299,8 +297,9 @@ def table_heldout():
             ("dpo-r3", "DPO, round 3"), ("pg-r3", "B2, round 3"), ("kto-r1", "KTO, all labels"),
             ("kto-signal-r1", "KTO, B2's data"), ("kto-pairs-r1", "KTO, DPO's data"), ("sft-r1", "SFT (Bhaskera), round 0 data"),
             ("pgnostd-r1", "B2 without std-norm"), None,
-            ("pg-r1-env2", "B2 round 1, new env.$^*$"), ("pg-r1-attn", "B2, LoRA on q,k,v,o$^*$"),
-            ("pg-r2-env2", "B2 round 2, new env.$^*$"), ("pg-r2-nostale", "B2 round 2, no stale data$^*$"), None,
+            ("pg-r1-attn", "B2, LoRA on q,k,v,o"), ("pg-r1-s1", "B2, round 1, seed 1"), ("pg-r1-s2", "B2, round 1, seed 2"),
+            ("naive-r1-s1", "naive B2, round 1, seed 1"), ("naive-r1-s2", "naive B2, round 1, seed 2"),
+            ("pg-r2-nostale", "B2 round 2, no stale data"), None,
             ("async-v12", "async run 1 (16 steps/version)"), ("async2-v12", "async run 2 (steps from data)")]
     lines = [r"\begin{tabular}{@{}lccccc@{}}", r"\toprule",
              r"model & pass@1 [95\% CI] & pass@8 & tier 1 / 2 & format & cut \\", r"\midrule"]

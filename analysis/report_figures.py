@@ -109,21 +109,18 @@ def fig_bench():
     ax.set_xlim(0, max(mean) * 1.45)
     ax.grid(axis="y", visible=False)
     save(fig, "fig_rollouts_per_hour.png")
-    lp = config.ROOT / "artifacts" / "laptop"
-    if (lp / "bench_sampler.csv").exists():                  # the same benchmark on the laptop (WSL, 8 threads)
-        lr = list(csv.DictReader((lp / "bench_sampler.csv").open()))
-        OUT["bench_laptop"] = {n: {k: float(np.mean([float(r[k]) for r in lr if r["config"] == n]))
-                                   for k in ("rollouts_per_hour", "decode_tok_per_s", "generated_tok_per_s",
-                                             "mean_completion_tokens", "peak_rss_gb")}
-                               | {"swapped": any(str(r["swapped"]) == "True" for r in lr if r["config"] == n)}
-                               for n in dict.fromkeys(r["config"] for r in lr)}
-        for f in ("machine.json", "bench_stream.json"):
-            if (lp / f).exists():
-                OUT["bench_laptop"][f.split(".")[0]] = json.loads((lp / f).read_text())
-    OUT["bench"] = {n: {k: float(np.mean([float(r[k]) for r in rows if r["config"] == n]))
-                        for k in ("rollouts_per_hour", "prefill_tokens_per_task", "decode_tok_per_s", "peak_rss_gb")}
-                    | {"identical_to_naive": next((r["identical_to_naive"] for r in rows if r["config"] == n), "")}
+    keys = ("rollouts_per_hour", "prefill_tokens_per_task", "decode_tok_per_s", "generated_tok_per_s",
+            "mean_completion_tokens", "peak_rss_gb")
+    OUT["bench"] = {n: {k: float(np.mean([float(r[k]) for r in rows if r["config"] == n])) for k in keys if k in rows[0]}
+                    | {k + "_sd": float(np.std([float(r[k]) for r in rows if r["config"] == n]))
+                       for k in ("rollouts_per_hour",)}
+                    | {"identical_to_naive": next((r["identical_to_naive"] for r in rows if r["config"] == n), ""),
+                       "swapped": any(str(r.get("swapped")) == "True" for r in rows if r["config"] == n)}
                     for n in names}
+    _, stream = _node_bandwidth()           # the machine that sampled (the laptop since 5 Dec)
+    if stream:
+        OUT["bench"]["machine"] = {k: stream.get(k) for k in ("host", "cpu", "sockets", "allocated_cpus")} | {
+            "triad_GBs": max(stream["runs"], key=lambda r: r["threads"])["triad_GBs"]}
 
 
 # ------------------------------------------------------------------------------------------- Q1
@@ -512,8 +509,8 @@ def _node_bandwidth() -> tuple[float | None, dict]:
 
 def fig_family():
     """Dense family: batched decode is memory-bound, so how much does sampling G sequences together gain over
-    G separate runs? Measured on the CPU node that sampled (A1, with and without the unified KV layout),
-    against a roofline built from that node's STREAM bandwidth."""
+    G separate runs? Measured on the machine that sampled (the laptop; A1, with and without the unified KV layout),
+    against a roofline built from its STREAM bandwidth."""
     gs = config.RESULTS_DIR / "bench_gsweep.csv"
     if not gs.exists():
         return skip("G sweep (family question)", gs)
@@ -535,7 +532,7 @@ def fig_family():
         axs[0].plot(list(d), list(d.values()), marker="o", color=SLOTS[i], label=f"measured, {v}")
         axs[1].plot(list(d), [d[g] / d[min(d)] for g in d], marker="o", color=SLOTS[i], label=f"measured, {v}")
     if B:
-        axs[0].plot(Gs, [pred(B, g) for g in Gs], color=TEXT2, linestyle="--", label="roofline, node bandwidth")
+        axs[0].plot(Gs, [pred(B, g) for g in Gs], color=TEXT2, linestyle="--", label="roofline, STREAM bandwidth")
         axs[1].plot(Gs, [pred(B, g) / pred(B, 1) for g in Gs], color=TEXT2, linestyle="--", label="roofline")
     axs[1].plot(Gs, Gs, color=NEUTRAL, linestyle=":", label="ideal: G×")
     for ax in axs:
@@ -599,12 +596,11 @@ def ablations(runs: Path):
     if not res:
         return skip("ablations", d)
     pairs = {
-        "q2_stale_data_round2": ("pg-r2-nostale", "pg-r2-env2", "r2_pg_nostale", "r2_pg_env2"),
-        "q4_lora_targets": ("pg-r1-attn", "pg-r1-env2", "r1_pg_attn", "r1_pg_env2"),
+        # one environment for every run since the 5 Dec redo, so each ablation is paired with the main run
+        "q2_stale_data_round2": ("pg-r2-nostale", "pg-r2", "r2_pg_nostale", "r2_pg"),
+        "q4_lora_targets": ("pg-r1-attn", "pg-r1", "r1_pg_attn", "r1_pg"),
         "q5_std_norm": ("pgnostd-r1", "pg-r1", "r1_pg_nostd", "r1_pg"),
         "naive_vs_b2_round1": ("naive-r1", "pg-r1", "r1_naive", "r1_pg"),
-        "env_change_round1": ("pg-r1", "pg-r1-env2", "r1_pg", "r1_pg_env2"),
-        "env_change_round2": ("pg-r2", "pg-r2-env2", "r2_pg", "r2_pg_env2"),
         "sft_vs_b2_round1": ("sft-r1", "pg-r1", None, "r1_pg"),
         "sft_vs_dpo_round1": ("sft-r1", "dpo-r1", None, "r1_dpo"),
     }
@@ -631,9 +627,9 @@ def ablations(runs: Path):
                           "pass@8": [res[n]["pass@8"], res[f"{n}{suffix}"]["pass@8"]]}
         if rep:
             out[key] = rep
-    # the required naive ablation over three training seeds, all in the new environment (R6):
-    # seed 0 = the -env2 re-runs, seeds 1-2 = -s1, -s2; paired per seed, and pooled (per-task mean over seeds)
-    seeds = [("pg-r1-env2", "naive-r1-env2"), ("pg-r1-s1", "naive-r1-s1"), ("pg-r1-s2", "naive-r1-s2")]
+    # the required naive ablation over three training seeds: seed 0 = the main runs, seeds 1-2 = -s1, -s2;
+    # paired per seed, and pooled (per-task mean over seeds)
+    seeds = [("pg-r1", "naive-r1"), ("pg-r1-s1", "naive-r1-s1"), ("pg-r1-s2", "naive-r1-s2")]
     seeds = [(b, a) for b, a in seeds if b in res and a in res]
     if len(seeds) >= 2:
         per_seed = [_paired(res, a, b) for b, a in seeds]
@@ -651,7 +647,7 @@ def ablations(runs: Path):
                        "ci95": [float(np.quantile(m, 0.025)), float(np.quantile(m, 0.975))],
                        "a_pass@1": float(np.mean(list(pa.values()))), "b_pass@1": float(np.mean(list(pb.values())))},
             "runs": {n: _run(runs, r) for n, r in (("pg-r1-s1", "r1_pg_s1"), ("pg-r1-s2", "r1_pg_s2"),
-                                                   ("naive-r1-env2", "r1_naive_env2"), ("naive-r1-s1", "r1_naive_s1"),
+                                                   ("naive-r1", "r1_naive"), ("naive-r1-s1", "r1_naive_s1"),
                                                    ("naive-r1-s2", "r1_naive_s2"))}}
     OUT["ablations"] = out
     # one figure: each comparison as a paired difference with its interval
@@ -685,7 +681,7 @@ def roofline():
     for G in (1, 2, 4, 8, 16):
         bytes_step = W + G * ctx * kv_tok                   # weights once + every sequence's own KV
         rows[G] = {"tokens_per_s_pred": G * B / bytes_step, "speedup_vs_G1": (G * B / bytes_step) / (B / (W + ctx * kv_tok))}
-    OUT["q4_roofline_prediction"] = {"stream_GBs": B / 1e9, "bandwidth_source": "node STREAM triad" if Bn else "Project 1 laptop",
+    OUT["q4_roofline_prediction"] = {"stream_GBs": B / 1e9, "bandwidth_source": "STREAM triad of the sampling machine" if Bn else "Project 1 laptop",
                                      "weight_GB": W / 1e9,
                                      "kv_bytes_per_token": kv_tok, "context_tokens": ctx, "by_G": rows,
                                      "note": "upper bound: ignores compute, the 128k-wide softmax per sequence and "

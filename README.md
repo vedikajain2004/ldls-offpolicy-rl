@@ -133,6 +133,19 @@ token, read without echo, never stored; delete it afterwards).
 exits 99, and the next segment resumes it; a job lost to a node failure is resubmitted by `submit.py --heal` (every
 `gpu_stage.sh status` call runs it). `python slurm/submit.py --status` lists every chain.
 
+**Replicates.** One run of the pipeline is one draw: the same seeds give different tokens on a different CPU (the
+first run on Rudra's CPU nodes and this one on the laptop share 24% of their round-0 completions, and half of them
+part by token 13), and most comparisons rest on one training run with 90–200 preference pairs. So the whole
+pipeline runs twice more, each time from its own training data: rounds 1–3 with every variant and ablation, the
+3B bonus and both async runs. A replicate is a clone next to the repository (`~/ldls-laptop/rl-rep<k>` on the
+laptop, `group_1/rl-rep<k>` on Rudra; `rudra/make_replicate.sh <k>`, which the worker runs on both sides) with
+its own `data/`, `runs/` and `results/` and a `REPLICATE` file that `config.py` reads. Replicate k changes only
+the sampler seeds of the training data (round r: 1000 + r + 100000 k; the async sampler likewise); evaluation
+(seed 7, the same 40 tasks), training (seed 0) and every setting are unchanged. Not repeated: the base model's
+evaluation (identical), the training-seed runs of round 1 (replicate 0 has them), the checks and the benchmarks.
+GPU jobs are named `st-<stage>-rep<k>` and recorded in `rl-final/gpu_budget.csv`; the laptop task names start with
+`rep<k>.`, and their outputs are exported to `ldls\laptop-run\export\rep<k>\`.
+
 **This run (5 Dec, IST).** Round 0 was sampled 11:13–11:37; round 1 trained on the GPU by 11:48 and was sampled
 11:48–12:10; round 2 12:26–12:47; round 3 was trained by 13:00. The evaluations, both async runs (13:42–15:09), the 3B
 bonus (17:12–19:20, after the downloads) and the quiet-machine measurements (Part A, the batching sweep, engine
@@ -150,7 +163,7 @@ accuracy, day-1 checks) followed until 21:50. GPU use (`gpu_budget.csv`, rows `s
 **Results to GitHub, and cleaning up.** The worker's export folder is the source of `artifacts/final/` (results,
 statistics, run logs, the rollouts of rounds 0–2 and of 3B round 0, the held-out completions of the eight main
 models). After the submission: `bash rudra/cleanup.sh all --yes` on Rudra; the first run's outputs are in
-`group_1/old-cpu-runs-20261205` and go with it.
+`group_1/old-cpu-runs-20261205` and go with it, and so do the replicates (`group_1/rl-rep1`, `rl-rep2`).
 
 **If the shared environment changes** (it did once, on 4 Dec: `master/Bhaskera/.venv-bhaskera` → `master/env`):
 `rudra/env.sh` points at the environment; `slurm/job_env.sh` checks in every job that torch, transformers, peft,

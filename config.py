@@ -95,3 +95,12 @@ RUNS_DIR = OUTPUT_ROOT.joinpath("runs", *_SUB)          # adapters and training 
 RESULTS_DIR = OUTPUT_ROOT.joinpath("results", *_SUB)    # csv / json results that go in the report
 PLOTS_DIR = RESULTS_DIR / "plots"
 GPU_BUDGET = OUTPUT_ROOT / "gpu_budget.csv"
+
+# ---------------------------------------------------------------- replicates (README: replicates)
+# An independent copy of the whole pipeline runs in a git worktree next to the repository (rl-rep1, rl-rep2) whose
+# REPLICATE file holds its number k.  k changes only where the training data comes from: the sampler seed of every
+# round (1000 + round + 100000 k) and of the async loop; evaluation (seed 7), training (seed 0) and every setting
+# are the same.  The main repository is replicate 0.
+_REP_FILE = ROOT / "REPLICATE"
+REPLICATE = int(_REP_FILE.read_text().strip()) if _REP_FILE.exists() else 0
+SEED_OFFSET = 100_000 * REPLICATE

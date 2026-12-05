@@ -33,6 +33,10 @@ import chain as chainlib  # noqa: E402
 
 INBOX, OUTBOX, RECORDS = ROOT / "inbox", ROOT / "outbox", ROOT / "slurm" / "stages"
 PY = "python"
+# replicate k (rudra/make_replicate.sh, config.py): the same stages on data sampled with other seeds; its jobs are
+# named st-<stage>-rep<k> in gpu_budget.csv
+REP = int((ROOT / "REPLICATE").read_text().strip()) if (ROOT / "REPLICATE").exists() else 0
+SUFFIX = f"-rep{REP}" if REP else ""
 
 
 def train(*a: str) -> list:
@@ -87,15 +91,16 @@ STAGES = {
                            trained("runs/r1_kto_signal", "--loss", "kto", "--kto-data", "signal", *B0),
                            trained("runs/r1_pg_attn", "--loss", "pg", "--targets", "q_proj", "k_proj", "v_proj",
                                    "o_proj", *B0),
-                           trained("runs/r1_pg_s1", "--loss", "pg", "--seed", "1", *B0),
-                           trained("runs/r1_pg_s2", "--loss", "pg", "--seed", "2", *B0),
-                           trained("runs/r1_naive_s1", "--loss", "naive", "--seed", "1", *B0),
-                           trained("runs/r1_naive_s2", "--loss", "naive", "--seed", "2", *B0),
+                           # training seeds on the same data: replicate 0 only (replicates vary the data instead)
+                           *([] if REP else trained("runs/r1_pg_s1", "--loss", "pg", "--seed", "1", *B0)
+                             + trained("runs/r1_pg_s2", "--loss", "pg", "--seed", "2", *B0)
+                             + trained("runs/r1_naive_s1", "--loss", "naive", "--seed", "1", *B0)
+                             + trained("runs/r1_naive_s2", "--loss", "naive", "--seed", "2", *B0)),
                            [PY, "scripts/bhaskera_sft.py", "--rollouts", R0, "--out", "runs/sft_r1"],
                            export("runs/sft_r1")),
                 outputs=run_outputs("runs/r1_pg_nostd", "runs/r1_kto_pairs", "runs/r1_kto_signal", "runs/r1_pg_attn",
-                                    "runs/r1_pg_s1", "runs/r1_pg_s2", "runs/r1_naive_s1", "runs/r1_naive_s2",
-                                    "runs/sft_r1")),
+                                    *([] if REP else ["runs/r1_pg_s1", "runs/r1_pg_s2", "runs/r1_naive_s1",
+                                                      "runs/r1_naive_s2"]), "runs/sft_r1")),
     # round 2: data sampled on the laptop with B2-r1, round-0 data as stale data
     "r2": dict(group="r2", inputs=["data/r1"],
                steps=flat([PY, "-m", "rl.prepass", "--rollouts", R1, R0, "--old-adapter", "runs/r1_pg/adapter",
@@ -230,7 +235,7 @@ def submit_stage(stage: str) -> None:
             return
         if ast != "DONE":
             after = chain_doc(spec["after"])["jobs"][-1]
-    cmd = [PY, "slurm/submit.py", f"st-{stage}"] + (["--after", after] if after else []) + ["--"]
+    cmd = [PY, "slurm/submit.py", f"st-{stage}{SUFFIX}"] + (["--after", after] if after else []) + ["--"]
     for i, s in enumerate(spec["steps"]):
         cmd += ([":::"] if i else []) + s
     env = {**os.environ, **spec.get("env", {})}

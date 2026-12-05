@@ -11,6 +11,9 @@ writes helper files into ldls\\rudra\\queue (push a tar of rollouts, run `bash r
 login node, pull a tar of trained adapters) and reads the results from ldls\\rudra\\out and ldls\\rudra\\down.
 Nothing from Rudra is ever executed here: what comes back is data (adapters, logs), unpacked into the repository.
 
+Replicates (README: replicates): the same pipeline again from training data sampled with other seeds, in
+~/ldls-laptop/rl-rep<k> here and group_1/rl-rep<k> on Rudra (rudra/make_replicate.sh); task names start with rep<k>.
+
 Progress, for people (and Claude): ldls\\laptop-run\\status.json, worker.log and logs\\<task>.log.
     RETRY:  create ldls\\laptop-run\\retry\\<task>    (empty file) to run a failed task again
     STOP:   Ctrl+C.  Sampler processes already running keep going and are picked up again on the next start.
@@ -37,7 +40,11 @@ H = LDLS / "rudra"
 QUEUE, OUT, UP, DOWN = H / "queue", H / "out", H / "up", H / "down"
 RUN = LDLS / "laptop-run"
 STATE, LOGS = W / "state", W / "logs"
-REMOTE = "/scratch/ldls-iiitd/ldls2026/group_1/rl-final"
+GROUP = "/scratch/ldls-iiitd/ldls2026/group_1"
+REMOTE = f"{GROUP}/rl-final"
+# replicates of the whole pipeline (rudra/make_replicate.sh, config.py): ~/ldls-laptop/rl-rep<k> here and
+# group_1/rl-rep<k> on Rudra, same tasks on data sampled with other seeds; REPLICATES="" turns them off
+REPS = [int(k) for k in os.environ.get("REPLICATES", "1 2").split()]
 SLOTS = int(os.environ.get("SLOTS", "2"))          # sampler processes at once (memory: ~2 GB each for 1B)
 THREADS = int(os.environ.get("THREADS", "8"))      # llama.cpp threads per process
 POLL_S = int(os.environ.get("WORKER_POLL_S", "150"))   # GPU stage status check (one ssh through the helper)
@@ -55,6 +62,20 @@ RES = "results/tiny" if TINY else "results"
 
 
 # ------------------------------------------------------------------------------------------------ the plan
+def troot(t: dict) -> Path:
+    """The folder a task runs in and whose files it reads and writes (a replicate's clone, or the repository)."""
+    return Path(t["root"]) if t.get("root") else REPO
+
+
+def tremote(t: dict) -> str:
+    return t.get("remote", REMOTE)
+
+
+def tlab(t: dict) -> str:
+    """Prefix for helper file names and stage keys: '' for the main run, 'rep1-' for replicate 1."""
+    return t.get("lab", "")
+
+
 def ev(name: str, lora: str | None, deps: list, prio: int, env: dict | None = None, slots: int = 1) -> dict:
     cmd = f"{PY} eval/evaluate.py --name {name}" + (f" --lora {lora}" if lora else "") + (f" --limit {LIMIT}" if LIMIT else "")
     return dict(name=f"eval:{name}", kind="local", cmd=cmd, deps=deps, prio=prio, env=env or {}, slots=slots,
@@ -227,10 +248,62 @@ def plan() -> list:
                   deps=["c1_t1", "c1_t16", "c1_t28", "c1_unified", "c1_norepack", "c1_nogram", "c1_nolf", "c1_avx2",
                         "gguf-3b-more", "pull:c5_3bq", "figdata-3b"],
                   cmd=f"{PY} scripts/manifest.py", check=f"{RES}/manifest.json"))
+    for k in REPS:
+        T += rep_plan(k)
     for t in T:
         t.setdefault("deps", [])
         t.setdefault("env", {})
         t.setdefault("slots", SLOTS if t["kind"] == "async" else 0)
+    return T
+
+
+def rep_plan(k: int) -> list:
+    """Replicate k: rounds 1-3 with every variant and ablation, 3B and both async runs again, on training data
+    sampled with other seeds (config.py); evaluation is the same (seed 7, same tasks).  Not repeated: the base
+    model's evaluation (identical), the training-seed runs (replicate 0 has them), the checks and benchmarks."""
+    ns, lab = f"rep{k}.", f"rep{k}-"
+    where = dict(root=str(W / f"rl-rep{k}"), remote=f"{GROUP}/rl-rep{k}", lab=lab)
+    d = 0.1 * k                      # replicate 1 before replicate 2 at the same step
+    T = [dict(name="setup", kind="local", slots=0, prio=d, cmd=f"bash rudra/make_replicate.sh {k}",
+              check=f"../rl-rep{k}/REPLICATE", main=True),
+         dict(name="setup-rudra", kind="remote", prio=d, args=f"replicate {k}", expect=f"@@REPLICATE {k} ok",
+              main=True)]
+    T.append(sample_round("r0", 0, "data/r0", None, ["setup"], 1 + d))
+    T.append(dict(name="gpu:r1", kind="gpu", group="r1", inputs=["data/r0"], deps=["r0", "setup-rudra"], prio=1 + d))
+    for s_ in ("r1", "r1b", "r1x"):
+        T.append(dict(name=f"pull:{s_}", kind="pull", stage=s_, deps=["gpu:r1"], prio=1 + d))
+    T.append(sample_round("r1s", 1, "data/r1", "runs/r1_pg/adapter.gguf", ["pull:r1"], 2 + d))
+    T.append(dict(name="gpu:r2", kind="gpu", group="r2", inputs=["data/r1"], deps=["r1s"], prio=2 + d))
+    for s_ in ("r2", "r2b"):
+        T.append(dict(name=f"pull:{s_}", kind="pull", stage=s_, deps=["gpu:r2"], prio=2 + d))
+    T.append(sample_round("r2s", 2, "data/r2", "runs/r2_pg/adapter.gguf", ["pull:r2"], 3 + d))
+    T.append(dict(name="gpu:r3", kind="gpu", group="r3", inputs=["data/r2"], deps=["r2s"], prio=3 + d))
+    T.append(dict(name="pull:r3", kind="pull", stage="r3", deps=["gpu:r3"], prio=3 + d))
+    for n, run, dep in (("pg-r1", "r1_pg", "pull:r1"), ("dpo-r1", "r1_dpo", "pull:r1b"),
+                        ("naive-r1", "r1_naive", "pull:r1b"), ("kto-r1", "r1_kto", "pull:r1b"),
+                        ("pg-r2", "r2_pg", "pull:r2"), ("dpo-r2", "r2_dpo", "pull:r2b"),
+                        ("pg-r2-nostale", "r2_pg_nostale", "pull:r2b"),
+                        ("pg-r3", "r3_pg", "pull:r3"), ("dpo-r3", "r3_dpo", "pull:r3")):
+        T.append(ev(n, f"runs/{run}/adapter.gguf", [dep], (8 if n != "kto-r1" else 15) + d))
+    for n, run in (("pgnostd-r1", "r1_pg_nostd"), ("kto-pairs-r1", "r1_kto_pairs"), ("kto-signal-r1", "r1_kto_signal"),
+                   ("pg-r1-attn", "r1_pg_attn"), ("sft-r1", "sft_r1")):
+        T.append(ev(n, f"runs/{run}/adapter.gguf", ["pull:r1x"], 20 + d))
+    T.append(dict(name="async2", kind="async", run="async2", chunk_tasks=16, deps=["r2s"], prio=12 + d))
+    T.append(ev("async2-v12", "data/async2/policies/v12/adapter.gguf", ["async2"], 21 + d))
+    T.append(dict(name="async", kind="async", run="async", chunk_tasks=8, deps=["async2"], prio=14 + d))
+    T.append(ev("async-v12", "data/async/policies/v12/adapter.gguf", ["async"], 21 + d))
+    T.append(sample_round("3b-r0", 0, "data/3b/r0", None, ["r2s"], 13 + d, env=B3, parallel=1))
+    T.append(dict(name="gpu:3b", kind="gpu", group="3b", inputs=["data/3b/r0"], deps=["3b-r0"], prio=13 + d))
+    T.append(dict(name="pull:3b", kind="pull", stage="3b", deps=["gpu:3b"], prio=13 + d))
+    T.append(ev("pg-r1", "runs/3b/r1_pg/adapter.gguf", ["pull:3b"], 22 + d, env=B3, slots=SLOTS) | {"name": "eval:3b-pg-r1"})
+    T.append(ev("dpo-r1", "runs/3b/r1_dpo/adapter.gguf", ["pull:3b"], 22 + d, env=B3, slots=SLOTS) | {"name": "eval:3b-dpo-r1"})
+    for t in T:
+        t["name"] = ns + t["name"]
+        t["deps"] = [ns + x for x in t.get("deps", [])]
+        if not t.pop("main", False):
+            t.update(where)
+        else:
+            t["lab"] = lab
     return T
 
 
@@ -306,8 +379,8 @@ def q_put(kind: str, label: str, body: str) -> str:
     return name
 
 
-def q_sh(label: str, args: str, timeout: int = 300) -> str:
-    return q_put("sh", label, f"# timeout: {timeout}\nmain() {{\ncd {REMOTE} || exit 1\n"
+def q_sh(label: str, args: str, timeout: int = 300, remote: str = REMOTE) -> str:
+    return q_put("sh", label, f"# timeout: {timeout}\nmain() {{\ncd {remote} || exit 1\n"
                               f"bash rudra/gpu_stage.sh {args}\n}}\nmain </dev/null\n")
 
 
@@ -363,9 +436,9 @@ class Worker:
         self.tasks = plan()
         self.by = {t["name"]: t for t in self.tasks}
         self.st = {t["name"]: load_state(t["name"]) for t in self.tasks}
-        self.stage_info: dict = {}           # stage -> (state, info, tar, size, sha)
-        self.status_q: str | None = None     # the outstanding status query
-        self.status_at = 0.0
+        self.stage_info: dict = {}           # lab + stage -> (state, info, tar, size, sha)
+        self.status_q: dict = {}             # lab -> the outstanding status query (one per remote folder)
+        self.status_at: dict = {}
         self.last_pull = 0.0
         self.last_mirror = 0.0
         self.hello_q: str | None = None
@@ -427,7 +500,7 @@ class Worker:
         logf = LOGS / (name.replace(":", "_") + ".log")
         rcf = STATE / (name.replace(":", "_") + ".rc")
         rcf.unlink(missing_ok=True)
-        wrapped = f"cd {REPO} && {{ {cmd or t['cmd']} ; }} >> {logf} 2>&1; echo $? > {rcf}"
+        wrapped = f"cd {troot(t)} && {{ {cmd or t['cmd']} ; }} >> {logf} 2>&1; echo $? > {rcf}"
         with open(logf, "a") as f:
             f.write(f"\n===== {now()} {name}: {cmd or t['cmd']}\n")
         p = subprocess.Popen(["bash", "-c", wrapped], env=self.env_for(t), start_new_session=True,
@@ -443,7 +516,7 @@ class Worker:
                 rc = int(rcf.read_text().strip() or "1")
             except ValueError:
                 return
-            if rc == 0 and (not t.get("check") or (REPO / t["check"]).exists()):
+            if rc == 0 and (not t.get("check") or (troot(t) / t["check"]).exists()):
                 self.set(name, status="done", ended=now(), pid=None)
                 log(f"done {name}")
             else:
@@ -458,19 +531,22 @@ class Worker:
     def step_gpu(self, t: dict) -> None:
         name, s = t["name"], self.st[t["name"]]
         ph = s.get("phase", "pack")
+        root, remote, lab = troot(t), tremote(t), tlab(t)
         if ph == "pack":
             if not self.hello_ok:
                 return
-            tar = UP / f"{t['group']}-in.tar"
+            tar = UP / f"{lab}{t['group']}-in.tar"
             with tarfile.open(tar, "w") as tf:
                 for i in t["inputs"]:
-                    p = REPO / i
+                    p = root / i
                     files = [p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file()
                                                            and ".shard" not in x.name and "/tmp/" not in str(x))
                     for x in files:
-                        tf.add(x, arcname=str(x.relative_to(REPO)))
-            self.set(name, status="running", phase="push", sha=sha256(tar), started=now(),
-                     q=q_put("push", f"{t['group']}-in", f"{tar.name} {REMOTE}/inbox/\n"))
+                        tf.add(x, arcname=str(x.relative_to(root)))
+            # main run: into inbox/ under its own name; a replicate's tar gets the name its stages.py expects
+            dest = f"{remote}/inbox/" + (f"{t['group']}-in.tar" if lab else "")
+            self.set(name, status="running", phase="push", sha=sha256(tar), started=now(), tar=tar.name,
+                     q=q_put("push", f"{lab}{t['group']}-in", f"{tar.name} {dest}\n"))
             log(f"{name}: pushing {tar.name} ({tar.stat().st_size / 1e6:.1f} MB)")
         elif ph == "push":
             r = q_result(s["q"])
@@ -478,8 +554,9 @@ class Worker:
                 return
             if r[0] != 0:
                 return self.fail(name, f"push failed: {r[2]}")
-            (UP / f"{t['group']}-in.tar").unlink(missing_ok=True)
-            self.set(name, phase="submit", q=q_sh(f"{t['group']}-submit", f"submit {t['group']} {s['sha']}"))
+            (UP / s.get("tar", f"{t['group']}-in.tar")).unlink(missing_ok=True)
+            self.set(name, phase="submit", q=q_sh(f"{lab}{t['group']}-submit", f"submit {t['group']} {s['sha']}",
+                                                  remote=remote))
         elif ph == "submit":
             r = q_result(s["q"])
             if r is None:
@@ -494,18 +571,19 @@ class Worker:
     # ---- GPU stages: wait (shared status query), pull the packed outputs, unpack
     def step_pull(self, t: dict) -> None:
         name, s, stage = t["name"], self.st[t["name"]], t["stage"]
+        lab = tlab(t)
         ph = s.get("phase", "wait")
         if s["status"] == "pending":
             self.set(name, status="running", phase="wait", started=now())
         if ph == "wait":
-            info = self.stage_info.get(stage)
+            info = self.stage_info.get(lab + stage)
             if not info:
                 return
             if info[0] == "FAILED":
                 return self.fail(name, f"GPU stage {stage} failed: {info[1]}\n{info[5] if len(info) > 5 else ''}")
             if info[0] == "DONE" and info[2]:
                 self.set(name, phase="pull", tar=info[2], sha=info[4],
-                         q=q_put("pull", f"{stage}-out", f"{REMOTE}/{info[2]}\n"))
+                         q=q_put("pull", f"{lab}{stage}-out", f"{tremote(t)}/{info[2]}\n"))
                 log(f"{name}: pulling {info[2]} ({int(info[3]) / 1e6:.1f} MB)")
         elif ph == "pull":
             r = q_result(s["q"])
@@ -516,39 +594,63 @@ class Worker:
                 return self.fail(name, f"pull failed: {r[2]}")
             if sha256(f) != s["sha"]:
                 return self.fail(name, "pulled tar has the wrong sha256")
-            n = safe_unpack(f, REPO)
+            n = safe_unpack(f, troot(t))
             f.unlink(missing_ok=True)
             self.set(name, status="done", phase="unpacked", ended=now(), files=n)
             log(f"done {name}: {n} files")
 
     def status_round(self) -> None:
-        """One status query for every GPU stage someone waits for (at most every POLL_S seconds)."""
-        if self.status_q:
-            r = q_result(self.status_q)
+        """One status query per remote folder for every GPU stage someone waits for (at most every POLL_S s)."""
+        for lab, q in list(self.status_q.items()):
+            r = q_result(q)
             if r is None:
-                return
+                continue
             tars = {x[1]: x for x in at_lines(r[1], "TAR")}
             for x in at_lines(r[1], "STAGE"):
                 stage, state, info = x[1], x[2], " ".join(x[3:])
                 tr = tars.get(stage)
                 tail = "\n".join(ln for ln in r[1].splitlines() if ln.startswith("    | "))
-                self.stage_info[stage] = (state, info, tr[2] if tr else None, tr[3] if tr else 0,
-                                          tr[4] if tr else None, tail)
-            self.status_q = None
+                self.stage_info[lab + stage] = (state, info, tr[2] if tr else None, tr[3] if tr else 0,
+                                                tr[4] if tr else None, tail)
+            del self.status_q[lab]
+        waiting: dict = {}                   # lab -> (remote folder, stages)
+        for t in self.tasks:
+            s = self.st[t["name"]]
+            if t["kind"] == "pull" and s["status"] in ("pending", "running") and s.get("phase", "wait") == "wait" \
+                    and all(self.done(d) for d in t["deps"]):
+                waiting.setdefault(tlab(t), (tremote(t), set()))[1].add(t["stage"])
+            elif t["kind"] == "async" and s["status"] == "running" and s.get("phase") == "wait":
+                waiting.setdefault(tlab(t), (tremote(t), set()))[1].add(t["run"])
+        for lab, (remote, stages) in sorted(waiting.items()):
+            if lab not in self.status_q and time.time() - self.status_at.get(lab, 0) > POLL_S:
+                self.status_q[lab] = q_sh(f"{lab}status", "status " + " ".join(sorted(stages)), timeout=240,
+                                          remote=remote)
+                self.status_at[lab] = time.time()
+
+    # ---- a one-off command on Rudra's login node (bash rudra/gpu_stage.sh <args>), e.g. making a replicate
+    def step_remote(self, t: dict) -> None:
+        name, s = t["name"], self.st[t["name"]]
+        if s["status"] == "pending":
+            if not self.hello_ok:
+                return
+            self.set(name, status="running", started=now(),
+                     q=q_sh(t["name"].replace(".", "-").replace(":", "-"), t["args"], timeout=600))
+            log(f"{name}: asking Rudra: gpu_stage.sh {t['args']}")
             return
-        waiting = sorted({t["stage"] for t in self.tasks if t["kind"] == "pull" and self.st[t["name"]]["status"]
-                          in ("pending", "running") and self.st[t["name"]].get("phase", "wait") == "wait"
-                          and all(self.done(d) for d in t["deps"])}
-                         | {t["run"] for t in self.tasks if t["kind"] == "async" and self.st[t["name"]]["status"]
-                            == "running" and self.st[t["name"]].get("phase") == "wait"})
-        if waiting and time.time() - self.status_at > POLL_S:
-            self.status_q = q_sh("status", "status " + " ".join(waiting), timeout=240)
-            self.status_at = time.time()
+        r = q_result(s["q"])
+        if r is None:
+            return
+        if r[0] != 0 or t["expect"] not in r[1]:
+            return self.fail(name, f"rc {r[0]}\n{r[1][-2000:]}\n{r[2][-1000:]}")
+        self.set(name, status="done", ended=now())
+        said = [ln for ln in r[1].splitlines() if ln.strip() and not ln.startswith("@@")]
+        log(f"done {name}" + (f": {said[-1]}" if said else ""))
 
     # ---- the asynchronous loop: laptop sampler + Rudra trainer, chunks up and adapters down through the helper
     def step_async(self, t: dict) -> None:
         name, s, run = t["name"], self.st[t["name"]], t["run"]
-        root = REPO / "data" / run
+        root = troot(t) / "data" / run
+        remote, lab = tremote(t), tlab(t)
         ph = s.get("phase", "start")
         if ph == "start":
             (root / "policies").mkdir(parents=True, exist_ok=True)
@@ -558,7 +660,7 @@ class Worker:
             self.set(name, phase="loop", sent=[], k=0, submitted=False, q=None, qkind=None, stop=False)
             return
         if ph in ("wait", "pull"):            # trainer done: pull its logs (the stage's outputs) like a stage
-            return self.step_pull({"name": name, "stage": run, "deps": []})
+            return self.step_pull({**t, "stage": run, "deps": []})
         # sampler process
         rcf = STATE / (name.replace(":", "_") + ".rc")
         sampler_done = rcf.exists()
@@ -619,30 +721,31 @@ class Worker:
             return
         # nothing outstanding: decide the next helper call
         if s.get("submitted") == "pending":
-            q = q_sh(f"{run}-submit", f"submit {run}")
+            q = q_sh(f"{lab}{run}-submit", f"submit {run}", remote=remote)
             return self.set(name, q=q, qkind="submit")
         if s.get("want_k", 0) > s["k"]:
             k = s["want_k"]
-            q = q_put("pull", f"{run}-v{k}", f"{REMOTE}/data/{run}/policies/v{k}/adapter.gguf\n")
+            q = q_put("pull", f"{lab}{run}-v{k}", f"{remote}/data/{run}/policies/v{k}/adapter.gguf\n")
             return self.set(name, q=q, qkind="pull", pulling=k, qname=q)
         if s.get("stop") and sampler_done:
             log(f"{name}: trainer reached its target; sampler stopped; pulling the trainer's logs")
             return self.set(name, phase="wait", status="running")
         if s.get("need_sync"):                # Rudra unpacks what was just pushed
-            q = q_sh(f"{run}-sync", f"sync {run}", timeout=120)
+            q = q_sh(f"{lab}{run}-sync", f"sync {run}", timeout=120, remote=remote)
             return self.set(name, q=q, qkind="sync", synced=time.time())
         new = sorted(p.name[:-len(".sampler.json")] for p in (root / "rollouts").glob("chunk_L*.sampler.json")
                      if p.name[:-len(".sampler.json")] not in s["sent"])
         if new and self.hello_ok:
-            tar = f"{run}-chunk-{new[0].split('_')[-1]}.tar"
+            base = f"{run}-chunk-{new[0].split('_')[-1]}.tar"
+            tar = lab + base
             with tarfile.open(UP / tar, "w") as tf:
                 for c in new:
                     for f in sorted((root / "rollouts").glob(c + ".*"), key=lambda x: x.name.endswith(".sampler.json")):
                         tf.add(f, arcname=f.name)
-            q = q_put("push", f"{run}-chunks", f"{tar} {REMOTE}/inbox/\n")
+            q = q_put("push", f"{lab}{run}-chunks", f"{tar} {remote}/inbox/" + (base if lab else "") + "\n")
             return self.set(name, q=q, qkind="push", sending=new, tar=tar)
         if s["sent"] and time.time() - s.get("synced", 0) > SYNC_S:     # nothing new: ask for the newest policy
-            q = q_sh(f"{run}-sync", f"sync {run}", timeout=120)
+            q = q_sh(f"{lab}{run}-sync", f"sync {run}", timeout=120, remote=remote)
             self.set(name, q=q, qkind="sync", synced=time.time())
 
     # ---- main loop
@@ -677,11 +780,12 @@ class Worker:
             return
         self.last_export = time.time()
         n = 0
-        for pat in EXPORT:
-            for f in REPO.glob(pat):
+        roots = [(REPO, RUN / "export")] + [(W / f"rl-rep{k}", RUN / "export" / f"rep{k}") for k in REPS]
+        for pat, (root, dest) in ((p, r) for r in roots for p in EXPORT):
+            for f in root.glob(pat):
                 if not f.is_file() or "/tmp/" in str(f) or ".shard" in f.name or f.suffix in (".gguf", ".pt"):
                     continue
-                d = RUN / "export" / f.relative_to(REPO)
+                d = dest / f.relative_to(root)
                 st = f.stat()
                 # whole seconds: the Windows folder keeps mtimes at 100 ns, so exact float comparisons never match
                 if d.exists() and d.stat().st_size == st.st_size and int(d.stat().st_mtime) >= int(st.st_mtime):
@@ -701,6 +805,12 @@ class Worker:
                                      text=True).stdout.strip()
         if r.returncode != 0:
             log(f"git pull failed: {r.stderr.strip()[:200]}")
+        for k in REPS:                       # the replicates run the same code
+            c = W / f"rl-rep{k}"
+            if (c / "REPLICATE").exists():
+                rr = subprocess.run(["git", "-C", str(c), "pull", "-q", "--ff-only"], capture_output=True, text=True)
+                if rr.returncode != 0:
+                    log(f"git pull in {c.name} failed: {rr.stderr.strip()[:200]}")
         if Path(__file__).stat().st_mtime != SELF_MTIME:
             log("worker.py changed: restarting (running sampler processes keep going)")
             os.execv(sys.executable, [sys.executable, __file__])
@@ -712,7 +822,7 @@ class Worker:
             n = f.name.replace("_", ":", 1) if f.name not in self.by else f.name
             if n in self.by and self.st[n]["status"] == "failed":
                 t = self.by[n]                 # forget the stage status that made it fail (it may have been resubmitted)
-                self.stage_info.pop(t.get("stage") or t.get("run") or "", None)
+                self.stage_info.pop(tlab(t) + (t.get("stage") or t.get("run") or ""), None)
                 self.st[n] = {"status": "pending"}
                 save_state(n, self.st[n])
                 log(f"retry {n}")
@@ -748,6 +858,8 @@ class Worker:
                         self.step_pull(t)
                     elif k == "async":
                         self.step_async(t)
+                    elif k == "remote":
+                        self.step_remote(t)
                 waiting_for_slots = False
                 for t in sorted(self.tasks, key=lambda x: x["prio"]):
                     if not self.ready(t):
@@ -765,6 +877,8 @@ class Worker:
                         self.step_gpu(t)
                     elif k == "pull":
                         self.step_pull(t)
+                    elif k == "remote":
+                        self.step_remote(t)
                 if helper_alive() > 120 and time.time() - warned > 600:
                     warned = time.time()
                     log("the Rudra helper (rudra.ps1) has not answered for "

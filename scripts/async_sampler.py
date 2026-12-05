@@ -38,6 +38,8 @@ def main() -> None:
     ap.add_argument("--max-chunks", type=int, default=0)
     ap.add_argument("--max-new", type=int, default=config.SAMPLER["max_new_tokens"])
     ap.add_argument("--no-grammar", action="store_true")
+    ap.add_argument("--seed-offset", type=int, default=config.REPLICATE,
+                    help="replicate k (default: config.REPLICATE): shifts the task order and every chunk's sampler seed")
     args = ap.parse_args()
     root = Path(args.root)
     (root / "rollouts").mkdir(parents=True, exist_ok=True)
@@ -45,7 +47,7 @@ def main() -> None:
     tasks = [t for t in envutil.load_tasks("train")][args.laptop::args.of]
     # continue after the chunks earlier jobs finished (a chunk is finished once its .sampler.json exists)
     n = len(list((root / "rollouts").glob(f"chunk_L{args.laptop}_*.sampler.json")))
-    rng = random.Random(1000 * args.laptop + n)
+    rng = random.Random(1000 * args.laptop + n + 7919 * args.seed_offset)
     t0, made = time.time(), 0
     order = []
     clock = runctl.Clock(min_margin=60)
@@ -82,7 +84,8 @@ def main() -> None:
         out = root / "rollouts" / f"chunk_L{args.laptop}_{n:05d}.jsonl"
         tmp = root / "rollouts" / "tmp" / out.name
         cmd = [sys.executable, str(config.ROOT / "scripts" / "sample.py"), "--task-file", str(tf), "--round", str(k),
-               "--seed", str(100000 * (args.laptop + 1) + n), "--max-new", str(args.max_new), "--out", str(tmp)]
+               "--seed", str(100000 * (args.laptop + 1) + n + 10_000_000 * args.seed_offset), "--max-new", str(args.max_new),
+               "--out", str(tmp)]
         cmd += [] if args.no_grammar else ["--grammar"]
         cmd += ["--lora", str(lora)] if lora else []
         rc = runctl.run_children([cmd], logs=[tmp.with_suffix(".log")])[0]

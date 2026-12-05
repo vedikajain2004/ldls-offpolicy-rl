@@ -119,7 +119,7 @@ def main() -> None:
     ap.add_argument("--model", default=str(config.GGUF_Q4))
     ap.add_argument("-G", type=int, default=config.SAMPLER["G"])
     ap.add_argument("--max-new", type=int, default=config.SAMPLER["max_new_tokens"])
-    ap.add_argument("--seed", type=int, default=None, help="default: 1000 + round")
+    ap.add_argument("--seed", type=int, default=None, help="default: 1000 + round (+ 100000 k in replicate k)")
     ap.add_argument("--threads", type=int, default=config.THREADS)
     ap.add_argument("--kv-unified", action=argparse.BooleanOptionalAction, default=config.ENGINE["kv_unified"])
     ap.add_argument("--fa", default=config.ENGINE["fa"], choices=["auto", "on", "off"])
@@ -139,7 +139,7 @@ def main() -> None:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    seed = args.seed if args.seed is not None else 1000 + args.round
+    seed = args.seed if args.seed is not None else 1000 + args.round + config.SEED_OFFSET   # replicate k: +100000 k
     all_tasks = envutil.load_tasks()
     if args.task_file:
         keep = {t["task_id"] for t in envutil.read_jsonl(args.task_file)}

@@ -99,9 +99,15 @@ def parse_time(s: str) -> int:
     return int(days) * 86400 + h * 3600 + m * 60 + sec
 
 
+def main_repo() -> Path:
+    """A replicate (rudra/make_replicate.sh) records its GPU minutes in the main repository's gpu_budget.csv."""
+    f = ROOT / ".main_repo"
+    return Path(f.read_text().strip()) if (ROOT / "REPLICATE").exists() and f.exists() else ROOT
+
+
 def budget_row(doc: dict, rc: int, minutes: int, outcome: str, job: str | None = None) -> None:
     gpu = doc["kind"] == "gpu"
-    path = ROOT / ("gpu_budget.csv" if gpu else "slurm/logs/cpu_jobs.csv")
+    path = main_repo() / "gpu_budget.csv" if gpu else ROOT / "slurm/logs/cpu_jobs.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     with open(path, "a", newline="") as f:

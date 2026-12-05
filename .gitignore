@@ -6,7 +6,7 @@ __pycache__/
 venv/
 third_party/*
 
-/models/
+/models
 /data/
 /runs/
 /results/
@@ -30,3 +30,5 @@ tests/.smoke_*
 /report/*.log
 /report/*.out
 /talk/*.pdf
+/REPLICATE
+/.main_repo

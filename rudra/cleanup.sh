@@ -8,7 +8,8 @@
 #                                                 scores are computed, finished checkpoints
 #   bash rudra/cleanup.sh all           [--yes]   end of project, after rudra/pack_results.sh went to GitHub:
 #                                                 everything the runs made, models, llama.cpp, caches.  Only the
-#                                                 git checkout stays (delete rl-final/ itself to leave nothing)
+#                                                 git checkout stays (delete rl-final/ itself to leave nothing);
+#                                                 the replicates (rl-rep1, rl-rep2) go completely
 set -uo pipefail
 cd "$(dirname "$0")/.."
 LEVEL="${1:-caches}"; YES=0; [ "${2:-}" = "--yes" ] && YES=1
@@ -76,6 +77,7 @@ if [ "$LEVEL" = all ]; then
   add "$G/cache" models data runs results gpu_budget.csv slurm/logs slurm/chains slurm/stages slurm/site.env outbox inbox \
       third_party/llama.cpp
   while IFS= read -r d; do add "$d"; done < <(find "$G" -mindepth 1 -maxdepth 1 -name "old-cpu-runs-*" 2>/dev/null)   # first run
+  [ -f REPLICATE ] || while IFS= read -r d; do add "$d"; done < <(find "$G" -mindepth 1 -maxdepth 1 -name "rl-rep[0-9]" 2>/dev/null)   # replicates
 fi
 
 [ ${#targets[@]} -eq 0 ] && { echo "nothing to delete at level '$LEVEL'"; exit 0; }

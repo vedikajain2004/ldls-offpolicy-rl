@@ -133,8 +133,9 @@ def plan() -> list:
                       f"RL_THREADS=$t {PY} tests/test_c1_behavior_logprobs.py --rollouts data/c1_t$t/rollouts.jsonl; done",
                   check=f"{RES}/checks/c1_behavior_logprobs_c1.json"))
     T.append(c5_llama("runs/r1_pg", "", None, ["pull:r1"], 9))
-    T.append(c5_llama("runs/r1_pg", "_q8", f"{GL}/{TAG}-Q8_0.gguf", ["pull:r1", "gguf-laptop"], 9))
-    T.append(c5_llama("runs/r1_pg", "_bf16", f"{GL}/{TAG}-BF16.gguf", ["pull:r1", "gguf-laptop"], 9))
+    T.append(c5_llama("runs/r1_pg", "_q8", f"{GL}/{TAG}-Q8_0.gguf", ["pull:r1", "gguf-laptop", "c5llama:r1_pg"], 9))
+    # one at a time: every C5 run of an adapter shares its scratch files in runs/<run>/c5/
+    T.append(c5_llama("runs/r1_pg", "_bf16", f"{GL}/{TAG}-BF16.gguf", ["pull:r1", "gguf-laptop", "c5llama:r1_pg_q8"], 9))
     T.append(dict(name="gpu:c5", kind="gpu", group="c5", inputs=["runs/r1_pg/c5"], prio=9,
                   deps=["c5llama:r1_pg", "c5llama:r1_pg_q8", "c5llama:r1_pg_bf16"]))
     T.append(dict(name="pull:c5", kind="pull", stage="c5", deps=["gpu:c5"], prio=9))

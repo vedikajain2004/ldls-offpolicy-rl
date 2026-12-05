@@ -26,7 +26,8 @@ for w in $todo; do
   HF_TOKEN="$tok" "$PYB" scripts/get_model.py --repo "meta-llama/$NAME" --revision "$REV" --out "$OUT" \
       --hashes-out "$OUT/HF_FILES.json" || { unset tok; echo "download failed (token without access?)" >&2; exit 1; }
   rm -rf "$OUT/original" "$OUT/.cache"
-  "$PYB" rudra/laptop/check_hf.py "$OUT" && date -Iseconds > "$OUT/.complete"
+  if [ "$ON" = laptop ]; then "$PYB" rudra/laptop/check_hf.py "$OUT"; fi   # no hashing on Rudra's login node
+  date -Iseconds > "$OUT/.complete"
   du -sh "$OUT"
 done
 unset tok

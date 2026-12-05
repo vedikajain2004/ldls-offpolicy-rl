@@ -214,9 +214,9 @@ def plan() -> list:
                                                                                        "c5llama:r1_pg-3b"], 62, env=B3))
     T.append(c5_llama("runs/3b/r1_pg", "_bf16", f"{G3}/Llama-3.2-3B-Instruct-BF16.gguf", ["c5llama:r1_pg_q8-3b"], 62,
                       env=B3) | {"gate": "mem:10"})       # 6.4 GB of weights: needs more than WSL's default memory
-    T.append(dict(name="gpu:c5_3bx", kind="gpu", group="c5_3bx", inputs=["runs/3b/r1_pg/c5"], prio=62,
-                  deps=["c5llama:r1_pg_q8-3b", "c5llama:r1_pg_bf16-3b"]))
-    T.append(dict(name="pull:c5_3bx", kind="pull", stage="c5_3bx", deps=["gpu:c5_3bx"], prio=62))
+    for g, dep in (("c5_3bq", "c5llama:r1_pg_q8-3b"), ("c5_3bb", "c5llama:r1_pg_bf16-3b")):
+        T.append(dict(name=f"gpu:{g}", kind="gpu", group=g, inputs=["runs/3b/r1_pg/c5"], prio=62, deps=[dep]))
+        T.append(dict(name=f"pull:{g}", kind="pull", stage=g, deps=[f"gpu:{g}"], prio=62))
     T.append(dict(name="day1-3b", kind="local", prio=63, slots=SLOTS, deps=["3b-model"], gate="mem:10",
                   env={"RL_MODEL": "3b", "RL_DAY1_DTYPE": "bf16"}, cmd=f"{PY} scripts/check_day1.py",
                   check=f"{RES}/3b/checks/day1.json"))
@@ -225,7 +225,7 @@ def plan() -> list:
                       f"RL_MODEL=3b {PY} analysis/figdata.py", check=f"{RES}/3b/figdata/q1_r0.npz"))
     T.append(dict(name="manifest", kind="local", prio=70, slots=0,
                   deps=["c1_t1", "c1_t16", "c1_t28", "c1_unified", "c1_norepack", "c1_nogram", "c1_nolf", "c1_avx2",
-                        "gguf-3b-more", "pull:c5_3bx", "day1-3b", "figdata-3b"],
+                        "gguf-3b-more", "pull:c5_3bq", "figdata-3b"],
                   cmd=f"{PY} scripts/manifest.py", check=f"{RES}/manifest.json"))
     for t in T:
         t.setdefault("deps", [])

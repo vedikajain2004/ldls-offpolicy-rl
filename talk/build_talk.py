@@ -155,9 +155,8 @@ def table(s, x, y, w, rows, col_w, size=12):
 
 
 AUTHORS = "Vedika Jain, Apoorva Chaudhary, Harsh Sharma"
-ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Apoorva Chaudhary: "
-         "figures, checkpoint check against Meta's release, report and slides  ·  Harsh Sharma: GPU jobs on "
-         "PARAM Rudra, GPU budget")
+ROLES = ("All of the work: Vedika Jain (sampler, losses and checks, the laptop and GPU pipeline, training, analysis, "
+         "bonus parts, figures, report and slides)")
 
 
 def set_authors(prs) -> None:

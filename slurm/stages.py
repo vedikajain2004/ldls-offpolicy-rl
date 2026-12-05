@@ -123,6 +123,7 @@ STAGES = {
                + ["results/figdata/stale_r1_under_r2.npz", "results/figdata/fresh_r2_under_r2.npz"]),
     # bonus: 3B with QLoRA (RL_MODEL=3b), round 1 on the laptop's 3B round-0 data
     "3b": dict(group="3b", inputs=["data/3b/r0"], env={"RL_MODEL": "3b"},
+               requires=["models/hf/Llama-3.2-3B-Instruct/.complete"],        # bash rudra/get_3b.sh (your token)
                steps=flat([PY, "-m", "rl.prepass", "--qlora", "--rollouts", "data/3b/r0/rollouts.jsonl",
                            "--out", "data/3b/r0/prepass_base.pt"],
                           trained("runs/3b/r1_pg", "--qlora", "--loss", "pg", "--rollouts", "data/3b/r0/rollouts.jsonl",
@@ -250,7 +251,7 @@ def cmd_submit(group: str, want_sha: str | None) -> None:
         tar.unlink()
         print(f"unpacked {len(n)} files from {tar.name}")
     for s in stages:
-        for need in STAGES[s].get("inputs", []):
+        for need in STAGES[s].get("inputs", []) + STAGES[s].get("requires", []):
             if not (ROOT / need).exists():
                 say("STAGE", s, "FAILED", f"input {need} missing")
                 return

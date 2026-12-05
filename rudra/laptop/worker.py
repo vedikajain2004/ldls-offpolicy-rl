@@ -140,11 +140,9 @@ def plan() -> list:
     T.append(ev("async2-v12", "data/async2/policies/v12/adapter.gguf", ["async2"], 21))
     T.append(dict(name="async", kind="async", run="async", chunk_tasks=8, deps=["async2"], prio=14))
     T.append(ev("async-v12", "data/async/policies/v12/adapter.gguf", ["async"], 21))
-    # ---- bonus: 3B (QLoRA on Rudra); waits until Claude has pulled the 3B files (gate)
-    T.append(dict(name="3b-model", kind="local", gate="pull-3b-model", prio=13, slots=SLOTS,
-                  cmd="d=$(ls -d \"$LDLS\"/rudra/down/*-pull-3b-model/Llama-3.2-3B-Instruct | tail -1) && "
-                      "mkdir -p models/hf/Llama-3.2-3B-Instruct && cp -f \"$d\"/* models/hf/Llama-3.2-3B-Instruct/ && "
-                      f"RL_MODEL=3b {PY} scripts/build_gguf.py && "
+    # ---- bonus: 3B (QLoRA on Rudra); waits for the 3B download on the laptop (rudra/get_3b.sh, your token)
+    T.append(dict(name="3b-model", kind="local", gate="file:models/hf/Llama-3.2-3B-Instruct/.complete", prio=13,
+                  slots=SLOTS, cmd=f"RL_MODEL=3b {PY} scripts/build_gguf.py && "
                       f"{PY} rudra/laptop/compare_gguf.py models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf "
                       "--build-info artifacts/rudra/models/gguf/BUILD_INFO-Llama-3.2-3B-Instruct.json",
                   check="models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf"))
@@ -270,7 +268,10 @@ def q_result(name: str):
 
 
 def gate_ok(gate: str) -> bool:
-    """A pull Claude queued through the helper (NNNN-<gate>.pull) has finished without error."""
+    """A pull Claude queued through the helper (NNNN-<gate>.pull) has finished without error, or (file:<path>)
+    a file in the repository exists (e.g. the marker rudra/get_3b.sh writes when the 3B download is complete)."""
+    if gate.startswith("file:"):
+        return (REPO / gate[5:]).exists()
     for rc in OUT.glob(f"*-{gate}.rc"):
         if rc.read_text(encoding="utf-8-sig", errors="replace").strip() == "0":
             return True

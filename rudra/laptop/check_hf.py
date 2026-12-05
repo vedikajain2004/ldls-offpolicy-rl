@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """sha256 of each *.safetensors in an HF model folder against Hugging Face's published listing (HF_FILES.json from
-scripts/get_model.py --hashes-out, or SHA256.json).  Exit 1 on a mismatch (e.g. a copy that was cut short).
+scripts/get_model.py --hashes-out) and the hashes recorded when Rudra built its GGUF (BUILD_INFO hf_files_sha256).
+Exit 1 on a mismatch (e.g. a copy that was cut short).
 
     python rudra/laptop/check_hf.py models/hf/Llama-3.2-1B-Instruct
 """
@@ -11,11 +12,16 @@ from pathlib import Path
 
 d = Path(sys.argv[1])
 want = {}
+bi = Path(__file__).resolve().parents[2] / "artifacts" / "rudra" / "models" / "gguf" / f"BUILD_INFO-{d.name}.json"
+if bi.exists():
+    want = dict(json.loads(bi.read_text()).get("hf_files_sha256", {}))
 if (d / "HF_FILES.json").exists():
-    want = {k: v.get("sha256") for k, v in json.loads((d / "HF_FILES.json").read_text())["files"].items()
-            if k.endswith(".safetensors")}
-elif (d / "SHA256.json").exists():
-    want = {k: v for k, v in json.loads((d / "SHA256.json").read_text()).items() if k.endswith(".safetensors")}
+    hf = {k: v.get("sha256") for k, v in json.loads((d / "HF_FILES.json").read_text())["files"].items()
+          if k.endswith(".safetensors")}
+    if want and hf != want:
+        print("Hugging Face's listing differs from the hashes recorded on Rudra:", hf, want)
+        sys.exit(1)
+    want = want or hf
 bad = 0
 for f in sorted(d.glob("*.safetensors")):
     h = hashlib.sha256()

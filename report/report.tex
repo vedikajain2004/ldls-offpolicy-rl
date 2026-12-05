@@ -50,7 +50,7 @@ Training ran on one A100 80\,GB of PARAM Rudra per job, at most 40 minutes, and 
 allows no CPU jobs there. A worker on the laptop (\texttt{rudra/laptop/worker.py}) ran the whole plan in dependency
 order, pushed each round's rollouts to Rudra, submitted the GPU stage (prepass, training, GGUF export) and pulled the
 adapters back. Every GPU job is a resumable chain whose first step is a CPU smoke test of all its steps on a tiny
-model; \texttt{gpu\_budget.csv} has one row per job.
+model; \texttt{gpu\_budget.csv} has one row per job, failures included.
 
 \textbf{Day-1 checks and provenance.} The chat template is identical in HF and the GGUF, the date in it is fixed, and
 llama.cpp's token ids equal HF's for all 252 prompts, for 1B and 3B. llama.cpp's detokeniser applied an old space-cleanup rule
@@ -208,7 +208,7 @@ sampling and verify by replay. (2) A 4-bit sampler is a mild behaviour policy pe
 sequence; per-token truncated weights are what make off-policy RL work here. (3) A grammar must be applied on both
 sides of the ratio. (4) DPO and KTO learn more per completion than B2 on binary rewards, and KTO's choice of data
 matters more than its loss. (5) In an asynchronous loop the update budget must follow the data, not the clock. GPU
-use: 145 A100-minutes in 14 jobs.
+use: 145 A100-minutes in 14 jobs, 3 of them in a first 3B job that failed in its smoke step and was rerun.
 
 \textbf{Team roles.} Vedika Jain (project and RL lead): the CPU sampler (A1, A2) and GGUF round trip, both losses
 and checks C1--C5, the laptop and GPU pipeline, training and the rounds, the analysis questions and the bonus parts.

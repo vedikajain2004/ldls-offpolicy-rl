@@ -155,7 +155,7 @@ accuracy, day-1 checks) followed until 21:50. GPU use (`gpu_budget.csv`, rows `s
 |---|---|---|---|
 | r1 (prepass, B2) | 6 | async2 | 25 |
 | r1b (DPO, naive, KTO) | 11 | async | 22 |
-| r1x (ablations, seeds, SFT) | 21 | 3b | 3 + 14 |
+| r1x (ablations, seeds, SFT) | 21 | 3b (the first try failed in its smoke step and was rerun) | 3 + 14 |
 | r2 / r2b | 8 / 6 | c5 (1B) | 5 |
 | r3 | 10 | c5_3b / c5_3bq / c5_3bb | 4 / 5 / 5 |
 | | | **total** | **145 in 14 jobs** |
@@ -290,7 +290,9 @@ On exactly DPO's 176 completions KTO reaches 0.205 (DPO 0.253); on B2's 616 (the
 Meta's 3B (revision 0cb88a4), downloaded on both machines with `rudra/get_3b.sh`. The laptop built the Q4_K_M GGUF
 (byte-identical to the one built from the same files before) and sampled round 0 in 41 minutes (one process, 16
 threads, unified KV cache): mean reward 0.42, 27% zero-variance groups, 155 groups with signal, 212 pairs. One GPU job
-(14 min, NF4 base via Bhaskera, gradient checkpointing) ran the QLoRA prepass, B2 and DPO.
+(14 min, NF4 base via Bhaskera, gradient checkpointing) ran the QLoRA prepass, B2 and DPO; its first try failed in the
+smoke step (with the GPU visible, bitsandbytes put the dry run's weights on it) and was rerun once the smoke step
+hid the GPU.
 Held-out pass@1: base 0.336, DPO 0.353, B2 0.380 (pass@8 0.711 / 0.708 / 0.742), now with tier-3/4 solves (B2: 0.19 /
 0.05). NF4 brings π_old no closer to μ: sd of log(π_old/μ) 0.353 at round 0, as for 1B. C5 (llama.cpp side on the
 laptop, HF side in fp32 on the GPU): 7/20 identical greedy outputs on the 4-bit base (7/20 without the adapter, effect

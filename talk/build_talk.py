@@ -156,8 +156,8 @@ def table(s, x, y, w, rows, col_w, size=12):
 
 AUTHORS = "Vedika Jain, Apoorva Chaudhary, Harsh Sharma"
 ROLES = ("Vedika Jain: project and RL lead (sampler, losses and checks, training, analysis)  ·  Apoorva Chaudhary: "
-         "figures, checkpoint check against Meta's release, report and slides  ·  Harsh Sharma: evaluation and "
-         "benchmark runs on PARAM Rudra, GPU budget")
+         "figures, checkpoint check against Meta's release, report and slides  ·  Harsh Sharma: GPU jobs on "
+         "PARAM Rudra, GPU budget")
 
 
 def set_authors(prs) -> None:
@@ -195,15 +195,21 @@ def main():
     set_authors(prs)
 
     q1, q2, ab, fam = AN["q1_quantisation"], AN["q2_staleness"], AN.get("ablations", {}), AN.get("q4_family") or {}
-    gpu_min = sum(int(r.split(",")[3]) for r in (config.OUTPUT_ROOT / "gpu_budget.csv").read_text().splitlines()[1:] if r.strip())
+    # this run's GPU jobs (the GPU stages, purpose st-*); the earlier run's rows stay in the file but are not this run
+    gpu_rows = [r for r in csv.DictReader(open(config.OUTPUT_ROOT / "gpu_budget.csv")) if r["purpose"].startswith("st-")]
+    gpu_min = sum(int(r["minutes"]) for r in gpu_rows)
+    an3 = json.loads((config.OUTPUT_ROOT / "results" / "3b" / "analysis.json").read_text())
+    h3 = an3.get("heldout", {})
+    q3d = AN["q3_data_efficiency"]["r0"]
+    sft_rows = (ab.get("sft_run") or {}).get("rows", "?")
 
     # 1 cover
     s = add_slide(prs, "COVER", "Off-policy RL: a 4-bit CPU sampler, a bf16 GPU learner", sld,
-                  notes="One sentence: the GPU never samples. A quantised llama.cpp sampler on CPU nodes produces every "
-                        "rollout; the GPU learner trains on data another policy generated, so every update is off-policy.")
+                  notes="One sentence: the GPU never samples. A quantised llama.cpp sampler on the laptop's CPU produces "
+                        "every rollout; the GPU learner trains on data another policy generated, so every update is off-policy.")
     textbox(s, 0.5, 0.7, 9.0, 0.4, [("Final Project, dense family: Llama-3.2-1B-Instruct on campus text-to-SQL", 16, True,
                                       MSO_THEME_COLOR.ACCENT_1, 0)], anchor=MSO_ANCHOR.MIDDLE)
-    textbox(s, 0.5, 3.4, 8.4, 1.0, [(f"llama.cpp samples SQL answers on PARAM Rudra CPU nodes; a LoRA learner trains on them with "
+    textbox(s, 0.5, 3.4, 8.4, 1.0, [(f"llama.cpp samples SQL answers on a laptop CPU; a LoRA learner on PARAM Rudra's A100s trains on them with "
                                      f"DPO and an importance-weighted clipped policy gradient (B2). Held-out pass@1: "
                                      f"{HB['base']['pass@1']:.2f} → {HB['dpo-r3']['pass@1']:.2f} in three rounds.",
                                      18, False, MSO_THEME_COLOR.BACKGROUND_1, 0)])
@@ -212,27 +218,25 @@ def main():
     # 2 setup
     s = add_slide(prs, "CONTENT", "Setup", sld,
                   notes="Behaviour policy and learner are the same checkpoint at different precision; that gap is the "
-                        "off-policyness we measure. Training ran on Rudra's A100s, sampling and evaluation on its CPU nodes; the "
-                        "Part A benchmark was repeated on a laptop. Every job is a resumable chain.")
+                        "off-policyness we measure. Sampling, evaluation and the CPU checks ran on the laptop; Rudra ran GPU "
+                        "jobs only (the course allows nothing else there). A worker on the laptop drove the whole plan.")
     card(s, 0.5, 1.3, 4.4, 1.6, "Task", ["Lec27 campus text-to-SQL", "212 train, 40 held-out tasks (4 tiers × 10)",
                                          "Reward 1 if the query returns the gold result"], name="Task")
     card(s, 5.1, 1.3, 4.4, 1.6, "Behaviour policy μ (CPU)", ["Q4_K_M GGUF, llama.cpp + our C++ sampler",
                                                               "T = 1, G = 8, ≤ 384 tokens; stores log μ per token",
-                                                              "Rudra 2× Xeon 6240R; laptop i7-14700HX (Part A)"],
+                                                              "Laptop i7-14700HX (WSL2), 2 × 8 threads"],
          name="Mu")
     card(s, 0.5, 3.05, 4.4, 1.6, "Learner π (one A100)", ["bf16 + LoRA r16, all 7 projections (11.3 M)",
                                                           "Built with Bhaskera; never samples",
                                                           "DPO, B2, naive B2 (+ KTO, SFT)"], name="Pi")
-    card(s, 5.1, 3.05, 4.4, 1.6, "On a shared cluster", ["Resumable job chains (time limit, lost nodes)",
-                                                        "CPU smoke test before every GPU job",
-                                                        f"{gpu_min} GPU minutes in total"], name="Cluster")
+    card(s, 5.1, 3.05, 4.4, 1.6, "Laptop ↔ PARAM Rudra (GPU only)", ["Laptop worker: rollouts up, adapters down",
+                                                        "Resumable GPU chains, smoke test in the job",
+                                                        f"{gpu_min} A100 minutes in {len(gpu_rows)} jobs"], name="Cluster")
 
     # 3 sampler
-    lap = AN.get("bench_laptop", {})
-    rb, rl = AN["bench"], lap
+    rb = AN["bench"]
     gain = lambda d: d["A1+A2 unified"]["rollouts_per_hour"] / d["naive"]["rollouts_per_hour"]      # noqa: E731
-    s = add_slide(prs, "CONTENT", "Sampler: " + (f"{gain(rb):.1f}–{gain(rl):.1f}×" if lap else f"{gain(rb):.1f}×")
-                  + " rollouts per hour", sld,
+    s = add_slide(prs, "CONTENT", f"Sampler: {gain(rb):.1f}× rollouts per hour", sld,
                   notes="A1: the schema prefix is prefilled once and copied to G sequences. A2: a lazy grammar on the "
                         "SQL block; the sampler stores the masked log-prob and the mask, and ends answers at the fence.")
     fit_picture(s, FIG / "fig1_sampler.png", 0.5, 1.15, 9.0, 3.1, descr="Sampler throughput and batching gain")
@@ -242,12 +246,10 @@ def main():
     mean = lambda c, k: sum(float(x[k]) for x in bench[c]) / len(bench[c])      # noqa: E731
     fam_txt = ""
     if fam.get("measured_gain_vs_separate"):
-        g8 = fam["measured_gain_vs_separate"]["A1"]["8"]
-        fam_txt = f" Decoding alone on the node: {g8:.1f}× at G = 8."
+        g16 = fam["measured_gain_vs_separate"]["A1 unified KV"]["16"]
+        fam_txt = f" Decoding alone: {g16:.1f}× at G = 16 with the unified cache."
     g2 = lambda d: d["A1+A2"]["rollouts_per_hour"] / d["naive"]["rollouts_per_hour"]      # noqa: E731
-    where = (f"A1 + A2 + unified KV cache: {gain(rb):.1f}× on the Rudra node (48 threads), {gain(rl):.1f}× on the laptop "
-             f"(8 threads); A1 + A2 alone {g2(rb):.1f}× and {g2(rl):.1f}×. " if lap
-             else f"A1 + A2 + unified KV cache: {gain(rb):.1f}×; A1 + A2 alone {g2(rb):.1f}×. ")
+    where = f"On the laptop (8 threads): A1 + A2 + unified KV cache {gain(rb):.1f}×; A1 + A2 alone {g2(rb):.1f}×. "
     caption(s, where + f"More tokens/s, and A2 ends answers at the closing fence "
                f"({mean('naive', 'mean_completion_tokens'):.0f} → {mean('A1+A2 unified', 'mean_completion_tokens'):.0f} "
                f"tokens). A1 prefills the schema once (4,726 → {mean('A1', 'prefill_tokens_per_task'):.0f} tokens per task)."
@@ -259,8 +261,9 @@ def main():
     c5a = lambda k: f"{round(20 * c5[k]['greedy_exact_agreement'])}/20" if k in c5 else "?"      # noqa: E731
     s = add_slide(prs, "CONTENT", "Checks: C1–C4 pass, C5 fails on 4-bit", sld,
                   notes="C1 passes on exact replay of three whole groups. C5 as specified fails: zero greedy agreement on "
-                        "the 4-bit base. But zero also without any adapter, and agreement rises with the base's precision: "
-                        "17 of 20 on 8-bit, 19 of 20 on BF16. The disagreement is quantisation, not the conversion.")
+                        f"the 4-bit base. But zero also without any adapter, and agreement rises with the base's precision: "
+                        f"{c5a('Q8_0')} on 8-bit, {c5a('BF16')} on BF16, where the differences start at 0.03-nat ties. "
+                        "The disagreement is quantisation, not the conversion.")
     rows = [["Check", "What we measured", "Result"],
             ["C1 log μ", f"{c1['replay']['completions']} completions replayed as sampled: max |Δ| = "
                          f"{c1['replay']['max_abs_diff']:g}", "pass" if c1["pass"] else "fail"],
@@ -273,7 +276,8 @@ def main():
     card(s, 6.4, 1.3, 3.1, 1.55, "μ includes the engine", ["FA, KV precision and batch shape change log μ",
                                                            "So log μ is stored while sampling"], size=13, name="Engine")
     card(s, 6.4, 3.0, 3.1, 1.55, "C5: quantisation", ["Agreement rises with precision: Q4 → Q8 → BF16",
-                                                      "Adapter effect per token: corr 0.87 / 0.978 / 0.998"],
+                                                      "Adapter effect per token: corr " + " / ".join(
+                                                          f"{c5[k]['adapter_effect_corr']:.3f}" for k in ("Q4_K_M", "Q8_0", "BF16") if k in c5)],
          size=13, name="C5")
 
     # 5 off-policyness
@@ -289,8 +293,8 @@ def main():
     # 6 training curves
     pg = AN["pg_training"]
     s = add_slide(prs, "CONTENT", "Ignoring μ wastes the trust region", sld,
-                  notes="The naive run treats μ as π_old: its ratio is not 1 before any update, so 11% of tokens are "
-                        "already clipped at step 0.")
+                  notes="The naive run treats μ as π_old: its ratio is not 1 before any update, so "
+                        f"{100 * AN['pg_training']['naive-r1']['clip_frac_step0']:.0f}% of tokens are already clipped at step 0.")
     fit_picture(s, FIG / "fig3_training.png", 0.5, 1.1, 9.0, 3.3, descr="DPO and B2 training curves")
     sd = ab.get("naive_vs_b2_seeds")
     nv = sd["pooled"] if sd else ab.get("naive_vs_b2_round1", {})
@@ -301,9 +305,9 @@ def main():
                f"{nv.get('ci95', [0, 0])[1]:.2f}])" + (", B2 ahead in every seed." if sd else "."), y=4.45, h=0.4)
 
     # 7 results
-    s = add_slide(prs, "CONTENT", "Three rounds: pass@1 0.12 to 0.37", sld,
+    s = add_slide(prs, "CONTENT", f"Three rounds: pass@1 {f('base', d=2)} to {f('dpo-r3', d=2)}", sld,
                   notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. Tiers 3 and 4 stay almost "
-                        "unsolved (only DPO round 1 gets two tier-4 samples right), so about 0.5 is the ceiling here. "
+                        "unsolved (only B2 round 2 gets a sample right on two tier-4 tasks), so about 0.5 is the ceiling here. "
                         "Ablations are paired over the same tasks.")
     fit_picture(s, FIG / "fig4_results.png", 0.5, 1.15, 9.0, 3.1, descr="Rounds, held-out pass@1, ablations")
     caption(s, f"B2 {f('pg-r1', d=2)} → {f('pg-r2', d=2)} → {f('pg-r3', d=2)}; DPO on the B2 policy {f('dpo-r1', d=2)} → "
@@ -314,13 +318,15 @@ def main():
         o = ab.get(k)
         return f"{o['b_minus_a']:+.3f} [{o['ci95'][0]:+.2f}, {o['ci95'][1]:+.2f}]" if o else "?"
     s = add_slide(prs, "CONTENT", "Analysis questions", sld,
-                  notes="Q3: DPO learns from 192 completions, B2 from 656; zero-variance groups give neither anything.")
+                  notes=f"Q3: DPO learns from {q3d['dpo_completions_used']} completions, B2 from {q3d['pg_completions_used']}; "
+                        "zero-variance groups give neither anything.")
     card(s, 0.5, 1.3, 4.4, 1.6, "Q2 Staleness", [f"Round-0 data under π₁: seq. ESS/N {q2['stale_r0_under_r1']['ess_frac_sequence']:.4f}",
                                                f"Adding it in round 2: Δ pass@1 {pair('q2_stale_data_round2')}"], size=13, name="Q2")
-    card(s, 5.1, 1.3, 4.4, 1.6, "Q3 Data efficiency", ["Round 0: DPO uses 192, B2 656 of 1,696",
-                                                       f"SFT (Bhaskera) on the 192 correct ones: {f('sft-r1', d=3)}, "
+    card(s, 5.1, 1.3, 4.4, 1.6, "Q3 Data efficiency", [f"Round 0: DPO uses {q3d['dpo_completions_used']}, B2 "
+                                                       f"{q3d['pg_completions_used']} of {q3d['completions_total']:,}",
+                                                       f"SFT (Bhaskera) on the {sft_rows} correct ones: {f('sft-r1', d=3)}, "
                                                        f"B2 {f('pg-r1', d=3)}, DPO {f('dpo-r1', d=3)}"], size=13, name="Q3")
-    card(s, 0.5, 3.05, 4.4, 1.6, "Q4 Architecture", ["Sampler: overhead-bound, so batch + unified KV",
+    card(s, 0.5, 3.05, 4.4, 1.6, "Q4 Architecture", ["Sampler: bandwidth-bound at G = 1; batch + unified KV",
                                                      "LoRA on q,k,v,o only: 3.4 M params, 30 vs 40 GB",
                                                      f"All 7 minus attention-only: {pair('q4_lora_targets')}"], size=13, name="Q4")
     card(s, 5.1, 3.05, 4.4, 1.6, "Q5 Std-normalisation", ["Dr. GRPO: no division by the group sd",
@@ -332,8 +338,9 @@ def main():
     fit_picture(s, FIG / "fig_rounds.png", 0.5, 1.2, 4.6, 3.3, descr="Held-out pass@1 by round")
     card(s, 5.3, 1.2, 4.2, 1.05, "KTO vs DPO", [f"DPO's data {f('kto-pairs-r1', d=2)}, B2's {f('kto-signal-r1', d=2)}; "
                                                 f"all labels degenerate"], size=12, name="KTO")
-    card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", ["pass@1 0.34 → 0.47 (DPO), 0.42 (B2)",
-                                                    "Some tier-3/4 solves"], size=12, name="QLoRA")
+    card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", [f"pass@1 {h3['base']['pass@1']:.2f} → {h3['dpo-r1']['pass@1']:.2f} (DPO), "
+                                                    f"{h3['pg-r1']['pass@1']:.2f} (B2)", "Some tier-3/4 solves"],
+         size=12, name="QLoRA")
     card(s, 5.3, 3.5, 4.2, 1.05, "Asynchronous loop", [f"Fixed 16 steps/version: {f('async-v12', d=2)}",
                                                        f"Steps from new data: {f('async2-v12', d=2)}"], size=12, name="Async")
 
@@ -346,9 +353,8 @@ def main():
                "4. DPO and KTO learn more per completion than B2 on binary rewards.",
                "5. In an async loop the update budget must follow the data."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
-    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: sampling on Rudra CPU nodes (the laptop ran the Part A benchmark); C5 fails on the 4-bit base; "
-                                      "1B models almost never solve held-out tier-3/4 tasks; ablations other than naive B2 are single runs, "
-                                      "late ones against references re-trained after an environment change.",
+    textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: C5 fails on the 4-bit base; 1B models almost never solve held-out tier-3/4 tasks; "
+                                      "ablations other than naive B2 are single runs; one laptop, so Part A is one machine's numbers.",
                                       12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
     prs.save(args.out)

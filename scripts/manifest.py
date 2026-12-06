@@ -4,9 +4,9 @@
 The brief asks for rollout and result files, or their hashes if large. Rollouts of the training rounds go
 to GitHub themselves (rudra/pack_results.sh --with-rollouts); the models, GGUFs, adapters, asynchronous
 chunks, benchmark and evaluation completions stay on Rudra and are listed here, so a copy can be checked
-against what produced the results. Run it as a CPU job before cleaning up:
+against what produced the results. Run it before cleaning up (the laptop worker's task manifest):
 
-    python slurm/submit.py --cpu manifest -- python scripts/manifest.py
+    python scripts/manifest.py
 """
 from __future__ import annotations
 

@@ -3,12 +3,11 @@
 --hours), always with the newest policy version it has: before each chunk it reads policies/LATEST, converts
 that adapter to GGUF if needed, and tags the chunk with the version (sampler.policy_version).
 
-On Param Rudra this is a CPU job chain next to the GPU trainer's chain; both see the same folder on /scratch:
-    python slurm/submit.py --cpu async-sampler -- python scripts/async_sampler.py --worker 0 --of 1
-    python slurm/submit.py async-trainer      -- python -m rl.async_train --root data/async --target-versions 12
-At the time limit it finishes nothing half-way: the chunk in progress is resumed by the next job (same tasks,
-seed and policy version, so the chunk is exactly what an uninterrupted run would have made).
-On laptops (the original setup) scripts/async_sync.sh ships chunks to the cluster and fetches adapters.
+It runs on the laptop (rudra/laptop/worker.py, the async tasks); the trainer (rl/async_train.py) is a GPU job on
+Param Rudra (slurm/stages.py, stages async and async2), and the worker ships chunks up and adapters down:
+    python scripts/async_sampler.py --root data/async --worker 0 --of 1 --chunk-tasks 8
+An interrupted chunk is resumed (same tasks, seed and policy version, so the chunk is exactly what an
+uninterrupted run would have made).
 
 Stop it with Ctrl-C or by creating <root>/STOP.  Everything else (settings, grammar, engine flags) is the
 same as scripts/sample.py, so every chunk is a valid off-policy batch for rl/async_train.py.

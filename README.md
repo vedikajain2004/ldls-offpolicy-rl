@@ -55,7 +55,7 @@ scripts/                     build_llamacpp, get_model, build_gguf, check_day1, 
                              sample_shards (N sampler processes side by side), merge_rollouts, calibrate_round,
                              export_adapter, bench_sampler (+ --g-sweep), async_sampler,
                              bhaskera_sft.py (SFT baseline through Bhaskera's own launcher and exporter),
-                             stream_triad.c + bench_stream.sh (node bandwidth), manifest.py (sha256 of large files),
+                             stream_triad.c + bench_stream.sh (memory bandwidth), manifest.py (sha256 of large files),
                              compare_checkpoints.py (the mirror vs official meta-llama files)
 tests/                       C1..C5 (test_c*.py), test_kto.py, tiny model + weak verifier, smoke_all.sh, smoke_bonus.sh,
                              test_chain.sh + fake_slurm/ (time-limit chains under a fake SLURM)

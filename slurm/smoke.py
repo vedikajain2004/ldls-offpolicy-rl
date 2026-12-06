@@ -10,6 +10,9 @@ Rudra with the stage's inputs; slurm/stages.py and slurm/submit.py refuse to sub
 for exactly its commands (sha256 over the dry-run commands and the model).
 
     python slurm/smoke.py run <stage> [<stage> ...]   run each stage's smoke test and record it (the laptop)
+    python slurm/smoke.py cmd <name> -- <command> [::: <command> ...]
+                                                      the same for commands of your own (record passed/<name>.json),
+                                                      for `python slurm/submit.py <purpose> --smoke-record ...`
     python slurm/smoke.py check <stage>               exit 0 if a passing record matches the stage's commands
     python slurm/smoke.py show <stage>                print the stage's dry-run commands
 """
@@ -88,18 +91,31 @@ def _commit() -> str:
     return r.stdout.strip()
 
 
-def run(stage_names: list) -> int:
+def _not_on_rudra() -> None:
     if Path("/scratch/ldls-iiitd").exists() or os.environ.get("SLURM_JOB_ID"):
         sys.exit("the smoke test runs on the laptop: Param Rudra is GPU-only and its login node runs no compute")
+
+
+def run(stage_names: list) -> int:
+    _not_on_rudra()
     sys.path.insert(0, str(ROOT / "slurm"))
     import stages as st                                     # noqa: E402 - the same stage definitions Rudra uses
+    # a stage's model is its own env's RL_MODEL (or 1b), as slurm/stages.py checks it, whatever this shell has set
+    return run_steps([(s, st.STAGES[s]["steps"], {**st.STAGES[s].get("env", {}),
+                                                  "RL_MODEL": st.STAGES[s].get("env", {}).get("RL_MODEL", "1b")})
+                      for s in stage_names], st.REP)
+
+
+def run_steps(jobs: list, replicate: int = 0) -> int:
+    """jobs: (name, steps, stage env).  Each name's dry runs, one after another; a pass is recorded."""
+    _not_on_rudra()
     PASSED.mkdir(parents=True, exist_ok=True)
     LOGS.mkdir(parents=True, exist_ok=True)
     versions, commit, failed = _versions(), _commit(), 0
-    for stage in stage_names:
-        spec = st.STAGES[stage]
-        model = spec.get("env", {}).get("RL_MODEL", "1b")
-        env = {**os.environ, **spec.get("env", {}), "RL_MODEL": model, "RL_TINY": "1", "CUDA_VISIBLE_DEVICES": ""}
+    for stage, steps, senv in jobs:
+        spec = {"steps": steps, "env": senv}
+        model = senv.get("RL_MODEL", os.environ.get("RL_MODEL", "1b"))
+        env = {**os.environ, **senv, "RL_MODEL": model, "RL_TINY": "1", "CUDA_VISIBLE_DEVICES": ""}
         env.pop("RL_REQUIRE_BHASKERA", None)
         cmds = smoke_commands(spec["steps"])
         rec_f = record_path(stage)
@@ -116,7 +132,7 @@ def run(stage_names: list) -> int:
                 steps_done.append({"command": shlex.join(c), "rc": rc, "seconds": round(time.time() - t1, 1)})
                 if rc != 0:
                     break
-        rec = {"stage": stage, "replicate": st.REP, "passed": rc == 0, "digest": digest(spec["steps"], model),
+        rec = {"stage": stage, "replicate": replicate, "passed": rc == 0, "digest": digest(spec["steps"], model),
                "model": model, "smoke_model": "tiny (RL_TINY=1)", "commands": [shlex.join(c) for c in cmds],
                "steps": steps_done, "host": socket.gethostname(), "platform": platform.platform(),
                "time_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "wall_s": round(time.time() - t0, 1),
@@ -134,11 +150,26 @@ def run(stage_names: list) -> int:
 
 
 def main() -> None:
-    if len(sys.argv) < 3 or sys.argv[1] not in ("run", "check", "show"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("run", "cmd", "check", "show"):
         sys.exit(__doc__)
     sys.path.insert(0, str(ROOT / "slurm"))
     if sys.argv[1] == "run":
         sys.exit(run(sys.argv[2:]))
+    if sys.argv[1] == "cmd":                                # commands of your own, as submit.py takes them
+        a = sys.argv[2:]
+        if "--" not in a or a.index("--") != 1:
+            sys.exit(__doc__)
+        steps, cur = [], []
+        for x in a[2:]:
+            if x == ":::":
+                steps.append(cur)
+                cur = []
+            else:
+                cur.append(x)
+        steps.append(cur)
+        if any(not c for c in steps):
+            sys.exit("empty step (check the ':::' separators)")
+        sys.exit(run_steps([(a[0], steps, {})]))
     import stages as st                                     # noqa: E402
     spec = st.STAGES[sys.argv[2]]
     if sys.argv[1] == "show":

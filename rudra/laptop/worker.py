@@ -295,6 +295,14 @@ def plan() -> list:
         T += rep_plan(k)
     T.append(dict(name="smoke-env", kind="local", slots=1, prio=0, cmd=SMOKE_ENV, check="slurm/smoke/env.ok"))
     T = add_smoke(T)
+    # the job chains under a fake SLURM (tests/fake_slurm): GPU jobs only, each submitted after its CPU smoke test,
+    # resumed across time limits and node failures to exactly what one uninterrupted run gives
+    tiny_gguf = "{ [ -f models/tiny/tiny-Q4_K_M.gguf ] || RL_TINY=1 " + PY + " scripts/build_gguf.py; } && "
+    for n, script, dep in (("test:chains", "test_chain", "smoke-env"), ("test:chain-failures", "test_chain_failures",
+                                                                         "test:chains")):
+        T.append(dict(name=n, kind="local", slots=SLOTS, prio=95, deps=[dep],
+                      cmd=tiny_gguf + f"mkdir -p {RES}/tests && bash tests/{script}.sh 2>&1 | tee {RES}/tests/{script}.txt;"
+                          " test ${PIPESTATUS[0]} -eq 0", check=f"{RES}/tests/{script}.txt"))
     if os.environ.get("NOSWAP", "1") != "0":
         T += noswap_plan(T)
     for t in T:

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Job chains under a fake SLURM with a 30-second time limit: sampling (CPU chain), prepass and training
-# (GPU chains, training submitted --after the prepass) must each need several segments and produce exactly
-# what one uninterrupted run produces.  Runs in a copy of the repo under $CHAIN_TEST_DIR; ~6 minutes.
+# GPU job chains under a fake SLURM with a 30-second time limit: prepass and training (training submitted --after
+# the prepass), each submitted only after its CPU smoke test passed here (slurm/smoke.py), must each need several
+# segments and produce exactly what one uninterrupted run produces.  Sampling is not a chain any more (the laptop
+# samples; Param Rudra is GPU-only).  Runs in a copy of the repo under $CHAIN_TEST_DIR; ~6 minutes.
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 VENV="${VIRTUAL_ENV:?activate the venv first}"
@@ -17,7 +18,7 @@ export RL_TINY=1 RL_VERIFIER="$PWD/tests/tiny_verifier.py" RL_ALLOW_ANY_DIR=1 RL
 export FAKE_SLURM_DIR="$T/slurm" FAKE_LIMIT_S=30 FAKE_SIGNAL_LEAD_S=10 RL_MIN_MARGIN_S=5 RL_MIN_SEGMENT_S=5
 export PATH="$SRC/tests/fake_slurm/bin:$PATH"
 cp slurm/site.env.example slurm/site.env
-sed -i 's/^MAX_SEGMENTS=.*/MAX_SEGMENTS=12/; s/^CPU_CPUS=.*/CPU_CPUS=2/' slurm/site.env
+sed -i 's/^MAX_SEGMENTS=.*/MAX_SEGMENTS=12/' slurm/site.env
 
 SAMPLE=(python scripts/sample_shards.py --parallel 2 --split train --limit 20 --grammar --max-new 64)
 echo "== reference: uninterrupted runs"
@@ -36,17 +37,23 @@ wait_all() {
   done
   echo "timed out"; python slurm/submit.py --status; exit 1
 }
+echo "== a job without a passing smoke test is refused"
+if python slurm/submit.py prepass -- python -m rl.prepass --rollouts data/tiny/ref/rollouts.jsonl \
+     --out data/tiny/chain/prepass.pt 2>/dev/null; then echo "submitted without a smoke test"; exit 1; fi
 echo "== chains under a ${FAKE_LIMIT_S}-second time limit"
-python slurm/submit.py --cpu sample -- "${SAMPLE[@]}" --out data/tiny/chain/rollouts.jsonl
-wait_all
-python slurm/submit.py prepass -- python -m rl.prepass --rollouts data/tiny/chain/rollouts.jsonl --out data/tiny/chain/prepass.pt
+mkdir -p data/tiny/chain && cp data/tiny/ref/rollouts.* data/tiny/chain/
+PRE=(python -m rl.prepass --rollouts data/tiny/chain/rollouts.jsonl --out data/tiny/chain/prepass.pt)
+TRN=(python -m rl.train --loss pg --rollouts data/tiny/chain/rollouts.jsonl --prepass data/tiny/chain/prepass.pt
+     --out runs/tiny/chain_pg --groups-per-step 2 --lr 1e-3 --passes 4)
+python slurm/smoke.py cmd prepass -- "${PRE[@]}" > /dev/null
+python slurm/smoke.py cmd train -- "${TRN[@]}" > /dev/null
+python slurm/submit.py prepass --smoke-record slurm/smoke/passed/prepass.json -- "${PRE[@]}"
 P=$(python - <<'EOF'
 import json, glob
 print(json.load(open(sorted(glob.glob("slurm/chains/prepass-*.json"))[-1]))["jobs"][-1])
 EOF
 )
-python slurm/submit.py train --after "$P" -- python -m rl.train --loss pg --rollouts data/tiny/chain/rollouts.jsonl \
-       --prepass data/tiny/chain/prepass.pt --out runs/tiny/chain_pg --groups-per-step 2 --lr 1e-3 --passes 4
+python slurm/submit.py train --smoke-record slurm/smoke/passed/train.json --after "$P" -- "${TRN[@]}"
 wait_all
 
 python - <<'EOF'
@@ -59,11 +66,9 @@ for name, c in sorted(chains.items()):
     segs = len(c["history"])
     print(f"{name:8s} status {c['status']:5s} segments {segs}  rc {[h['rc'] for h in c['history']]}")
     ok &= c["status"] == "done" and segs >= 2
-rd = lambda p: {json.loads(l)["task_id"]: json.loads(l) for l in open(p)}
-a, b = rd("data/tiny/ref/rollouts.jsonl"), rd("data/tiny/chain/rollouts.jsonl")
-same = a.keys() == b.keys() and all(a[t]["token_ids"] == b[t]["token_ids"] and
-                                    a[t]["behavior_logprobs"] == b[t]["behavior_logprobs"] for t in a)
-print("rollouts identical:", same); ok &= same
+for name, c in sorted(chains.items()):
+    print(f"{name:8s} smoke {c.get('smoke')} on {c.get('smoke_record', {}).get('host')}")
+    ok &= c.get("smoke") == "laptop" and bool(c.get("smoke_record", {}).get("digest"))
 pa, pb = torch.load("data/tiny/ref/prepass.pt"), torch.load("data/tiny/chain/prepass.pt")
 def flat(x, pre=""):
     if isinstance(x, dict):

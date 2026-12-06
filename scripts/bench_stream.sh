@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Memory bandwidth of the CPU node (STREAM triad), for the dense-family roofline. Run as a CPU job:
-#     python slurm/submit.py --cpu stream -- bash scripts/bench_stream.sh
+# Memory bandwidth of the machine that samples (STREAM triad), for the dense-family roofline. On the laptop
+# (rudra/laptop/worker.py runs it after the sampler benchmark):
+#     bash scripts/bench_stream.sh
 # Compiles scripts/stream_triad.c in the job's temporary folder (deleted with it) with the same compiler
 # module the llama.cpp build used, runs it at 1, 8, 24 and all allocated threads, and writes
 # results/bench_stream.json (with the CPU model, so the numbers say which machine they describe).

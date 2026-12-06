@@ -167,10 +167,9 @@ def main() -> None:
     clock = runctl.Clock()
     finished = False
     for it in range(args.max_iterations):
-        if k >= args.target_versions or (root / "STOP").exists():
-            finished = True
-            if not args.dry_run:
-                (root / "STOP").touch()      # the sampler chain sees it and ends too (no one has to be awake)
+        if (k >= args.target_versions or (root / "STOP").exists()) and not args.dry_run:
+            finished = True                  # (a smoke test trains its 2 steps even on a finished run's chunks)
+            (root / "STOP").touch()          # the sampler chain sees it and ends too (no one has to be awake)
             break
         if not args.dry_run and clock.should_stop():
             runctl.exit_incomplete(f"at version {k}: {clock.reason()}")

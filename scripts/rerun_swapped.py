@@ -115,12 +115,22 @@ def main() -> None:
         old, new = Path(a.old), Path(a.new)
         if not old.exists():
             sys.exit(f"{old} does not exist")
-    print("rerun:", " ".join(cmd), flush=True)
-    rc = subprocess.run(cmd).returncode
-    if rc != 0:
-        sys.exit(f"the rerun failed (rc={rc})")
+        for f in sorted(new.parent.glob(f"{new.stem}.*")) if new.parent.exists() else []:   # an earlier attempt's
+            if f.is_file():
+                f.unlink()
+    for attempt in range(1, 4):                      # a rerun must not swap either: up to three attempts
+        print(f"rerun (attempt {attempt}):", " ".join(cmd), flush=True)
+        rc = subprocess.run(cmd).returncode
+        if rc != 0:
+            sys.exit(f"the rerun failed (rc={rc})")
+        if not run_info(new).get("swapped"):
+            break
+        print("the rerun swapped: once more", flush=True)
+        for f in sorted(new.parent.glob(f"{new.stem}.*")):   # its output, so the next attempt starts fresh
+            if f.is_file():
+                f.unlink()
     rel = lambda x: os.path.relpath(Path(x).resolve(), config.ROOT)      # noqa: E731
-    rec = {"tag": tag, "old": rel(old), "new": rel(new), "command": " ".join(cmd),
+    rec = {"tag": tag, "old": rel(old), "new": rel(new), "command": " ".join(cmd), "attempts": attempt,
            "old_run": run_info(old), "new_run": run_info(new), **compare(old, new)}
     if a.eval:
         new_res = json.loads((config.RESULTS_DIR / "eval" / f"{a.eval}.json").read_text())

@@ -15,7 +15,7 @@ Replicates (README: replicates): the same pipeline again from training data samp
 ~/ldls-laptop/rl-rep<k> here and group_1/rl-rep<k> on Rudra (rudra/make_replicate.sh); task names start with rep<k>.
 
 Progress, for people (and Claude): ldls\\laptop-run\\status.json, worker.log and logs\\<task>.log.
-    RETRY:  create ldls\\laptop-run\\retry\\<task>    (empty file) to run a failed task again
+    RETRY:  create ldls\\laptop-run\\retry\\<task>    (empty file) to run a failed (or done) task again
     STOP:   Ctrl+C.  Sampler processes already running keep going and are picked up again on the next start.
 With UPDATE=1 (the default) the worker pulls the repository every 10 minutes, so fixes pushed to GitHub reach
 tasks that start later; the worker restarts itself when this file changes.  UPDATE=0 turns that off.
@@ -270,19 +270,19 @@ SWAPPED_EVALS_3B = ["base", "dpo-r1", "pg-r1"]
 
 
 def noswap_plan(main: list) -> list:
-    """Rerun the swapped evaluations in place (same command, environment and slots), round 0's and the two-shot
-    round 0's sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in
-    the development workspace)."""
+    """Rerun the swapped evaluations in place (same command and environment), round 0's and the two-shot round 0's
+    sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in the
+    development workspace). One at a time (all slots), so nothing else runs beside a rerun."""
     by = {t["name"]: t for t in main}
     T = []
     for i, n in enumerate(SWAPPED_EVALS):
         t = by[f"eval:{n}"]
-        T.append(dict(name=f"noswap.eval:{n}", kind="local", slots=t.get("slots", 1), env=dict(t.get("env", {})),
+        T.append(dict(name=f"noswap.eval:{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
                       prio=60 + i * 0.01,
                       cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}", check=f"{RES}/rerun/eval-{n}.json"))
     for i, n in enumerate(SWAPPED_EVALS_3B):
         t = by[f"eval:3b-{n}"]
-        T.append(dict(name=f"noswap.eval:3b-{n}", kind="local", slots=t.get("slots", SLOTS), env=dict(t.get("env", {})),
+        T.append(dict(name=f"noswap.eval:3b-{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
                       prio=61 + i * 0.01,
                       cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}",
                       check=f"{RES}/3b/rerun/eval-{n}.json"))
@@ -294,20 +294,20 @@ def noswap_plan(main: list) -> list:
                           f"--split train --round 0 --grammar" + (f" --limit {LIMIT}" if LIMIT else "")
                           + f" --out {new}/rollouts.jsonl",
                       check=f"{RES}/rerun/{name}.json"))
-    T.append(dict(name="noswap.c1", kind="local", slots=1, prio=62,
+    T.append(dict(name="noswap.c1", kind="local", slots=SLOTS, prio=62,
                   cmd=f"{PY} scripts/rerun_swapped.py --old data/c1/rollouts.jsonl --new data/c1-rerun/rollouts.jsonl "
                       f"--tag c1 -- {PY} scripts/sample.py --split train --limit 20 --grammar "
                       f"--out data/c1-rerun/rollouts.jsonl && "
                       f"{PY} tests/test_c1_behavior_logprobs.py --rollouts data/c1-rerun/rollouts.jsonl",
                   check=f"{RES}/checks/c1_behavior_logprobs_c1-rerun.json"))
     # C2-C4 and the KTO check on the laptop (CPU): C3 and KTO compare with TRL on the tiny model
-    T.append(dict(name="noswap.checks", kind="local", slots=1, prio=59, deps=[],
+    T.append(dict(name="noswap.checks", kind="local", slots=SLOTS, prio=59, deps=[],
                   cmd=f"{PY} -m pip install -q trl==1.19.0 && "
                       f"{{ [ -f models/tiny-hf/config.json ] || {PY} tests/make_tiny_model.py --out models/tiny-hf "
                       f"--sft-steps 600; }} && "
                       f"{PY} tests/test_c2_toy_bandit.py && {PY} tests/test_c3_dpo_reference.py && "
                       f"{PY} tests/test_c4_onpolicy_limit.py && {PY} tests/test_kto.py",
-                  check=f"{RES}/checks/kto_reference.json"))
+                  check=f"{RES}/tiny/checks/kto_reference.json"))
     return T
 
 
@@ -874,7 +874,7 @@ class Worker:
         d.mkdir(parents=True, exist_ok=True)
         for f in d.iterdir():
             n = f.name.replace("_", ":", 1) if f.name not in self.by else f.name
-            if n in self.by and self.st[n]["status"] == "failed":
+            if n in self.by and self.st[n]["status"] in ("failed", "done"):     # done: an explicit redo
                 t = self.by[n]                 # forget the stage status that made it fail (it may have been resubmitted)
                 self.stage_info.pop(tlab(t) + (t.get("stage") or t.get("run") or ""), None)
                 self.st[n] = {"status": "pending"}

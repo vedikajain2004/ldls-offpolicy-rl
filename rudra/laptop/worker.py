@@ -272,15 +272,14 @@ SWAPPED_EVALS_3B = ["base", "dpo-r1", "pg-r1"]
 def noswap_plan(main: list) -> list:
     """Rerun the swapped evaluations in place (same command and environment), round 0's and the two-shot round 0's
     sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in the
-    development workspace). The sampling reruns wait for WSL's 11 GB (gate mem:10): the evaluations' first pass on
-    6 Dec ran after WSL had restarted with 7.6 GB, so they are done again as noswap11.eval:* (round 0 and C1 had not
-    run yet). 1B evaluations two at a time, as in the replicates (which never swapped at 11 GB); 3B, round 0 and C1
-    alone."""
+    development workspace). One at a time (all slots). The 1B evaluations' reruns ran clean under 7.6 GB; the 3B ones
+    (about 4 GB per process) are done again under WSL's 11 GB as noswap11.eval:3b-* (gate mem:10), as are round 0
+    and C1."""
     by = {t["name"]: t for t in main}
     T = []
     for i, n in enumerate(SWAPPED_EVALS):
         t = by[f"eval:{n}"]
-        T.append(dict(name=f"noswap11.eval:{n}", kind="local", slots=1, env=dict(t.get("env", {})), gate="mem:10",
+        T.append(dict(name=f"noswap.eval:{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
                       prio=60 + i * 0.01,
                       cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}", check=f"{RES}/rerun/eval-{n}.json"))
     for i, n in enumerate(SWAPPED_EVALS_3B):

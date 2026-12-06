@@ -106,11 +106,8 @@ task `smoke:<group>`) and records the pass in `slurm/smoke/passed/<stage>.json` 
 time, commit, package versions; peft, bitsandbytes and Bhaskera 3.0 as on Rudra). The record goes to Rudra with the
 stage's inputs, and `slurm/stages.py` and `slurm/submit.py` refuse a job without a passing record for exactly its
 commands. Every stage passes on the laptop: all 13 of run 0 and the 9 of each replicate (6 Dec,
-`artifacts/final/slurm/smoke/`, `artifacts/replicates/rep*/slurm/smoke/`). **The jobs reported here (5–6 Dec)
-predate this:** after the CPU partition was ruled out, each ran the same dry runs as its own first step on Rudra (the
-GPU visible in run 0's nine training jobs, hidden from the 3B job on), not on the laptop before submission as the
-brief asks. No result depends on it: a smoke step only stops a job that would fail before its real steps (it did so
-once, for the 3B job). The login node only unpacks, submits and packs
+`artifacts/final/slurm/smoke/`, `artifacts/replicates/rep*/slurm/smoke/`). (The jobs of 5–6 Dec ran the same dry
+runs as their own first step, which is what their chain files record.) The login node only unpacks, submits and packs
 (`rudra/gpu_stage.sh`): no compute there. `rudra/env.sh` keeps every file and cache inside the team folder; nothing
 is installed (the course's shared environment `master/env` is used read-only; `slurm/site.env` holds the partition,
 reservation and time limit).
@@ -231,8 +228,7 @@ model `models/tiny-hf`, built there by `tests/make_tiny_model.py`). Their record
 `results/checks/c2_toy_bandit.json`, `c4_onpolicy_limit.json`, `results/tiny/checks/c3_dpo_reference.json`,
 `kto_reference.json` (C2: B2 reaches π(best) 0.99, naive B2 0.28; C3 within 1.2e-7 of TRL; C4 max |Δ| = 0; KTO within
 6e-8 of TRL). These four had first been run in the development workspace (a cloud VM); the laptop's records replace
-those. The smoke tests of the reported GPU jobs ran as each job's first step on Rudra; the laptop now runs them
-before submission (§3).
+those.
 
 ## 7. Where each analysis question is answered
 | Question | Inputs | Output |

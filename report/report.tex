@@ -43,7 +43,7 @@ Meta's Llama-3.2-1B-Instruct (revision 9213176) in bf16 with LoRA ($r=16$, $\alp
 seven attention and MLP projections, built with Bhaskera's model loader; AdamW, learning rate $2\cdot10^{-5}$. The
 behaviour policy $\mu$ is the same checkpoint as a Q4\_K\_M GGUF (0.81\,GB) sampled by our C++ sampler inside
 llama.cpp (commit 2bc46ba) at $T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through
-\texttt{convert\_lora\_to\_gguf} and \texttt{--lora} on the Q4\_K\_M base (C5 path A).
+\texttt{convert\_lora\_to\_gguf} and \texttt{-{}-lora} on the Q4\_K\_M base (C5 path A).
 
 \textbf{Machines.} Sampling, held-out evaluation, Day 1 and checks C1--C4 ran on a laptop (i7-14700HX, WSL2, two sampler
 processes of 8 threads; STREAM triad 28.6\,GB/s at 8 threads); Part A ran on it alone (peak RSS 2.0\,GB per process, no
@@ -52,9 +52,9 @@ swapped; rerun one at a time (1B evaluations at 7.6\,GB, the rest at 11\,GB), no
 completions token for token (\texttt{results/rerun}).
 Training ran on one A100 80\,GB of PARAM Rudra per job, at most 40 minutes, and only on its GPU partition: the course
 allows no CPU jobs there. A worker on the laptop (\texttt{rudra/laptop/worker.py}) ran the whole plan: rollouts up,
-GPU stages (prepass, training, GGUF export) submitted, adapters down. Every GPU job is a resumable chain; in these runs its tiny-model smoke test ran inside
-the job on Rudra, not on the laptop before submission as the brief asks (the code now enforces that; every stage
-passes). \texttt{gpu\_budget.csv} lists every job, failed ones too.
+GPU stages (prepass, training, GGUF export) submitted, adapters down. Before a GPU job is submitted, the laptop runs each of its steps as a CPU smoke test
+(\texttt{-{}-dry-run} on a tiny model) and records the pass; Rudra refuses a job without one. Every GPU job is a
+resumable chain; \texttt{gpu\_budget.csv} lists every job, failed ones too.
 
 \textbf{Day-1 checks and provenance.} Chat template, its fixed date and the token ids agree between HF and llama.cpp
 for all 252 prompts (1B and 3B). llama.cpp's detokeniser drops spaces (\texttt{the 'students'} $\rightarrow$

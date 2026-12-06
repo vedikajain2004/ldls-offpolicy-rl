@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "slurm"))
 import chain as chainlib  # noqa: E402
+import smoke as smokelib  # noqa: E402
 
 INBOX, OUTBOX, RECORDS = ROOT / "inbox", ROOT / "outbox", ROOT / "slurm" / "stages"
 PY = "python"
@@ -235,7 +236,15 @@ def submit_stage(stage: str) -> None:
             return
         if ast != "DONE":
             after = chain_doc(spec["after"])["jobs"][-1]
-    cmd = [PY, "slurm/submit.py", f"st-{stage}{SUFFIX}"] + (["--after", after] if after else []) + ["--"]
+    # project brief: no job is submitted before its CPU smoke test passes (run on the laptop: slurm/smoke.py)
+    rec = str(smokelib.record_path(stage).relative_to(ROOT))
+    try:
+        smokelib.verify(rec, spec["steps"], spec.get("env", {}).get("RL_MODEL", "1b"))
+    except SystemExit as e:
+        say("STAGE", stage, "FAILED", f"not submitted: {e}")
+        return
+    cmd = [PY, "slurm/submit.py", f"st-{stage}{SUFFIX}", "--smoke-record", rec] + (["--after", after] if after else [])
+    cmd += ["--"]
     for i, s in enumerate(spec["steps"]):
         cmd += ([":::"] if i else []) + s
     env = {**os.environ, **spec.get("env", {})}
@@ -256,13 +265,19 @@ def cmd_submit(group: str, want_sha: str | None) -> None:
     if not stages:
         raise SystemExit(f"unknown group {group}")
     tar = INBOX / f"{group}-in.tar"
+    passed = [str(smokelib.record_path(s).relative_to(ROOT)) for s in stages]   # the laptop's smoke-test passes
     if tar.exists():
         if want_sha and sha256(tar) != want_sha:
             raise SystemExit(f"{tar.name}: sha256 differs from what the laptop sent; send it again")
-        allowed = sorted({a for s in stages for a in STAGES[s].get("inputs", [])})
+        allowed = sorted({a for s in stages for a in STAGES[s].get("inputs", [])}) + passed
         n = safe_extract(tar, ROOT, allowed)
         tar.unlink()
         print(f"unpacked {len(n)} files from {tar.name}")
+    st_tar = INBOX / f"{group}-smoke.tar"                  # async stages: the records come on their own
+    if st_tar.exists():
+        n = safe_extract(st_tar, ROOT, passed)
+        st_tar.unlink()
+        print(f"unpacked {len(n)} smoke-test records from {st_tar.name}")
     for s in stages:
         for need in STAGES[s].get("inputs", []) + STAGES[s].get("requires", []):
             if not (ROOT / need).exists():

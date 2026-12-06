@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Submit a GPU job chain on Param Rudra.  Rudra is GPU-only for this course (instructor, 5 Dec): there is no
---cpu any more, and the smoke test runs as the first step INSIDE the GPU job (it used to run on the CPU partition).
+--cpu any more.  No job is submitted before its CPU smoke test has passed on the laptop (project brief; slurm/smoke.py).
 
-    python slurm/submit.py <purpose> [--after JOBID] [--skip-smoke] [--time HH:MM:SS] -- <command ...>
+    python slurm/submit.py <purpose> --smoke-record slurm/smoke/passed/<stage>.json [--after JOBID]
+                           [--time HH:MM:SS] -- <command ...>
     python slurm/submit.py <purpose> -- <command 1> ::: <command 2> ::: ...   # steps in order, one queue slot
     python slurm/submit.py --status                 # every chain: status, segments, jobs
     python slurm/submit.py --resume <chain.json>    # resubmit a stopped / cancelled / needs-resume chain
@@ -17,8 +18,10 @@ slurm/stages.py.  Partition, time limit, cores, reservation, QoS and account com
 is a chain: when it reaches the time limit it saves its state, exits 99 and the next segment continues (see
 slurm/job.sbatch, slurm/chain.py).  --after waits for a whole chain, not just its first job.
 
-Smoke test: the job's first step runs every later step with --dry-run and RL_TINY=1 (tiny model, 2 batches),
-writing to slurm/smoke/; if it fails, the job stops before any real step.  --skip-smoke leaves it out (recorded).
+Smoke test: before submission, the laptop runs every step with --dry-run and RL_TINY=1 (tiny model, 2 batches;
+slurm/smoke.py) and records the pass.  --smoke-record names that record; the job is refused unless it passed for
+exactly these commands (sha256 of the dry-run commands and RL_MODEL).  The record goes into the chain file.  (The
+jobs of 5-6 Dec ran the same dry runs as their own first step instead, on the job's node: see README §3.)
 """
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "slurm"))
 import chain as chainlib  # noqa: E402
+import smoke as smokelib  # noqa: E402
 
 CHAINS = ROOT / "slurm" / "chains"
 LOGS = ROOT / "slurm" / "logs"
@@ -76,24 +80,6 @@ def sbatch_opts(s: dict, kind: str, purpose: str, time_limit: str) -> list:
     if kind == "gpu":
         opts.append(f"--gres={s['GPU_GRES']}")
     return opts + common_opts(s, kind)
-
-
-def smoke_cmd(cmd: list) -> list:
-    out = list(cmd)
-    for flag in ("--out",):                       # never let the smoke test overwrite real outputs
-        if flag in out:
-            i = out.index(flag)
-            out[i + 1] = str(ROOT / "slurm" / "smoke" / Path(out[i + 1]).name)
-    return out + ["--dry-run"]
-
-
-def smoke_step(cmds: list) -> list:
-    """The smoke test as the chain's first step, run inside the GPU job (never on the CPU partition)."""
-    scs = [smoke_cmd(c) for c in cmds]
-    # GPU hidden: the dry runs are CPU smoke tests (as on the CPU partition before); with the GPU visible, bitsandbytes
-    # puts the QLoRA weights on it while the dry run's inputs stay on the CPU
-    inner = "export RL_TINY=1 CUDA_VISIBLE_DEVICES=; " + " && ".join(shlex.join(sc) for sc in scs)
-    return ["bash", "-c", inner]
 
 
 def partition_limit(part: str) -> int | None:
@@ -194,7 +180,12 @@ def main() -> None:
         sys.exit(chainlib.CPU_OFF)
     kind = "gpu"
     purpose, opts = head[0], head[1:]
-    skip = "--skip-smoke" in opts
+    if "--skip-smoke" in opts:
+        sys.exit("--skip-smoke is gone: no job is submitted before its CPU smoke test passes (slurm/smoke.py)")
+    if "--smoke-record" not in opts:
+        sys.exit("--smoke-record is required: run `python slurm/smoke.py run <stage>` on the laptop first")
+    rec_path = opts[opts.index("--smoke-record") + 1]
+    smoke = smokelib.verify(rec_path, steps, os.environ.get("RL_MODEL", "1b"))   # SystemExit if not a pass for these
     after = opts[opts.index("--after") + 1] if "--after" in opts else None
     s = site()
     time_limit = opts[opts.index("--time") + 1] if "--time" in opts else s["TIME"]
@@ -202,11 +193,8 @@ def main() -> None:
     if cap and chainlib.parse_time(time_limit) > cap:      # e.g. the limit went back to 10 minutes
         time_limit = f"{cap // 3600:02d}:{cap % 3600 // 60:02d}:{cap % 60:02d}"
         print(f"note: the {kind} partition allows {time_limit} per job; using that (chains make up the rest)")
-    for d in (LOGS, CHAINS, ROOT / "slurm" / "smoke"):
+    for d in (LOGS, CHAINS):
         d.mkdir(parents=True, exist_ok=True)
-
-    if not skip:
-        steps = [smoke_step(steps)] + steps         # first step of the GPU job itself
 
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     path = CHAINS / f"{purpose}-{stamp}.json"
@@ -214,7 +202,9 @@ def main() -> None:
            "sbatch": sbatch_opts(s, kind, purpose, time_limit),
            "after": after, "segment": 1,
            "max_segments": int(s.get("MAX_SEGMENTS", 60)), "jobs": [], "dependents": [], "status": "new",
-           "smoke_skipped": skip, "smoke": "in-job" if not skip else None, "created": stamp,
+           "smoke_skipped": False, "smoke": "laptop",
+           "smoke_record": {k: smoke.get(k) for k in ("stage", "host", "time_utc", "commit", "digest", "wall_s")},
+           "created": stamp,
            # the project's RL_* settings at submission: every segment runs with exactly these, so a chain resumed
            # from a shell with other settings (e.g. RL_FEWSHOT=2 left over) does not change what it measures
            "rl_env": chainlib.rl_env(os.environ)}
@@ -235,7 +225,8 @@ def main() -> None:
                 chainlib.move_dependents({"dependents": [job]}, latest)
     with open(LOGS / "submissions.jsonl", "a") as f:
         f.write(json.dumps({"time": stamp, "purpose": purpose, "kind": kind, "cmd": cmd, "job": job,
-                            "after": after, "smoke_skipped": skip, "chain": path.name}) + "\n")
+                            "after": after, "smoke": "laptop", "smoke_host": smoke.get("host"),
+                            "smoke_time_utc": smoke.get("time_utc"), "chain": path.name}) + "\n")
 
 
 if __name__ == "__main__":

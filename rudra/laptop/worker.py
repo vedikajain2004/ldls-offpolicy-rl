@@ -62,6 +62,49 @@ RES = "results/tiny" if TINY else "results"
 
 
 # ------------------------------------------------------------------------------------------------ the plan
+def group_stages(group: str) -> list:
+    """The stages slurm/stages.py submits for a group (a GPU group, or an async run), in order."""
+    sys.path.insert(0, str(REPO / "slurm"))
+    import stages as stagelib                    # noqa: E402 - the same definitions Rudra uses
+    return [s for s, v in stagelib.STAGES.items() if v["group"] == group]
+
+
+# the project brief: "No job is submitted before its CPU smoke test passes: the same script, run on 2 batches with a
+# tiny model or --dry-run".  Param Rudra is GPU-only and its login node runs no compute, so the smoke test runs here
+# (slurm/smoke.py), and its pass goes to Rudra with the stage's inputs; stages.py and submit.py refuse a job without
+# one.  The packages the dry runs import, as on Rudra (peft, bitsandbytes for the 3B QLoRA, Bhaskera 3.0's config and
+# model loader; Bhaskera without its GPU-only extras)
+BHASKERA_GIT = "git+https://github.com/dcll-iiitd/Bhaskera@3e2af08"
+SMOKE_ENV = (f"{PY} -m pip install -q peft==0.22.0 accelerate pyyaml omegaconf bitsandbytes==0.48.2 && "
+             f"{PY} -m pip install -q --no-deps \"bhaskera @ {BHASKERA_GIT}\" && "
+             f"{PY} -c \"import peft, bhaskera.config; print('peft', peft.__version__); "
+             "from rl.policy import bhaskera_available as b; print('Bhaskera model loader:', b())\" && "
+             "mkdir -p slurm/smoke && date -u > slurm/smoke/env.ok")
+
+
+def add_smoke(T: list) -> list:
+    """A smoke:<group> task before every GPU submission (gpu:<group>) and every async trainer (async run)."""
+    out = []
+    for t in T:
+        if t["kind"] in ("gpu", "async"):
+            group = t["group"] if t["kind"] == "gpu" else t["run"]
+            stages = group_stages(group)
+            base = f"gpu:{group}" if t["kind"] == "gpu" else group
+            ns = t["name"][:-len(base)] if t["name"].endswith(base) else ""      # 'rep1.' for replicate 1
+            sm = dict(name=f"{ns}smoke:{group}", kind="local", slots=1, prio=t["prio"],
+                      deps=list(t.get("deps", [])) + ["smoke-env"],
+                      cmd=f"{PY} slurm/smoke.py run {' '.join(stages)}",
+                      check=f"slurm/smoke/passed/{stages[-1]}.json", stages=stages)
+            for k in ("root", "remote", "lab"):
+                if k in t:
+                    sm[k] = t[k]
+            t["deps"] = list(t.get("deps", [])) + [sm["name"]]
+            t["smoke_stages"] = stages
+            out.append(sm)
+        out.append(t)
+    return out
+
+
 def troot(t: dict) -> Path:
     """The folder a task runs in and whose files it reads and writes (a replicate's clone, or the repository)."""
     return Path(t["root"]) if t.get("root") else REPO
@@ -250,6 +293,8 @@ def plan() -> list:
                   cmd=f"{PY} scripts/manifest.py", check=f"{RES}/manifest.json"))
     for k in REPS:
         T += rep_plan(k)
+    T.append(dict(name="smoke-env", kind="local", slots=1, prio=0, cmd=SMOKE_ENV, check="slurm/smoke/env.ok"))
+    T = add_smoke(T)
     if os.environ.get("NOSWAP", "1") != "0":
         T += noswap_plan(T)
     for t in T:
@@ -373,6 +418,7 @@ EXPORT = ["results/**/*", "data/**/round_stats.json", "data/**/calibration/*", "
           "data/3b/r0/pairs_tok.jsonl", "data/c1*/rollouts.jsonl", "data/eval/*.jsonl", "data/eval/*.masks.json",
           "data/3b/eval/*.jsonl", "data/bench/*.jsonl", "runs/**/config.json", "runs/**/summary.json",
           "runs/**/log.jsonl", "runs/**/export.json", "runs/**/c5/*.json", "slurm/chains/*.json", "slurm/logs/*.out",
+          "slurm/smoke/passed/*.json", "slurm/smoke/logs/*.json", "slurm/smoke/logs/*.log",
           "models/gguf*/BUILD_INFO*.json"]
 
 
@@ -599,6 +645,9 @@ class Worker:
                                                            and ".shard" not in x.name and "/tmp/" not in str(x))
                     for x in files:
                         tf.add(x, arcname=str(x.relative_to(root)))
+                for stg in t.get("smoke_stages", []):     # the laptop's smoke-test passes (slurm/smoke.py)
+                    rec = root / "slurm" / "smoke" / "passed" / f"{stg}.json"
+                    tf.add(rec, arcname=str(rec.relative_to(root)))
             # main run: into inbox/ under its own name; a replicate's tar gets the name its stages.py expects
             dest = f"{remote}/inbox/" + (f"{t['group']}-in.tar" if lab else "")
             self.set(name, status="running", phase="push", sha=sha256(tar), started=now(), tar=tar.name,
@@ -755,6 +804,9 @@ class Worker:
                 if stop and stop[0][2] == "1":
                     (root / "STOP").touch()
                     self.set(name, stop=True)
+            elif kind == "smokepush":
+                (UP / s["tar"]).unlink(missing_ok=True)
+                self.set(name, smoke_sent=True)
             elif kind == "submit":
                 stg = at_lines(r[1], "STAGE")
                 if not stg or stg[0][2] not in ("QUEUED", "RUNNING", "DONE"):
@@ -776,6 +828,15 @@ class Worker:
                     log(f"{name}: policy v{k} is now the sampler's")
             return
         # nothing outstanding: decide the next helper call
+        if s.get("submitted") == "pending" and not s.get("smoke_sent"):   # the smoke-test passes go first
+            base = f"{run}-smoke.tar"
+            tar = lab + base
+            with tarfile.open(UP / tar, "w") as tf:
+                for stg in t.get("smoke_stages", []):
+                    rec = troot(t) / "slurm" / "smoke" / "passed" / f"{stg}.json"
+                    tf.add(rec, arcname=str(rec.relative_to(troot(t))))
+            q = q_put("push", f"{lab}{run}-smoke", f"{tar} {remote}/inbox/" + (base if lab else "") + "\n")
+            return self.set(name, q=q, qkind="smokepush", tar=tar)
         if s.get("submitted") == "pending":
             q = q_sh(f"{lab}{run}-submit", f"submit {run}", remote=remote)
             return self.set(name, q=q, qkind="submit")

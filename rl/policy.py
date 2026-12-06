@@ -71,7 +71,13 @@ def build_policy(device: str, dtype: torch.dtype, *, trainable: bool, init_adapt
                  qlora: bool = False, r: int = config.LORA["r"], alpha: int = config.LORA["alpha"],
                  targets: list = config.LORA["targets"], backend: str = "auto"):
     """Returns (model, info).  trainable=False gives an eval-mode model (prepass, C5)."""
-    if init_adapter and config.TINY and not _adapter_fits(init_adapter):
+    if init_adapter and config.TINY and not (Path(init_adapter) / "adapter_config.json").exists():
+        # smoke test on the laptop before the GPU job: the adapter of the previous round is trained on the GPU and
+        # need not be here; a fresh LoRA of the configured shape stands in (the code path is tested, not the weights)
+        print(f"smoke test: {init_adapter} is not here; a fresh LoRA (r={r}, alpha={alpha}) stands in on the tiny "
+              "model", flush=True)
+        init_adapter, trainable_lora = None, True
+    elif init_adapter and config.TINY and not _adapter_fits(init_adapter):
         # smoke test of a later round: the real adapter belongs to the 1B/3B model and cannot load onto the tiny
         # one, so a fresh LoRA of the same shape stands in (the code path is tested, not the weights)
         ac = json.loads((Path(init_adapter) / "adapter_config.json").read_text())

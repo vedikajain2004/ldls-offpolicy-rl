@@ -1,4 +1,4 @@
-# Environment for every job on Param Rudra (CPU and GPU) and for slurm/submit.py's smoke test.
+# Environment for every job on Param Rudra (GPU jobs only).
 # rudra/env.sh does the work: the shared Bhaskera environment (read-only), all caches inside the team folder.  Here we only check that the environment is usable and log what it is.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/rudra/env.sh"
 if [ ! -x "$RL_PY" ]; then

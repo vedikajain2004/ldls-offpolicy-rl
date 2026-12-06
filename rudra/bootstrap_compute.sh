@@ -48,7 +48,7 @@ if [ "${1:-0}" = 1 ]; then
   [ -f models/gguf/Llama-3.2-3B-Instruct-Q4_K_M.gguf ] || RL_MODEL=3b python scripts/build_gguf.py
 fi
 
-# 4. tiny model: every GPU job's CPU smoke test runs its command on it first (slurm/submit.py)
+# 4. tiny model: the in-job smoke tests of 5-6 Dec ran on it (the smoke test now runs on the laptop: slurm/smoke.py)
 [ -f models/tiny-hf/config.json ] || python tests/make_tiny_model.py --out models/tiny-hf --sft-steps 300
 [ -f models/tiny/tiny-Q4_K_M.gguf ] || RL_TINY=1 python scripts/build_gguf.py
 

@@ -277,8 +277,8 @@ def main():
     g2 = lambda d: d["A1+A2"]["rollouts_per_hour"] / d["naive"]["rollouts_per_hour"]      # noqa: E731
     where = f"On the laptop (8 threads): A1 + A2 + unified KV cache {gain(rb):.1f}×; A1 + A2 alone {g2(rb):.1f}×. "
     caption(s, where + f"More tokens/s, and A2 ends answers at the closing fence "
-               f"({mean('naive', 'mean_completion_tokens'):.0f} → {mean('A1+A2 unified', 'mean_completion_tokens'):.0f} "
-               f"tokens). A1 prefills the schema once (4,726 → {mean('A1', 'prefill_tokens_per_task'):.0f} tokens per task)."
+               f"({mean('A1', 'mean_completion_tokens'):.0f} → {mean('A1+A2', 'mean_completion_tokens'):.0f} "
+               f"tokens, A1 in both). A1 prefills the schema once (4,726 → {mean('A1', 'prefill_tokens_per_task'):.0f} tokens per task)."
                f"{fam_txt}", y=4.35)
 
     # 4 checks

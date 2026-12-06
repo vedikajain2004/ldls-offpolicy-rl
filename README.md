@@ -523,7 +523,8 @@ steps) reaches 0.314 (0.316 / 0.272 / 0.355), above B2 round 2 in every run (by 
 11. **C5: as specified (Q4_K_M base) it fails; the conversion itself is faithful, and the greedy disagreement is
    Q4_K_M's.** llama.cpp side on the laptop, Hugging Face side (fp32 + merged adapter) on the GPU. With the Q4_K_M
    base, 0 of 20 greedy outputs agree (HF's margin where they split: median 0.41 nats), and 0 of 20 also without any
-   adapter; the adapter's per-token effect on the held-out gold answers correlates 0.85 between the engines. On a
+   adapter; perplexity of the held-out gold answers is still close (1.631 with the adapter on Q4_K_M, 1.638 for HF
+   merged), and the adapter's per-token effect on them correlates 0.85 between the engines. On a
    Q8_0 base built on the laptop from the same files: 16/20 (16/20 without adapter), correlation 0.978, engine gap
    0.016 nats/token. On a BF16 base: 17/20 (20/20 without), where all three differences start at a 0.03-nat tie,
    correlation 0.998, engine gap 0.004 nats/token, perplexity on the gold answers 1.638 in both engines. So path A

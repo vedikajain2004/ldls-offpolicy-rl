@@ -118,7 +118,8 @@ depends on batch shape, so $\mu$ is defined with its batch layout. C2: with $\mu
 prefers the best action. C3: DPO loss is $\log 2$ at $\pi=\pi_{\mathrm{ref}}$ and matches TRL's DPOTrainer within
 $1.2\cdot10^{-7}$. C4: with $\mu=\pi_{\mathrm{old}}=\pi_\theta$ the B2 gradient equals REINFORCE with a group baseline
 (max $|\Delta|=0$). C5 (path A; llama.cpp side on the laptop, HF side in fp32 on the GPU): on the Q4\_K\_M base 0/20
-greedy outputs agree with HF + merged adapter, so C5 as specified fails; but 0/20 also agree \emph{without} any adapter.
+greedy outputs agree with HF + merged adapter (perplexity of the held-out gold answers 1.631 here, 1.638 in HF), so C5
+as specified fails; but 0/20 also agree \emph{without} any adapter.
 Agreement rises with the base's precision: 16/20 on Q8\_0 (16/20 without adapter) and 17/20 on BF16 (20/20 without), where all three
 differences start at a 0.03-nat tie; the adapter's per-token effect correlates 0.85, 0.978 and 0.998 across engines
 (on BF16: gap 0.004 nats/token, perplexity 1.638 in both): the conversion is faithful; the gap is quantisation.

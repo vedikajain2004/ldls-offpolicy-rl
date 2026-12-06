@@ -101,7 +101,10 @@ artifacts/models/            BUILD_INFO of the GGUFs (sha256 of the HF files, th
 **PARAM Rudra** (team folder `/scratch/ldls-iiitd/ldls2026/group_1`, repository in `rl-final/`) runs GPU jobs only.
 `slurm/chain.py` refuses to submit anything that is not a GPU job on the GPU partition, and `slurm/submit.py` has no
 `--cpu`; the smoke test that used to run on the CPU partition before each GPU job is now the job's first step (the
-same dry runs on the tiny model, with the GPU hidden). The login node only unpacks, submits and packs
+same dry runs on the tiny model; the GPU visible in run 0's nine training jobs, hidden from the 3B job on). That
+departs from the brief, which asks for the smoke test to pass before the GPU job is submitted: it should have moved to
+the laptop, with its pass recorded before the job is queued, and a future run should do that. No result depends on
+it (a smoke step only stops a job that would fail). The login node only unpacks, submits and packs
 (`rudra/gpu_stage.sh`): no compute there. `rudra/env.sh` keeps every file and cache inside the team folder; nothing
 is installed (the course's shared environment `master/env` is used read-only; `slurm/site.env` holds the partition,
 reservation and time limit).
@@ -222,7 +225,8 @@ model `models/tiny-hf`, built there by `tests/make_tiny_model.py`). Their record
 `results/checks/c2_toy_bandit.json`, `c4_onpolicy_limit.json`, `results/tiny/checks/c3_dpo_reference.json`,
 `kto_reference.json` (C2: B2 reaches π(best) 0.99, naive B2 0.28; C3 within 1.2e-7 of TRL; C4 max |Δ| = 0; KTO within
 6e-8 of TRL). These four had first been run in the development workspace (a cloud VM); the laptop's records replace
-those.
+those. The tiny-model smoke tests are not among the laptop's checks: each ran as the first step of its GPU job on
+Rudra (§3).
 
 ## 7. Where each analysis question is answered
 | Question | Inputs | Output |

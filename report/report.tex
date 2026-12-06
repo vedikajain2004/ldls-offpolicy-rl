@@ -45,15 +45,16 @@ behaviour policy $\mu$ is the same checkpoint as a Q4\_K\_M GGUF (0.81\,GB) samp
 llama.cpp (commit 2bc46ba) at $T=1$, $G=8$, at most 384 new tokens; trained adapters reach it through
 \texttt{convert\_lora\_to\_gguf} and \texttt{--lora} on the Q4\_K\_M base (C5 path A).
 
-\textbf{Machines.} Sampling, held-out evaluation and every CPU check ran on a laptop (i7-14700HX, WSL2, two sampler
+\textbf{Machines.} Sampling, held-out evaluation, Day 1 and checks C1--C4 ran on a laptop (i7-14700HX, WSL2, two sampler
 processes of 8 threads; STREAM triad 28.6\,GB/s at 8 threads); Part A ran on it alone (peak RSS 2.0\,GB per process, no
 swap). Under the 7.6\,GB WSL limit, two samplers side by side, 29 evaluations, run 0's round-0 sampling and C1's sample
 swapped; rerun one at a time (1B evaluations at 7.6\,GB, the rest at 11\,GB), none did, and each reproduced its
 completions token for token (\texttt{results/rerun}).
 Training ran on one A100 80\,GB of PARAM Rudra per job, at most 40 minutes, and only on its GPU partition: the course
 allows no CPU jobs there. A worker on the laptop (\texttt{rudra/laptop/worker.py}) ran the whole plan: rollouts up,
-GPU stages (prepass, training, GGUF export) submitted, adapters down. Every GPU job is a resumable chain that starts with a CPU smoke test on a tiny model;
-\texttt{gpu\_budget.csv} has one row per job, failures included.
+GPU stages (prepass, training, GGUF export) submitted, adapters down. Every GPU job is a resumable chain whose first step is the tiny-model smoke test,
+run inside the job on Rudra, not on the laptop before submission as the brief asks; \texttt{gpu\_budget.csv} has one
+row per job, failures included.
 
 \textbf{Day-1 checks and provenance.} Chat template, its fixed date and the token ids agree between HF and llama.cpp
 for all 252 prompts (1B and 3B). llama.cpp's detokeniser drops spaces (\texttt{the 'students'} $\rightarrow$

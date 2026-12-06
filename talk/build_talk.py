@@ -255,7 +255,7 @@ def main():
                                                           "Built with Bhaskera; never samples",
                                                           "DPO, B2, naive B2 (+ KTO, SFT)"], name="Pi")
     card(s, 5.1, 3.05, 4.4, 1.6, "Laptop ↔ PARAM Rudra (GPU only)", ["Laptop worker: rollouts up, adapters down",
-                                                        "Resumable GPU chains, smoke test in the job",
+                                                        "CPU smoke test on the laptop before each job",
                                                         f"{gpu_min} A100-min in {len(gpu_rows)} jobs; {all_min} with the first run"],
          name="Cluster")
 

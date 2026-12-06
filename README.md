@@ -32,7 +32,10 @@ The weights are Meta's official files (1B revision 9213176, 3B 0cb88a4); the lap
 byte-identically. A first run (2–5 Dec) sampled and evaluated on Rudra's CPU nodes; after the instructor ruled that
 Rudra is for GPU jobs only, it was redone as described here and its results are not used (they remain in the git
 history, commit `be439c2`). Before any of this, every stage ran end to end on a tiny stand-in model on CPU
-(`tests/smoke_all.sh`, `tests/smoke_bonus.sh`) and the job chains under a fake SLURM (`tests/test_chain.sh`).
+(`tests/smoke_all.sh`, `tests/smoke_bonus.sh`). The GPU job chains are tested under a fake SLURM on the laptop
+(`tests/test_chain.sh`, `tests/test_chain_failures.sh`: a job without a passing smoke test is refused; time limits,
+node failures and a shrinking partition limit are resumed to exactly the adapter of one uninterrupted run; both pass,
+`artifacts/final/results/tests/`).
 
 ---
 

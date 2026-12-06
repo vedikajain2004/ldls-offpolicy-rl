@@ -1,0 +1,15 @@
+== reference: uninterrupted runs
+== a job without a passing smoke test is refused
+== chains under a 30-second time limit
+submitted prepass (gpu) as job 1000; chain slurm/chains/prepass-20261206-204551.json
+submitted train (gpu) as job 1001; chain slurm/chains/train-20261206-204551.json
+prepass-20261206-204551.json                 done          seg 1   step 1/1  job 1000 
+train-20261206-204551.json                   done          seg 3   step 1/1  job 1003 RUNNING 0:11 0:18
+prepass  status done  segments 1  rc [0]
+train    status done  segments 3  rc [99, 99, 0]
+prepass  smoke laptop on vedika
+train    smoke laptop on vedika
+prepass max diff: 0.0
+adapter max diff: 0.0
+gpu_budget.csv: 4 rows (one per GPU segment)
+CHAIN TEST: PASS

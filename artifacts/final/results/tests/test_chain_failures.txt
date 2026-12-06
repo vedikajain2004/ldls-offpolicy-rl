@@ -1,0 +1,22 @@
+== tiny round-0 data
+== reference
+== (1) node failure, not requeued: --heal resubmits
+submitted nodefail (gpu) as job 1000; chain slurm/chains/nodefail-20261206-204936.json
+[chain] segment 2 submitted as job 1001
+[heal] nodefail-20261206-204936.json: job 1000 NODE_FAIL -> lost (NODE_FAIL); resubmitted as 1001
+[heal] checked every chain
+nodefail-20261206-204936.json                done          seg 2   step 1/1  job 1001 
+== (2) node failure, requeued by SLURM (same job id)
+submitted requeue (gpu) as job 1002; chain slurm/chains/requeue-20261206-205128.json
+nodefail-20261206-204936.json                done          seg 2   step 1/1  job 1001 
+requeue-20261206-205128.json                 done          seg 1   step 1/1  job 1002 RUNNING 1:27 8:32
+== (3) the partition limit drops to 30 s (site.env still says 40 min); two steps in one chain
+note: the gpu partition allows 00:00:30 per job; using that (chains make up the rest)
+submitted short (gpu) as job 1003; chain slurm/chains/short-20261206-205317.json
+nodefail-20261206-204936.json                done          seg 2   step 1/1  job 1001 
+requeue-20261206-205128.json                 done          seg 1   step 1/1  job 1002 
+short-20261206-205317.json                   done          seg 7   step 2/2  job 1009 
+nodefail  status done  time 00:40:00  jobs ['1000', '1001']  history [(None, 'NODE_FAIL'), (0, '')]  adapter diff 0.0  log steps 0..47 unique True
+requeue   status done  time 00:40:00  jobs ['1002']  history [(0, '')]  adapter diff 0.0  log steps 0..47 unique True
+short     status done  time 00:00:30  jobs ['1003', '1004', '1005', '1006', '1007', '1008', '1009']  history [(99, ''), (99, ''), (99, ''), (99, ''), (99, ''), (99, ''), (0, '')]  adapter diff 0.0  log steps 0..47 unique True
+FAILURE TEST: PASS

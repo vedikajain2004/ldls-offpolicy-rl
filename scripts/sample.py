@@ -253,6 +253,8 @@ def main() -> None:
     run = {"peak_rss_gb": max(p_["run"]["peak_rss_gb"] for p_ in timed),
            "swapped": any(p_["run"]["swapped"] for p_ in timed), "wall_s": sum(p_["run"]["wall_s"] for p_ in timed),
            "segments": len(parts), "interrupted_segments": len(parts) - len(timed)}
+    pages = [p_["run"].get("swap_out_pages") for p_ in timed]
+    run["swap_out_pages"] = sum(pages) if all(x is not None for x in pages) else None
     if len(timed) < len(parts):
         print(f"note: {len(tasks) - len(timed_ids)} tasks came from an interrupted job; throughput figures use "
               f"only the {len(timed_ids)} tasks whose job finished", flush=True)
@@ -327,7 +329,8 @@ def main() -> None:
         "decode_tok_per_s": summary["decode_tokens"] / (summary["decode_ms"] / 1000) if summary["decode_ms"] else None,
         "generated_tok_per_s": gen_timed / (summary["total_ms"] / 1000),
         "timed_tasks": len(timed_ids), "segments": run["segments"], "interrupted_segments": run["interrupted_segments"],
-        "peak_rss_gb": run["peak_rss_gb"], "swapped": run["swapped"], "wall_s": run["wall_s"], "sampler_summary": summary,
+        "peak_rss_gb": run["peak_rss_gb"], "swapped": run["swapped"], "swap_out_pages": run["swap_out_pages"],
+        "wall_s": run["wall_s"], "sampler_summary": summary,
     }
     out.with_suffix(".run.json").write_text(json.dumps(stats, indent=2))
     for f in (raw, acc_masks_path, parts_path):        # resume scratch: everything is in <out> now

@@ -100,7 +100,8 @@ def run_measured(cmd: list, log_path: Path | None = None, clock=None) -> dict:
     peak_kb = ru.ru_maxrss  # KiB on Linux
     sw1 = swap_out_pages()
     out = {"returncode": rc, "wall_s": time.time() - t0, "peak_rss_gb": peak_kb * 1024 / 1e9,
-           "swapped": (sw1 - sw0) > 0 if sw0 >= 0 else None}
+           "swapped": (sw1 - sw0) > 0 if sw0 >= 0 else None,
+           "swap_out_pages": (sw1 - sw0) if sw0 >= 0 else None}
     if stopped or (rc != 0 and clock is not None and clock.should_stop()):
         # stopped by us, or the job's signal reached the child too (same process group): either way, not a failure
         raise Interrupted(f"stopped before the job's time limit: {' '.join(map(str, cmd[:1]))}")

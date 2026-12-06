@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config  # noqa: E402
+from rl import envutil  # noqa: E402
 
 
 def rows(path: Path) -> dict:
@@ -48,8 +49,73 @@ def run_info(jsonl: Path) -> dict:
     d = json.loads(f.read_text())
     shards = d.get("shards") or []
     if shards:
-        return {"swapped": any(s.get("swapped") for s in shards), "wall_s": max(s.get("wall_s", 0) for s in shards)}
-    return {"swapped": d.get("swapped"), "wall_s": d.get("wall_s")}
+        out = {"swapped": any(s.get("swapped") for s in shards), "wall_s": max(s.get("wall_s", 0) for s in shards)}
+        pages = [s.get("swap_out_pages") for s in shards]
+    else:
+        out = {"swapped": d.get("swapped"), "wall_s": d.get("wall_s")}
+        pages = [d.get("swap_out_pages")]
+    if all(x is not None for x in pages):
+        out["swap_out_pages"] = sum(pages)
+    return out
+
+
+def meminfo() -> dict:
+    """The lines of /proc/meminfo that say where memory went (MB), and swap-outs so far."""
+    keys = ("MemTotal", "MemFree", "MemAvailable", "Cached", "AnonPages", "Shmem", "SwapTotal", "SwapFree")
+    out = {}
+    try:
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":", 1)
+            if k in keys:
+                out[k] = int(v.split()[0]) // 1024
+    except OSError:
+        pass
+    out["pswpout"] = envutil.swap_out_pages()
+    return out
+
+
+def evict_page_cache(roots) -> int:
+    """Drop the page cache of large files under roots (posix_fadvise DONTNEED; no root needed).
+
+    A full page cache makes the kernel reclaim memory while the sampler runs, and with the default swappiness part
+    of that is idle processes' memory written to swap; the swap flag then marks the run although the sampler
+    itself never waited on swap. Starting with the cache empty keeps the memory free for the run."""
+    n = 0
+    seen = set()
+    for root in roots:
+        root = Path(root)
+        if not root.exists():
+            continue
+        root = root.resolve()
+        if root in seen:
+            continue
+        seen.add(root)
+        for d, dirs, files in os.walk(root):
+            dirs[:] = [x for x in dirs if x not in (".git", "proc")]
+            for fn in files:
+                f = os.path.join(d, fn)
+                try:
+                    if os.path.islink(f) or os.path.getsize(f) < (256 << 10):
+                        continue
+                    fd = os.open(f, os.O_RDONLY)
+                    try:
+                        os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+                        n += 1
+                    finally:
+                        os.close(fd)
+                except OSError:
+                    pass
+    return n
+
+
+def cache_roots() -> list:
+    roots = [config.ROOT, config.ROOT.parent, Path.home() / ".cache", Path(sys.prefix)]
+    m = config.ROOT / "models"
+    if m.exists():
+        roots.append(m.resolve())
+    if os.environ.get("LDLS"):
+        roots.append(Path(os.environ["LDLS"]) / "laptop-run")
+    return roots
 
 
 def compare(old: Path, new: Path) -> dict:
@@ -118,12 +184,20 @@ def main() -> None:
         for f in sorted(new.parent.glob(f"{new.stem}.*")) if new.parent.exists() else []:   # an earlier attempt's
             if f.is_file():
                 f.unlink()
+    attempts = []
     for attempt in range(1, 4):                      # a rerun must not swap either: up to three attempts
-        print(f"rerun (attempt {attempt}):", " ".join(cmd), flush=True)
+        n = evict_page_cache(cache_roots())
+        before = meminfo()
+        print(f"rerun (attempt {attempt}; page cache of {n} files dropped; memory MB {before}):", " ".join(cmd),
+              flush=True)
         rc = subprocess.run(cmd).returncode
+        after = meminfo()
+        attempts.append({"before": before, "after": after, "swap_out_pages": after["pswpout"] - before["pswpout"],
+                         "swapped": run_info(new).get("swapped")})
+        print(f"memory MB after: {after}", flush=True)
         if rc != 0:
             sys.exit(f"the rerun failed (rc={rc})")
-        if not run_info(new).get("swapped"):
+        if not run_info(new).get("swapped") or attempt == 3:
             break
         print("the rerun swapped: once more", flush=True)
         for f in sorted(new.parent.glob(f"{new.stem}.*")):   # its output, so the next attempt starts fresh
@@ -131,6 +205,7 @@ def main() -> None:
                 f.unlink()
     rel = lambda x: os.path.relpath(Path(x).resolve(), config.ROOT)      # noqa: E731
     rec = {"tag": tag, "old": rel(old), "new": rel(new), "command": " ".join(cmd), "attempts": attempt,
+           "memory": attempts,
            "old_run": run_info(old), "new_run": run_info(new), **compare(old, new)}
     if a.eval:
         new_res = json.loads((config.RESULTS_DIR / "eval" / f"{a.eval}.json").read_text())
@@ -139,7 +214,7 @@ def main() -> None:
     (rec_dir / f"{tag}.json").write_text(json.dumps(rec, indent=1))
     print(json.dumps({k: v for k, v in rec.items() if k != "tasks_that_differ"}, indent=1))
     if rec["new_run"].get("swapped"):
-        print("WARNING: the rerun swapped too", flush=True)
+        sys.exit("the rerun swapped in all three attempts (record written; see its memory field)")
 
 
 if __name__ == "__main__":

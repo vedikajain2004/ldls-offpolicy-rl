@@ -54,7 +54,10 @@ def _complete_lines(raw: Path) -> set:
     if not raw.exists():
         return set()
     good, ids = [], set()
-    for line in raw.read_text().splitlines():
+    # split on "\n" only: str.splitlines() also splits on U+2028/U+2029/U+0085, which a completion may contain
+    for line in raw.read_text(encoding="utf-8").split("\n"):
+        if not line.strip():
+            continue
         try:
             r = json.loads(line)
             good.append(line)
@@ -81,7 +84,9 @@ def _append_part(part_raw: Path, raw: Path, acc_masks: list, grammar: bool) -> l
             remap[m["id"]] = index[key]
     ids = []
     with raw.open("a") as f:
-        for line in part_raw.read_text().splitlines():
+        for line in part_raw.read_text(encoding="utf-8").split("\n"):    # "\n" only (see _complete_lines)
+            if not line.strip():
+                continue
             try:
                 r = json.loads(line)
             except Exception:

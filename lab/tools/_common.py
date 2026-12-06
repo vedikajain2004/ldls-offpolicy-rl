@@ -37,7 +37,8 @@ def read_jsonl(path) -> list:
     p = Path(path)
     if not p.exists():
         sys.exit(f"missing file: {p}\n(rollouts come from the instructor's pre-run; see README.md)")
-    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    # "\n" only: str.splitlines() also splits on U+2028/U+2029/U+0085, which a completion may contain
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def write_jsonl(path, rows) -> None:

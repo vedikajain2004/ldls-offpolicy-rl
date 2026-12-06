@@ -1,0 +1,73 @@
++ python -m rl.prepass --rollouts data/r0/rollouts.jsonl --out slurm/smoke/prepass_base.pt --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 601.59it/s]
+rollouts.jsonl: batch 1/2
+{
+ "hf_dir": "/home/vedikajain2004/ldls-laptop/rl-final/models/tiny-hf",
+ "old_adapter": null,
+ "device": "cpu",
+ "dtype": "torch.float32",
+ "rollouts": [
+  "data/r0/rollouts.jsonl"
+ ],
+ "qlora": false,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": false,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 34014464,
+  "lora_modules": [],
+  "lora_param_dtype": "None"
+ },
+ "seconds": 1.8435890674591064,
+ "n_completions": 32
+}
++ python -m rl.train --loss pg --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1756.70it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=9.222e+08 sec=2.08 pg_loss=0.2152 kl=1.68e+10 clip_frac=0.684 outside_trust_frac=0.8012 mean_w=1 trunc_frac=0 ratio_mean=0.3243 stale_frac=0 mean_reward=0.125
+step=1 pass=0 lr=2e-05 grad_norm=7.19e+08 sec=2.881 pg_loss=0.3679 kl=5.496e+09 clip_frac=0.7724 outside_trust_frac=0.8532 mean_w=1 trunc_frac=0 ratio_mean=0.3083 stale_frac=0 mean_reward=0.1875
+{
+ "minutes": 0.11299633185068766,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_pg/adapter --dry-run
+export_adapter dry run ok

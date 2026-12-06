@@ -61,7 +61,7 @@ tests/                       C1..C5 (test_c*.py), test_kto.py, tiny model + weak
                              test_chain.sh + fake_slurm/ (time-limit chains under a fake SLURM)
 eval/evaluate.py             held-out pass@1 / pass@8 (unbiased), table for the six models
 analysis/report_figures.py   every required plot + results/analysis.json (numbers for the 5 questions)
-slurm/                       submit.py (GPU job chains, smoke test as the job's first step), stages.py (the GPU stages
+slurm/                       submit.py (GPU job chains; refuses a job without a passing laptop smoke test), smoke.py (the CPU smoke test, run on the laptop), stages.py (the GPU stages
                              the laptop asks for), job.sbatch, chain.py (refuses any non-GPU job), site.env.example, job_env.sh
 rudra/                       env.sh (shared Python env + every file in the team folder), gpu_stage.sh (login-node door
                              to slurm/stages.py), get_meta_llama.sh / get_3b.sh (official checkpoints, your token),
@@ -100,11 +100,17 @@ artifacts/models/            BUILD_INFO of the GGUFs (sha256 of the HF files, th
 
 **PARAM Rudra** (team folder `/scratch/ldls-iiitd/ldls2026/group_1`, repository in `rl-final/`) runs GPU jobs only.
 `slurm/chain.py` refuses to submit anything that is not a GPU job on the GPU partition, and `slurm/submit.py` has no
-`--cpu`; the smoke test that used to run on the CPU partition before each GPU job is now the job's first step (the
-same dry runs on the tiny model; the GPU visible in run 0's nine training jobs, hidden from the 3B job on). That
-departs from the brief, which asks for the smoke test to pass before the GPU job is submitted: it should have moved to
-the laptop, with its pass recorded before the job is queued, and a future run should do that. No result depends on
-it (a smoke step only stops a job that would fail). The login node only unpacks, submits and packs
+`--cpu`. **CPU smoke test before every GPU job** (the brief: no job is submitted before its CPU smoke test passes):
+the laptop runs every step of a stage with `--dry-run` and `RL_TINY=1` on the tiny model (`slurm/smoke.py`, worker
+task `smoke:<group>`) and records the pass in `slurm/smoke/passed/<stage>.json` (the commands and their sha256, host,
+time, commit, package versions; peft, bitsandbytes and Bhaskera 3.0 as on Rudra). The record goes to Rudra with the
+stage's inputs, and `slurm/stages.py` and `slurm/submit.py` refuse a job without a passing record for exactly its
+commands. Every stage passes on the laptop: all 13 of run 0 and the 9 of each replicate (6 Dec,
+`artifacts/final/slurm/smoke/`, `artifacts/replicates/rep*/slurm/smoke/`). **The jobs reported here (5–6 Dec)
+predate this:** after the CPU partition was ruled out, each ran the same dry runs as its own first step on Rudra (the
+GPU visible in run 0's nine training jobs, hidden from the 3B job on), not on the laptop before submission as the
+brief asks. No result depends on it: a smoke step only stops a job that would fail before its real steps (it did so
+once, for the 3B job). The login node only unpacks, submits and packs
 (`rudra/gpu_stage.sh`): no compute there. `rudra/env.sh` keeps every file and cache inside the team folder; nothing
 is installed (the course's shared environment `master/env` is used read-only; `slurm/site.env` holds the partition,
 reservation and time limit).
@@ -225,8 +231,8 @@ model `models/tiny-hf`, built there by `tests/make_tiny_model.py`). Their record
 `results/checks/c2_toy_bandit.json`, `c4_onpolicy_limit.json`, `results/tiny/checks/c3_dpo_reference.json`,
 `kto_reference.json` (C2: B2 reaches π(best) 0.99, naive B2 0.28; C3 within 1.2e-7 of TRL; C4 max |Δ| = 0; KTO within
 6e-8 of TRL). These four had first been run in the development workspace (a cloud VM); the laptop's records replace
-those. The tiny-model smoke tests are not among the laptop's checks: each ran as the first step of its GPU job on
-Rudra (§3).
+those. The smoke tests of the reported GPU jobs ran as each job's first step on Rudra; the laptop now runs them
+before submission (§3).
 
 ## 7. Where each analysis question is answered
 | Question | Inputs | Output |
@@ -544,7 +550,7 @@ steps) reaches 0.314 (0.316 / 0.272 / 0.355), above B2 round 2 in every run (by 
 | C1 fails above 1e-3 in the replay layout | a bookkeeping bug, or the rollouts were sampled with other engine flags than the rescoring uses (`sampler.json` holds them) |
 | `grammar masked every token` | the model produced a token sequence the grammar cannot continue (should not happen with this grammar); rerun with `-v` and report |
 | `... completions have no prepass log-probs` | the prepass did not include that rollout file (round 2: pass both r1 and r0 files) |
-| a GPU job fails in its first step | that is the in-job smoke test (`RL_TINY=1 --dry-run` on `models/tiny-hf`, GPU hidden); its log shows which command failed |
+| `not submitted: no CPU smoke test record` | the laptop's `smoke:<group>` task has not passed; `slurm/smoke/logs/<stage>.log` shows which dry run failed |
 | a laptop task failed | `ldls\laptop-run\logs\<task>.log`; fix, then create `ldls\laptop-run\retry\<task>` |
 | chain `needs-resume` | the job could not run `sbatch` on the compute node: `python slurm/submit.py --resume <chain>` from the login node |
 | chain `stopped` | `MAX_SEGMENTS` reached or a segment made no progress (job log says which); fix, then `--resume` |

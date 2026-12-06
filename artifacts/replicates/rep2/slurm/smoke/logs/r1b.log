@@ -1,0 +1,125 @@
++ python -m rl.train --loss dpo --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --pairs data/r0/pairs_tok.jsonl --out slurm/smoke/r1_dpo --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 7330.78it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "dpo",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "base model"
+}
+step=0 pass=0 lr=2e-05 grad_norm=8.106 sec=0.7423 loss=3.292 margin=-2.932 accuracy=0.5 chosen_reward=-44.07 rejected_reward=-41.14 start_loss_minus_log2=2.599
+step=1 pass=0 lr=2e-05 grad_norm=6.12e-21 sec=3.128 loss=3.159e-22 margin=63.52 accuracy=1 chosen_reward=-26.73 rejected_reward=-90.25
+{
+ "minutes": 0.09666594664255777,
+ "steps": 2,
+ "resumed": false,
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "base model"
+}
++ python scripts/export_adapter.py --adapter runs/r1_dpo/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss naive --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1967.54it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 84,
+ "completions_used": 672,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=1.329e+09 sec=3.137 pg_loss=0.4952 kl=1.459e+10 clip_frac=0.5982 outside_trust_frac=0.8203 mean_w=1 trunc_frac=0 ratio_mean=0.2633 stale_frac=0 mean_reward=0.5
+step=1 pass=0 lr=2e-05 grad_norm=5.368e+08 sec=2.643 pg_loss=0.2744 kl=1.223e+10 clip_frac=0.685 outside_trust_frac=0.8159 mean_w=1 trunc_frac=0 ratio_mean=0.3336 stale_frac=0 mean_reward=0.1875
+{
+ "minutes": 0.13986732959747314,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 84,
+ "completions_used": 672,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_naive/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss kto --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 3392.63it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "kto",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "kto_data": "all",
+ "completions_used": 1696,
+ "desirable": 198,
+ "undesirable": 1498,
+ "lambda_d": 7.565656565656566,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0 sec=1.601 loss=0 z0=0 reward_undesirable=-86.02 frac_desirable=0
+step=1 pass=0 lr=2e-05 grad_norm=0 sec=1.226 loss=0 z0=0 reward_undesirable=-107.5 frac_desirable=0
+{
+ "minutes": 0.09189139207204183,
+ "steps": 2,
+ "resumed": false,
+ "kto_data": "all",
+ "completions_used": 1696,
+ "desirable": 198,
+ "undesirable": 1498,
+ "lambda_d": 7.565656565656566,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_kto/adapter --dry-run
+export_adapter dry run ok
++ python analysis/figdata.py --dry-run
+async: skipped (no chunks)
+async2: skipped (no chunks)
+q1_r0: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r0/prepass_base.pt)
+stale_r0_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r1/prepass_r1.pt)
+fresh_r1_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r1/prepass_r1.pt)
+stale_r1_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r2/prepass_r2.pt)
+fresh_r2_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r2/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep2/data/tiny/r2/prepass_r2.pt)

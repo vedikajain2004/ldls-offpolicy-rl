@@ -1,0 +1,134 @@
+{
+ "stage": "r1x",
+ "replicate": 0,
+ "passed": true,
+ "digest": "d561f379f55896fbd3bae260db7471a04f36d302bfc7deff1a8d912baf5302f3",
+ "model": "1b",
+ "smoke_model": "tiny (RL_TINY=1)",
+ "commands": [
+  "python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_nostd --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_pg_nostd/adapter --dry-run",
+  "python -m rl.train --loss kto --kto-data pairs --pairs data/r0/pairs_tok.jsonl --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_pairs --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_kto_pairs/adapter --dry-run",
+  "python -m rl.train --loss kto --kto-data signal --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_signal --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_kto_signal/adapter --dry-run",
+  "python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_attn --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_pg_attn/adapter --dry-run",
+  "python -m rl.train --loss pg --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s1 --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_pg_s1/adapter --dry-run",
+  "python -m rl.train --loss pg --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s2 --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_pg_s2/adapter --dry-run",
+  "python -m rl.train --loss naive --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s1 --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_naive_s1/adapter --dry-run",
+  "python -m rl.train --loss naive --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s2 --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r1_naive_s2/adapter --dry-run",
+  "python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out slurm/smoke/sft_r1 --dry-run",
+  "python scripts/export_adapter.py --adapter runs/sft_r1/adapter --dry-run"
+ ],
+ "steps": [
+  {
+   "command": "python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_nostd --dry-run",
+   "rc": 0,
+   "seconds": 10.2
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_pg_nostd/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss kto --kto-data pairs --pairs data/r0/pairs_tok.jsonl --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_pairs --dry-run",
+   "rc": 0,
+   "seconds": 4.6
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_kto_pairs/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss kto --kto-data signal --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_signal --dry-run",
+   "rc": 0,
+   "seconds": 4.8
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_kto_signal/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_attn --dry-run",
+   "rc": 0,
+   "seconds": 8.1
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_pg_attn/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss pg --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s1 --dry-run",
+   "rc": 0,
+   "seconds": 9.0
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_pg_s1/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss pg --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s2 --dry-run",
+   "rc": 0,
+   "seconds": 9.0
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_pg_s2/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss naive --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s1 --dry-run",
+   "rc": 0,
+   "seconds": 7.5
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_naive_s1/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss naive --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s2 --dry-run",
+   "rc": 0,
+   "seconds": 7.4
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r1_naive_s2/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out slurm/smoke/sft_r1 --dry-run",
+   "rc": 0,
+   "seconds": 3.0
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/sft_r1/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  }
+ ],
+ "host": "vedika",
+ "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "time_utc": "2026-12-06 19:46:29",
+ "wall_s": 64.0,
+ "commit": "6ea7e37",
+ "versions": {
+  "python": "3.14.4",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.26.0",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.48.2",
+  "bhaskera": "3.0.0"
+ },
+ "log": "slurm/smoke/logs/r1x.log"
+}

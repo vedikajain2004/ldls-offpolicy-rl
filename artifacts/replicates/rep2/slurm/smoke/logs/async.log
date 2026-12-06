@@ -1,0 +1,5 @@
++ python -m rl.async_train --root data/async --target-versions 12 --export-gguf --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 585.02it/s]
+async trainer: start at version 12, backend bhaskera, device cpu
+dry run: would publish data/async/policies/v13 {"completions": 320, "mean_lag": 3.2, "steps": 2}
+{"final_version": 12, "minutes": 1.416430918375651}

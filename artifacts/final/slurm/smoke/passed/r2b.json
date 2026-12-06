@@ -1,0 +1,56 @@
+{
+ "stage": "r2b",
+ "replicate": 0,
+ "passed": true,
+ "digest": "f1bb5f999fbf43ded2d284b4ea404bc7dce3ab509aadd6434cb2a330918489bc",
+ "model": "1b",
+ "smoke_model": "tiny (RL_TINY=1)",
+ "commands": [
+  "python -m rl.train --loss dpo --init-adapter runs/r1_pg/adapter --dpo-ref init --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --pairs data/r1/pairs_tok.jsonl --out slurm/smoke/r2_dpo --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r2_dpo/adapter --dry-run",
+  "python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out slurm/smoke/r2_pg_nostale --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r2_pg_nostale/adapter --dry-run",
+  "python analysis/figdata.py --dry-run"
+ ],
+ "steps": [
+  {
+   "command": "python -m rl.train --loss dpo --init-adapter runs/r1_pg/adapter --dpo-ref init --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --pairs data/r1/pairs_tok.jsonl --out slurm/smoke/r2_dpo --dry-run",
+   "rc": 0,
+   "seconds": 5.9
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r2_dpo/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.1
+  },
+  {
+   "command": "python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out slurm/smoke/r2_pg_nostale --dry-run",
+   "rc": 0,
+   "seconds": 9.4
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r2_pg_nostale/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.1
+  },
+  {
+   "command": "python analysis/figdata.py --dry-run",
+   "rc": 0,
+   "seconds": 0.2
+  }
+ ],
+ "host": "vedika",
+ "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "time_utc": "2026-12-06 19:45:34",
+ "wall_s": 15.7,
+ "commit": "6ea7e37",
+ "versions": {
+  "python": "3.14.4",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.26.0",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.48.2",
+  "bhaskera": "3.0.0"
+ },
+ "log": "slurm/smoke/logs/r2b.log"
+}

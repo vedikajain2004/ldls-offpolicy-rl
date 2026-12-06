@@ -52,9 +52,9 @@ swapped; rerun one at a time (1B evaluations at 7.6\,GB, the rest at 11\,GB), no
 completions token for token (\texttt{results/rerun}).
 Training ran on one A100 80\,GB of PARAM Rudra per job, at most 40 minutes, and only on its GPU partition: the course
 allows no CPU jobs there. A worker on the laptop (\texttt{rudra/laptop/worker.py}) ran the whole plan: rollouts up,
-GPU stages (prepass, training, GGUF export) submitted, adapters down. Every GPU job is a resumable chain whose first step is the tiny-model smoke test,
-run inside the job on Rudra, not on the laptop before submission as the brief asks; \texttt{gpu\_budget.csv} has one
-row per job, failures included.
+GPU stages (prepass, training, GGUF export) submitted, adapters down. Every GPU job is a resumable chain; in these runs its tiny-model smoke test ran inside
+the job on Rudra, not on the laptop before submission as the brief asks (the code now enforces that; every stage
+passes). \texttt{gpu\_budget.csv} lists every job, failed ones too.
 
 \textbf{Day-1 checks and provenance.} Chat template, its fixed date and the token ids agree between HF and llama.cpp
 for all 252 prompts (1B and 3B). llama.cpp's detokeniser drops spaces (\texttt{the 'students'} $\rightarrow$
@@ -125,10 +125,10 @@ differences start at a 0.03-nat tie; the adapter's per-token effect correlates 0
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig2_offpolicy.pdf}
-\caption{Off-policyness (run 0; the other runs agree, \S\ref{sec:an}). (a) Per-token $\log(\pi_{\mathrm{old}}/\mu)$ of round 0 ($\pi_{\mathrm{old}}=$ base,
+\caption{Off-policyness (run 0; runs 1--2 agree, \S\ref{sec:an}). (a) Per-token $\log(\pi_{\mathrm{old}}/\mu)$ of round 0 ($\pi_{\mathrm{old}}=$ base,
 130k tokens), with and without the grammar mask in the trainer. (b) ESS/N of sequence-level weights
 $W_i=\prod_t\pi_{\mathrm{old}}/\mu$ and of B2's per-token truncated weights, for stale and fresh data. (c) Policy lag in the
-asynchronous loop.}\label{fig:off}
+async loop.}\label{fig:off}
 \end{figure*}
 
 \section{Two (and Three) Rounds (Part C)}
@@ -152,7 +152,7 @@ block: the six required models.}\label{tab:heldout}
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\textwidth]{figures/fig3_training.pdf}
-\caption{Training curves (run 0). Top: DPO loss, reward margin, preference accuracy (rounds 1--3). Bottom: B2 and
+\caption{Run 0 training. Top: DPO loss, reward margin, preference accuracy (rounds 1--3). Bottom: B2 and
 naive B2 clip fraction, mean $w_t$, KL to $\pi_{\mathrm{ref}}$.}\label{fig:train}
 \end{figure*}
 
@@ -169,8 +169,8 @@ every run (by 0.031--0.041; mean $+0.036$, $[0.025, 0.048]$) and, within run 0, 
 own data 0.006--0.05 (Fig.~\ref{fig:off}b), since $W_i$ multiplies about 70 per-token ratios (sd of
 $\log W$: 4.1--5.2). The per-token weights stay usable (ESS/N 0.94, mean $w$ 0.98--0.985 in every run) because
 truncation bounds each factor and nothing is multiplied along the sequence. Round 0's completions added as
-stale data in round 2 give 0.201 against 0.210 without (paired $-0.009$, $[-0.069, 0.050]$, lower in two of
-three runs): no help at this age.
+stale data in round 2 give 0.201 against 0.210 without (paired $-0.009$, $[-0.069, 0.050]$, lower in 2 of
+3 runs): no help at this age.
 
 \textbf{Q3 DPO vs policy gradient.} From round 0's 1,696 completions DPO learns from 176--212 (88--106 pairs), B2 from
 616--672 (the groups with $0<k<G$); over 1,000 sit in zero-variance groups that neither can use. Per completion DPO
@@ -219,7 +219,7 @@ matters more than its loss. (5) In an asynchronous loop the update budget must f
 run is one draw: gaps of 0.05--0.1 between DPO, KTO and SFT came and went across runs, while B2 $>$ naive B2, SFT $>$
 B2, KTO on B2's data $>$ B2 and async run 2 $>$ B2 held in all three. GPU: 377 A100-minutes in 32 jobs for
 the three runs (3 in a 3B job rerun after a failed smoke step), 166 in 14 for the superseded first run;
-543 (9\,h\,03\,min) in all, over the suggested five A100-hours.
+543 (9\,h\,03\,min), over the suggested five A100-hours.
 
 \textbf{Team roles.} Vedika Jain (project and RL lead): the CPU sampler (A1, A2) and GGUF round trip, both losses
 and checks C1--C5, the laptop and GPU pipeline, training and the rounds, the analysis questions and the bonus parts.

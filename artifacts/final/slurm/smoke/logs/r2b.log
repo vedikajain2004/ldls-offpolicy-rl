@@ -1,0 +1,84 @@
++ python -m rl.train --loss dpo --init-adapter runs/r1_pg/adapter --dpo-ref init --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --pairs data/r1/pairs_tok.jsonl --out slurm/smoke/r2_dpo --dry-run
+smoke test: runs/r1_pg/adapter is for /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1740.92it/s]
+dry run: data/r1/prepass_r1.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "dpo",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
+step=0 pass=0 lr=2e-05 grad_norm=16.75 sec=0.6821 loss=29.56 margin=-5.253 accuracy=0.5 chosen_reward=-39.13 rejected_reward=-33.87 start_loss_minus_log2=28.87
+step=1 pass=0 lr=2e-05 grad_norm=8.373 sec=0.8601 loss=38.54 margin=-38.54 accuracy=0 chosen_reward=-45.15 rejected_reward=-6.616
+{
+ "minutes": 0.060382735729217527,
+ "steps": 2,
+ "resumed": false,
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
++ python scripts/export_adapter.py --adapter runs/r2_dpo/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out slurm/smoke/r2_pg_nostale --dry-run
+smoke test: runs/r1_pg/adapter is for /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 7405.85it/s]
+dry run: data/r1/prepass_r1.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 112,
+ "completions_used": 896,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=5.578e+08 sec=1.974 pg_loss=0.2814 kl=2.81e+09 clip_frac=0.5222 outside_trust_frac=0.7443 mean_w=1 trunc_frac=0 ratio_mean=0.3872 stale_frac=0 mean_reward=0.3125
+step=1 pass=0 lr=2e-05 grad_norm=4.182e+08 sec=3.209 pg_loss=0.3564 kl=8.317e+09 clip_frac=0.5173 outside_trust_frac=0.7564 mean_w=1 trunc_frac=0 ratio_mean=0.3484 stale_frac=0 mean_reward=0.4375
+{
+ "minutes": 0.12106400728225708,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 112,
+ "completions_used": 896,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r2_pg_nostale/adapter --dry-run
+export_adapter dry run ok
++ python analysis/figdata.py --dry-run
+async: skipped (no chunks)
+async2: skipped (no chunks)
+q1_r0: skipped (missing /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r0/prepass_base.pt)
+stale_r0_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r1/prepass_r1.pt)
+fresh_r1_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r1/prepass_r1.pt)
+stale_r1_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r2/prepass_r2.pt)
+fresh_r2_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r2/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-final/data/tiny/r2/prepass_r2.pt)

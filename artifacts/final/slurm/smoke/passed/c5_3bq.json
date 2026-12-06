@@ -1,0 +1,32 @@
+{
+ "stage": "c5_3bq",
+ "replicate": 0,
+ "passed": true,
+ "digest": "6a8696236f377b9070ed2f45f4b66d362a63dcabb47e267f82a5c60322af1d19",
+ "model": "3b",
+ "smoke_model": "tiny (RL_TINY=1)",
+ "commands": [
+  "python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --stage hf --dtype fp32 --tag _q8 --dry-run"
+ ],
+ "steps": [
+  {
+   "command": "python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --stage hf --dtype fp32 --tag _q8 --dry-run",
+   "rc": 0,
+   "seconds": 2.2
+  }
+ ],
+ "host": "vedika",
+ "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "time_utc": "2026-12-06 19:47:31",
+ "wall_s": 2.2,
+ "commit": "6ea7e37",
+ "versions": {
+  "python": "3.14.4",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.26.0",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.48.2",
+  "bhaskera": "3.0.0"
+ },
+ "log": "slurm/smoke/logs/c5_3bq.log"
+}

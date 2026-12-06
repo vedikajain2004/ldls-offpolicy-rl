@@ -1,0 +1,2 @@
++ python tests/test_c5_roundtrip.py --adapter runs/3b/r1_pg/adapter --stage hf --dtype fp32 --tag _bf16 --dry-run
+dry run: inputs present, imports ok

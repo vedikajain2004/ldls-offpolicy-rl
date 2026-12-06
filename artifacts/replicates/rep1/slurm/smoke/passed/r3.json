@@ -1,0 +1,62 @@
+{
+ "stage": "r3",
+ "replicate": 1,
+ "passed": true,
+ "digest": "a9e8072a25de942514bd698e42bcf0f5bde5a46179792b04af08c62d5cf42989",
+ "model": "1b",
+ "smoke_model": "tiny (RL_TINY=1)",
+ "commands": [
+  "python -m rl.prepass --rollouts data/r2/rollouts.jsonl data/r1/rollouts.jsonl --old-adapter runs/r2_pg/adapter --out slurm/smoke/prepass_r2.pt --dry-run",
+  "python -m rl.train --loss pg --init-adapter runs/r2_pg/adapter --rollouts data/r2/rollouts.jsonl --stale data/r1/rollouts.jsonl --prepass data/r2/prepass_r2.pt --out slurm/smoke/r3_pg --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r3_pg/adapter --dry-run",
+  "python -m rl.train --loss dpo --init-adapter runs/r2_pg/adapter --dpo-ref init --rollouts data/r2/rollouts.jsonl --prepass data/r2/prepass_r2.pt --pairs data/r2/pairs_tok.jsonl --out slurm/smoke/r3_dpo --dry-run",
+  "python scripts/export_adapter.py --adapter runs/r3_dpo/adapter --dry-run",
+  "python analysis/figdata.py --dry-run"
+ ],
+ "steps": [
+  {
+   "command": "python -m rl.prepass --rollouts data/r2/rollouts.jsonl data/r1/rollouts.jsonl --old-adapter runs/r2_pg/adapter --out slurm/smoke/prepass_r2.pt --dry-run",
+   "rc": 0,
+   "seconds": 7.9
+  },
+  {
+   "command": "python -m rl.train --loss pg --init-adapter runs/r2_pg/adapter --rollouts data/r2/rollouts.jsonl --stale data/r1/rollouts.jsonl --prepass data/r2/prepass_r2.pt --out slurm/smoke/r3_pg --dry-run",
+   "rc": 0,
+   "seconds": 10.7
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r3_pg/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python -m rl.train --loss dpo --init-adapter runs/r2_pg/adapter --dpo-ref init --rollouts data/r2/rollouts.jsonl --prepass data/r2/prepass_r2.pt --pairs data/r2/pairs_tok.jsonl --out slurm/smoke/r3_dpo --dry-run",
+   "rc": 0,
+   "seconds": 4.7
+  },
+  {
+   "command": "python scripts/export_adapter.py --adapter runs/r3_dpo/adapter --dry-run",
+   "rc": 0,
+   "seconds": 0.0
+  },
+  {
+   "command": "python analysis/figdata.py --dry-run",
+   "rc": 0,
+   "seconds": 0.1
+  }
+ ],
+ "host": "vedika",
+ "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "time_utc": "2026-12-06 19:56:40",
+ "wall_s": 23.5,
+ "commit": "b05aa52",
+ "versions": {
+  "python": "3.14.4",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.26.0",
+  "peft": "0.22.0",
+  "bitsandbytes": "0.48.2",
+  "bhaskera": "3.0.0"
+ },
+ "log": "slurm/smoke/logs/r3.log"
+}

@@ -1,0 +1,85 @@
++ python -m rl.prepass --rollouts data/r1/rollouts.jsonl data/r0/rollouts.jsonl --old-adapter runs/r1_pg/adapter --out slurm/smoke/prepass_r1.pt --dry-run
+smoke test: runs/r1_pg/adapter is for /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 4768.42it/s]
+rollouts.jsonl: batch 1/2
+rollouts.jsonl: batch 1/2
+{
+ "hf_dir": "/home/vedikajain2004/ldls-laptop/rl-final/models/tiny-hf",
+ "old_adapter": "runs/r1_pg/adapter",
+ "device": "cpu",
+ "dtype": "torch.float32",
+ "rollouts": [
+  "data/r1/rollouts.jsonl",
+  "data/r0/rollouts.jsonl"
+ ],
+ "qlora": false,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": false,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 131072,
+  "lora_modules": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "lora_param_dtype": "torch.float32"
+ },
+ "seconds": 5.7177534103393555,
+ "n_completions": 64
+}
++ python -m rl.train --loss pg --init-adapter runs/r1_pg/adapter --rollouts data/r1/rollouts.jsonl --stale data/r0/rollouts.jsonl --prepass data/r1/prepass_r1.pt --out slurm/smoke/r2_pg --dry-run
+smoke test: runs/r1_pg/adapter is for /scratch/ldls-iiitd/ldls2026/group_1/rl-final/models/hf/Llama-3.2-1B-Instruct; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 6562.32it/s]
+dry run: data/r1/prepass_r1.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 189,
+ "completions_used": 1512,
+ "stale_completions_used": 616,
+ "groups_total": 424,
+ "completions_total": 3392
+}
+step=0 pass=0 lr=2e-05 grad_norm=5.667e+08 sec=3.078 pg_loss=0.1851 kl=7.762e+09 clip_frac=0.69 outside_trust_frac=0.79 mean_w=1 trunc_frac=0 ratio_mean=0.2997 stale_frac=0.5 mean_reward=0.125
+step=1 pass=0 lr=2e-05 grad_norm=6.753e+08 sec=4.286 pg_loss=0.5599 kl=4.958e+09 clip_frac=0.5643 outside_trust_frac=0.8115 mean_w=1 trunc_frac=0 ratio_mean=0.2722 stale_frac=0.5 mean_reward=0.5625
+{
+ "minutes": 0.15732423464457193,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 189,
+ "completions_used": 1512,
+ "stale_completions_used": 616,
+ "groups_total": 424,
+ "completions_total": 3392
+}
++ python scripts/export_adapter.py --adapter runs/r2_pg/adapter --dry-run
+export_adapter dry run ok

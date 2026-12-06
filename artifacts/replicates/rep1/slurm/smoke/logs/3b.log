@@ -1,0 +1,132 @@
++ python -m rl.prepass --qlora --rollouts data/3b/r0/rollouts.jsonl --out slurm/smoke/prepass_base.pt --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:196: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:32: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+Loading weights:  25%|██▌       | 5/20 [00:00<00:00, 46.91it/s]Loading weights:  85%|████████▌ | 17/20 [00:00<00:00, 87.51it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 90.39it/s]
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:76: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:244: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+rollouts.jsonl: batch 1/2
+{
+ "hf_dir": "/home/vedikajain2004/ldls-laptop/rl-rep1/models/tiny-hf",
+ "old_adapter": null,
+ "device": "cpu",
+ "dtype": "torch.float32",
+ "rollouts": [
+  "data/3b/r0/rollouts.jsonl"
+ ],
+ "qlora": true,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": true,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 32834816,
+  "lora_modules": [],
+  "lora_param_dtype": "None"
+ },
+ "seconds": 5.6103620529174805,
+ "n_completions": 32
+}
++ python -m rl.train --qlora --loss pg --rollouts data/3b/r0/rollouts.jsonl --prepass data/3b/r0/prepass_base.pt --out slurm/smoke/r1_pg --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:196: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:32: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+Loading weights:  25%|██▌       | 5/20 [00:00<00:00, 45.92it/s]Loading weights:  90%|█████████ | 18/20 [00:00<00:00, 92.11it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 91.21it/s]
+dry run: data/3b/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 136,
+ "completions_used": 1088,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:76: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:244: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+step=0 pass=0 lr=2e-05 grad_norm=2.318e+08 sec=14.89 pg_loss=0.4003 kl=6.411e+09 clip_frac=0.3933 outside_trust_frac=0.7813 mean_w=1 trunc_frac=0 ratio_mean=0.3015 stale_frac=0 mean_reward=0.5625
+step=1 pass=0 lr=2e-05 grad_norm=2.922e+08 sec=13.35 pg_loss=0.385 kl=7.036e+09 clip_frac=0.604 outside_trust_frac=0.812 mean_w=1 trunc_frac=0 ratio_mean=0.4872 stale_frac=0 mean_reward=0.375
+{
+ "minutes": 0.5487352887789408,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 136,
+ "completions_used": 1088,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/3b/r1_pg/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --qlora --loss dpo --rollouts data/3b/r0/rollouts.jsonl --prepass data/3b/r0/prepass_base.pt --pairs data/3b/r0/pairs_tok.jsonl --out slurm/smoke/r1_dpo --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:196: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:32: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+Loading weights: 100%|██████████| 20/20 [00:00<00:00, 323.82it/s]
+dry run: data/3b/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "dpo",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "base model"
+}
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/cpu/ops.py:76: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+/home/vedikajain2004/ldls-laptop/venv/lib/python3.14/site-packages/bitsandbytes/backends/default/ops.py:244: FutureWarning: _check_is_size will be removed in a future PyTorch release along with guard_size_oblivious.     Use _check(i >= 0) instead.
+  torch._check_is_size(blocksize)
+step=0 pass=0 lr=2e-05 grad_norm=2.737 sec=2.535 loss=9.233 margin=-9.122 accuracy=0 chosen_reward=-26.62 rejected_reward=-17.5 start_loss_minus_log2=8.54
+step=1 pass=0 lr=2e-05 grad_norm=0.0001978 sec=3.294 loss=2.319e-05 margin=18.77 accuracy=1 chosen_reward=-32.5 rejected_reward=-51.27
+{
+ "minutes": 0.12859935363133748,
+ "steps": 2,
+ "resumed": false,
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "base model"
+}
++ python scripts/export_adapter.py --adapter runs/3b/r1_dpo/adapter --dry-run
+export_adapter dry run ok

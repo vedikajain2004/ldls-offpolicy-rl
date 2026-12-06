@@ -1,0 +1,6 @@
++ python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --stage hf --dtype fp32 --tag '' --dry-run
+dry run: inputs present, imports ok
++ python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --stage hf --dtype fp32 --tag _q8 --dry-run
+dry run: inputs present, imports ok
++ python tests/test_c5_roundtrip.py --adapter runs/r1_pg/adapter --stage hf --dtype fp32 --tag _bf16 --dry-run
+dry run: inputs present, imports ok

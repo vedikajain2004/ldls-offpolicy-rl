@@ -1,0 +1,323 @@
++ python -m rl.train --loss pg --no-std-norm --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_nostd --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 5510.12it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=9.222e+08 sec=3.295 pg_loss=0.07118 kl=1.68e+10 clip_frac=0.684 outside_trust_frac=0.8012 mean_w=1 trunc_frac=0 ratio_mean=0.3243 stale_frac=0 mean_reward=0.125
+step=1 pass=0 lr=2e-05 grad_norm=7.19e+08 sec=3.298 pg_loss=0.1534 kl=5.496e+09 clip_frac=0.7724 outside_trust_frac=0.8532 mean_w=1 trunc_frac=0 ratio_mean=0.3083 stale_frac=0 mean_reward=0.1875
+{
+ "minutes": 0.14671067396799722,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_pg_nostd/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss kto --kto-data pairs --pairs data/r0/pairs_tok.jsonl --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_pairs --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 4795.96it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "kto",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "kto_data": "pairs",
+ "completions_used": 176,
+ "desirable": 88,
+ "undesirable": 88,
+ "lambda_d": 1.0,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=0.0005413 sec=0.8838 loss=0.5002 z0=0 reward_desirable=-38.91 reward_undesirable=-11.31 frac_desirable=0.5
+step=1 pass=0 lr=2e-05 grad_norm=0 sec=0.6725 loss=0 z0=0.003769 reward_undesirable=-65.16 frac_desirable=0
+{
+ "minutes": 0.05635419289271037,
+ "steps": 2,
+ "resumed": false,
+ "kto_data": "pairs",
+ "completions_used": 176,
+ "desirable": 88,
+ "undesirable": 88,
+ "lambda_d": 1.0,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_kto_pairs/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss kto --kto-data signal --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_kto_signal --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 6297.75it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "kto",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "kto_data": "signal",
+ "completions_used": 616,
+ "desirable": 179,
+ "undesirable": 437,
+ "lambda_d": 2.441340782122905,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=1.217e-07 sec=0.7027 loss=0.6103 z0=0 reward_desirable=-16.89 reward_undesirable=-46.55 frac_desirable=0.25
+step=1 pass=0 lr=2e-05 grad_norm=1.563e-19 sec=1.02 loss=0.6103 z0=0.002037 reward_desirable=-44.45 reward_undesirable=-70.37 frac_desirable=0.25
+{
+ "minutes": 0.06008170445760091,
+ "steps": 2,
+ "resumed": false,
+ "kto_data": "signal",
+ "completions_used": 616,
+ "desirable": 179,
+ "undesirable": 437,
+ "lambda_d": 2.441340782122905,
+ "lambda_u": 1.0,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_kto_signal/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss pg --targets q_proj k_proj v_proj o_proj --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_attn --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 7272.94it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 57344,
+ "lora_modules": [
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=4.567e+08 sec=2.251 pg_loss=0.2152 kl=1.68e+10 clip_frac=0.684 outside_trust_frac=0.8012 mean_w=1 trunc_frac=0 ratio_mean=0.3243 stale_frac=0 mean_reward=0.125
+step=1 pass=0 lr=2e-05 grad_norm=5.857e+08 sec=2.812 pg_loss=0.3679 kl=5.502e+09 clip_frac=0.7724 outside_trust_frac=0.8532 mean_w=1 trunc_frac=0 ratio_mean=0.3083 stale_frac=0 mean_reward=0.1875
+{
+ "minutes": 0.11315008004506429,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_pg_attn/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss pg --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s1 --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1033.27it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=1.699e+09 sec=2.744 pg_loss=0.3622 kl=1.133e+10 clip_frac=0.6786 outside_trust_frac=0.787 mean_w=1 trunc_frac=0 ratio_mean=0.3504 stale_frac=0 mean_reward=0.25
+step=1 pass=0 lr=2e-05 grad_norm=3.027e+08 sec=1.94 pg_loss=0.3961 kl=5.16e+09 clip_frac=0.5267 outside_trust_frac=0.8114 mean_w=1 trunc_frac=0 ratio_mean=0.3067 stale_frac=0 mean_reward=0.4375
+{
+ "minutes": 0.1257869005203247,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_pg_s1/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss pg --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_pg_s2 --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 3526.70it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=2.481e+08 sec=2.337 pg_loss=0.3465 kl=6.331e+09 clip_frac=0.6561 outside_trust_frac=0.7862 mean_w=1 trunc_frac=0 ratio_mean=0.2968 stale_frac=0 mean_reward=0.3125
+step=1 pass=0 lr=2e-05 grad_norm=6.339e+08 sec=2.163 pg_loss=0.2328 kl=1.21e+10 clip_frac=0.5559 outside_trust_frac=0.7763 mean_w=1 trunc_frac=0 ratio_mean=0.3465 stale_frac=0 mean_reward=0.3125
+{
+ "minutes": 0.12181297143300375,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_pg_s2/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss naive --seed 1 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s1 --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 8938.31it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=1.699e+09 sec=2.311 pg_loss=0.3622 kl=1.133e+10 clip_frac=0.6786 outside_trust_frac=0.787 mean_w=1 trunc_frac=0 ratio_mean=0.3504 stale_frac=0 mean_reward=0.25
+step=1 pass=0 lr=2e-05 grad_norm=3.027e+08 sec=1.848 pg_loss=0.3961 kl=5.16e+09 clip_frac=0.5267 outside_trust_frac=0.8114 mean_w=1 trunc_frac=0 ratio_mean=0.3067 stale_frac=0 mean_reward=0.4375
+{
+ "minutes": 0.10160876512527466,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_naive_s1/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss naive --seed 2 --rollouts data/r0/rollouts.jsonl --prepass data/r0/prepass_base.pt --out slurm/smoke/r1_naive_s2 --dry-run
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 3644.21it/s]
+dry run: data/r0/prepass_base.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "naive",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
+step=0 pass=0 lr=2e-05 grad_norm=2.481e+08 sec=2.064 pg_loss=0.3465 kl=6.331e+09 clip_frac=0.6561 outside_trust_frac=0.7862 mean_w=1 trunc_frac=0 ratio_mean=0.2968 stale_frac=0 mean_reward=0.3125
+step=1 pass=0 lr=2e-05 grad_norm=6.339e+08 sec=2.154 pg_loss=0.2328 kl=1.21e+10 clip_frac=0.5559 outside_trust_frac=0.7763 mean_w=1 trunc_frac=0 ratio_mean=0.3465 stale_frac=0 mean_reward=0.3125
+{
+ "minutes": 0.1000230073928833,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 77,
+ "completions_used": 616,
+ "stale_completions_used": 0,
+ "groups_total": 212,
+ "completions_total": 1696
+}
++ python scripts/export_adapter.py --adapter runs/r1_naive_s2/adapter --dry-run
+export_adapter dry run ok
++ python scripts/bhaskera_sft.py --rollouts data/r0/rollouts.jsonl --out slurm/smoke/sft_r1 --dry-run
+data: {'rows': 179, 'tasks_with_a_correct_completion': 77}; prompt check: {'task_id': 'T01-01', 'prompt_tokens': 592, 'identical_prefix': True}
+config ok: slurm/smoke/sft_r1/bhaskera.yaml (50 steps)
+dry run: data, model folder, prompt ids and Bhaskera config ok
++ python scripts/export_adapter.py --adapter runs/sft_r1/adapter --dry-run
+export_adapter dry run ok

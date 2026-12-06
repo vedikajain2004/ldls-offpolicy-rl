@@ -1,0 +1,129 @@
++ python -m rl.prepass --rollouts data/r2/rollouts.jsonl data/r1/rollouts.jsonl --old-adapter runs/r2_pg/adapter --out slurm/smoke/prepass_r2.pt --dry-run
+smoke test: runs/r2_pg/adapter is not here; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 1524.15it/s]
+rollouts.jsonl: batch 1/2
+rollouts.jsonl: batch 1/2
+{
+ "hf_dir": "/home/vedikajain2004/ldls-laptop/rl-rep1/models/tiny-hf",
+ "old_adapter": "runs/r2_pg/adapter",
+ "device": "cpu",
+ "dtype": "torch.float32",
+ "rollouts": [
+  "data/r2/rollouts.jsonl",
+  "data/r1/rollouts.jsonl"
+ ],
+ "qlora": false,
+ "policy": {
+  "backend": "bhaskera",
+  "qlora": false,
+  "attn_impl": "sdpa",
+  "bhaskera_detected_lora_targets": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "decoder_layer": "LlamaDecoderLayer",
+  "is_moe": false,
+  "trainable_params": 131072,
+  "lora_modules": [
+   "down_proj",
+   "gate_proj",
+   "k_proj",
+   "o_proj",
+   "q_proj",
+   "up_proj",
+   "v_proj"
+  ],
+  "lora_param_dtype": "torch.float32"
+ },
+ "seconds": 6.445896625518799,
+ "n_completions": 64
+}
++ python -m rl.train --loss pg --init-adapter runs/r2_pg/adapter --rollouts data/r2/rollouts.jsonl --stale data/r1/rollouts.jsonl --prepass data/r2/prepass_r2.pt --out slurm/smoke/r3_pg --dry-run
+smoke test: runs/r2_pg/adapter is not here; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 8322.86it/s]
+dry run: data/r2/prepass_r2.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "pg",
+ "lr": 2e-05,
+ "beta": 0.02,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "groups_with_signal": 220,
+ "completions_used": 1760,
+ "stale_completions_used": 808,
+ "groups_total": 424,
+ "completions_total": 3392
+}
+step=0 pass=0 lr=2e-05 grad_norm=4.665e+08 sec=3.776 pg_loss=0.2506 kl=1.1e+10 clip_frac=0.7244 outside_trust_frac=0.8363 mean_w=1 trunc_frac=0 ratio_mean=0.2951 stale_frac=0.5 mean_reward=0.1875
+step=1 pass=0 lr=2e-05 grad_norm=4.558e+08 sec=3.399 pg_loss=0.3229 kl=1.137e+10 clip_frac=0.7257 outside_trust_frac=0.8257 mean_w=1 trunc_frac=0 ratio_mean=0.2827 stale_frac=0.5 mean_reward=0.1875
+{
+ "minutes": 0.1533843715985616,
+ "steps": 2,
+ "resumed": false,
+ "groups_with_signal": 220,
+ "completions_used": 1760,
+ "stale_completions_used": 808,
+ "groups_total": 424,
+ "completions_total": 3392
+}
++ python scripts/export_adapter.py --adapter runs/r3_pg/adapter --dry-run
+export_adapter dry run ok
++ python -m rl.train --loss dpo --init-adapter runs/r2_pg/adapter --dpo-ref init --rollouts data/r2/rollouts.jsonl --prepass data/r2/prepass_r2.pt --pairs data/r2/pairs_tok.jsonl --out slurm/smoke/r3_dpo --dry-run
+smoke test: runs/r2_pg/adapter is not here; a fresh LoRA (r=16, alpha=32) stands in on the tiny model
+Loading weights:   0%|          | 0/20 [00:00<?, ?it/s]Loading weights: 100%|██████████| 20/20 [00:00<00:00, 11217.72it/s]
+dry run: data/r2/prepass_r2.pt does not exist yet; using mu as pi_old and pi_ref
+{
+ "loss": "dpo",
+ "lr": 2e-05,
+ "beta": 0.1,
+ "passes": 2,
+ "total_steps": 2,
+ "trainable_params": 131072,
+ "lora_modules": [
+  "down_proj",
+  "gate_proj",
+  "k_proj",
+  "o_proj",
+  "q_proj",
+  "up_proj",
+  "v_proj"
+ ],
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
+step=0 pass=0 lr=2e-05 grad_norm=2.166 sec=0.5929 loss=8.131 margin=-7.644 accuracy=0.5 chosen_reward=-25.54 rejected_reward=-17.9 start_loss_minus_log2=7.438
+step=1 pass=0 lr=2e-05 grad_norm=24.63 sec=0.6869 loss=16.25 margin=-15.9 accuracy=0 chosen_reward=-29.46 rejected_reward=-13.56
+{
+ "minutes": 0.05468355417251587,
+ "steps": 2,
+ "resumed": false,
+ "pairs": 8,
+ "completions_used": 16,
+ "dpo_reference": "init adapter (round-1 policy)"
+}
++ python scripts/export_adapter.py --adapter runs/r3_dpo/adapter --dry-run
+export_adapter dry run ok
++ python analysis/figdata.py --dry-run
+async: skipped (no chunks)
+async2: skipped (no chunks)
+q1_r0: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r0/prepass_base.pt)
+stale_r0_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r0/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r1/prepass_r1.pt)
+fresh_r1_under_r1: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r1/prepass_r1.pt)
+stale_r1_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r1/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r2/prepass_r2.pt)
+fresh_r2_under_r2: skipped (missing /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r2/rollouts.jsonl or /home/vedikajain2004/ldls-laptop/rl-rep1/data/tiny/r2/prepass_r2.pt)

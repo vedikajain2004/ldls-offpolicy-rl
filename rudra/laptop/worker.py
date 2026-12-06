@@ -250,10 +250,64 @@ def plan() -> list:
                   cmd=f"{PY} scripts/manifest.py", check=f"{RES}/manifest.json"))
     for k in REPS:
         T += rep_plan(k)
+    if os.environ.get("NOSWAP", "1") != "0":
+        T += noswap_plan(T)
     for t in T:
         t.setdefault("deps", [])
         t.setdefault("env", {})
         t.setdefault("slots", SLOTS if t["kind"] == "async" else 0)
+    return T
+
+
+# the main run's sampling runs whose .run.json says the system swapped (under the first 7.6 GB WSL memory limit;
+# nothing swapped after it was raised to 11 GB, the replicates included): rerun with the same command, checked token
+# for token against the first run (scripts/rerun_swapped.py, README: swap reruns)
+SWAPPED_EVALS = ["base", "dpo-r1", "pg-r1", "naive-r1", "pg-r2", "dpo-r3", "pg-r3", "kto-r1", "kto-signal-r1",
+                 "kto-pairs-r1", "sft-r1", "pgnostd-r1", "pg-r1-attn", "async-v12", "async2-v12",
+                 "pg-r1-s1", "pg-r1-s2", "naive-r1-s1", "naive-r1-s2", "base-repro", "pg-r1-repro", "dpo-r1-repro",
+                 "naive-r1-repro", "pg-r2-repro", "dpo-r2-repro", "base-twoshot"]
+SWAPPED_EVALS_3B = ["base", "dpo-r1", "pg-r1"]
+
+
+def noswap_plan(main: list) -> list:
+    """Rerun the swapped evaluations in place (same command, environment and slots), round 0's and the two-shot
+    round 0's sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in
+    the development workspace)."""
+    by = {t["name"]: t for t in main}
+    T = []
+    for i, n in enumerate(SWAPPED_EVALS):
+        t = by[f"eval:{n}"]
+        T.append(dict(name=f"noswap.eval:{n}", kind="local", slots=t.get("slots", 1), env=dict(t.get("env", {})),
+                      prio=60 + i * 0.01,
+                      cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}", check=f"{RES}/rerun/eval-{n}.json"))
+    for i, n in enumerate(SWAPPED_EVALS_3B):
+        t = by[f"eval:3b-{n}"]
+        T.append(dict(name=f"noswap.eval:3b-{n}", kind="local", slots=t.get("slots", SLOTS), env=dict(t.get("env", {})),
+                      prio=61 + i * 0.01,
+                      cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}",
+                      check=f"{RES}/3b/rerun/eval-{n}.json"))
+    for name, src, env in (("r0", "data/r0", {}), ("r0-twoshot", "data/r0-twoshot", {"RL_FEWSHOT": "2"})):
+        new = f"{src}-rerun"
+        T.append(dict(name=f"noswap.{name}", kind="local", slots=SLOTS, env=env, prio=62,
+                      cmd=f"{PY} scripts/rerun_swapped.py --old {src}/rollouts.jsonl --new {new}/rollouts.jsonl "
+                          f"--tag {name} -- {PY} scripts/sample_shards.py --parallel 2 --threads-total {THREADS * SLOTS} "
+                          f"--split train --round 0 --grammar" + (f" --limit {LIMIT}" if LIMIT else "")
+                          + f" --out {new}/rollouts.jsonl",
+                      check=f"{RES}/rerun/{name}.json"))
+    T.append(dict(name="noswap.c1", kind="local", slots=1, prio=62,
+                  cmd=f"{PY} scripts/rerun_swapped.py --old data/c1/rollouts.jsonl --new data/c1-rerun/rollouts.jsonl "
+                      f"--tag c1 -- {PY} scripts/sample.py --split train --limit 20 --grammar "
+                      f"--out data/c1-rerun/rollouts.jsonl && "
+                      f"{PY} tests/test_c1_behavior_logprobs.py --rollouts data/c1-rerun/rollouts.jsonl",
+                  check=f"{RES}/checks/c1_behavior_logprobs_c1-rerun.json"))
+    # C2-C4 and the KTO check on the laptop (CPU): C3 and KTO compare with TRL on the tiny model
+    T.append(dict(name="noswap.checks", kind="local", slots=1, prio=59, deps=[],
+                  cmd=f"{PY} -m pip install -q trl==1.19.0 && "
+                      f"{{ [ -f models/tiny-hf/config.json ] || {PY} tests/make_tiny_model.py --out models/tiny-hf "
+                      f"--sft-steps 600; }} && "
+                      f"{PY} tests/test_c2_toy_bandit.py && {PY} tests/test_c3_dpo_reference.py && "
+                      f"{PY} tests/test_c4_onpolicy_limit.py && {PY} tests/test_kto.py",
+                  check=f"{RES}/checks/kto_reference.json"))
     return T
 
 

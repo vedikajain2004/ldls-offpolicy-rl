@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -71,6 +72,11 @@ def meminfo() -> dict:
     except OSError:
         pass
     out["pswpout"] = envutil.swap_out_pages()
+    try:                                             # when the (WSL) kernel booted: its memory limit is set then
+        btime = next(int(ln.split()[1]) for ln in open("/proc/stat") if ln.startswith("btime"))
+        out["boot_utc"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(btime))
+    except (OSError, StopIteration):
+        pass
     return out
 
 

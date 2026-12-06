@@ -259,9 +259,9 @@ def plan() -> list:
     return T
 
 
-# the main run's sampling runs whose .run.json says the system swapped (under the first 7.6 GB WSL memory limit;
-# nothing swapped after it was raised to 11 GB, the replicates included): rerun with the same command, checked token
-# for token against the first run (scripts/rerun_swapped.py, README: swap reruns)
+# the main run's sampling runs whose .run.json says the system swapped (under WSL's 7.6 GB memory limit, two samplers
+# side by side; nothing in the replicates swapped, run with more memory): rerun one at a time with the same command,
+# checked token for token against the first run (scripts/rerun_swapped.py, README: swap reruns)
 SWAPPED_EVALS = ["base", "dpo-r1", "pg-r1", "naive-r1", "pg-r2", "dpo-r3", "pg-r3", "kto-r1", "kto-signal-r1",
                  "kto-pairs-r1", "sft-r1", "pgnostd-r1", "pg-r1-attn", "async-v12", "async2-v12",
                  "pg-r1-s1", "pg-r1-s2", "naive-r1-s1", "naive-r1-s2", "base-repro", "pg-r1-repro", "dpo-r1-repro",
@@ -272,29 +272,31 @@ SWAPPED_EVALS_3B = ["base", "dpo-r1", "pg-r1"]
 def noswap_plan(main: list) -> list:
     """Rerun the swapped evaluations in place (same command and environment), round 0's and the two-shot round 0's
     sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in the
-    development workspace). One at a time (all slots), so nothing else runs beside a rerun."""
+    development workspace). The sampling reruns (noswap11.*) wait for WSL's 11 GB (gate mem:10): a first pass on
+    6 Dec ran after WSL had restarted with 7.6 GB. 1B evaluations two at a time, as in the replicates (which never
+    swapped at 11 GB); 3B, round 0 and C1 alone."""
     by = {t["name"]: t for t in main}
     T = []
     for i, n in enumerate(SWAPPED_EVALS):
         t = by[f"eval:{n}"]
-        T.append(dict(name=f"noswap.eval:{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
+        T.append(dict(name=f"noswap11.eval:{n}", kind="local", slots=1, env=dict(t.get("env", {})), gate="mem:10",
                       prio=60 + i * 0.01,
                       cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}", check=f"{RES}/rerun/eval-{n}.json"))
     for i, n in enumerate(SWAPPED_EVALS_3B):
         t = by[f"eval:3b-{n}"]
-        T.append(dict(name=f"noswap.eval:3b-{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
-                      prio=61 + i * 0.01,
+        T.append(dict(name=f"noswap11.eval:3b-{n}", kind="local", slots=SLOTS, env=dict(t.get("env", {})),
+                      gate="mem:10", prio=61 + i * 0.01,
                       cmd=f"{PY} scripts/rerun_swapped.py --eval {n} -- {t['cmd']}",
                       check=f"{RES}/3b/rerun/eval-{n}.json"))
     for name, src, env in (("r0", "data/r0", {}), ("r0-twoshot", "data/r0-twoshot", {"RL_FEWSHOT": "2"})):
         new = f"{src}-rerun"
-        T.append(dict(name=f"noswap.{name}", kind="local", slots=SLOTS, env=env, prio=62,
+        T.append(dict(name=f"noswap11.{name}", kind="local", slots=SLOTS, env=env, prio=62, gate="mem:10",
                       cmd=f"{PY} scripts/rerun_swapped.py --old {src}/rollouts.jsonl --new {new}/rollouts.jsonl "
                           f"--tag {name} -- {PY} scripts/sample_shards.py --parallel 2 --threads-total {THREADS * SLOTS} "
                           f"--split train --round 0 --grammar" + (f" --limit {LIMIT}" if LIMIT else "")
                           + f" --out {new}/rollouts.jsonl",
                       check=f"{RES}/rerun/{name}.json"))
-    T.append(dict(name="noswap.c1", kind="local", slots=SLOTS, prio=62,
+    T.append(dict(name="noswap11.c1", kind="local", slots=SLOTS, prio=62, gate="mem:10",
                   cmd=f"{PY} scripts/rerun_swapped.py --old data/c1/rollouts.jsonl --new data/c1-rerun/rollouts.jsonl "
                       f"--tag c1 -- {PY} scripts/sample.py --split train --limit 20 --grammar "
                       f"--out data/c1-rerun/rollouts.jsonl && "

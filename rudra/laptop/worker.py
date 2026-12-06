@@ -272,9 +272,10 @@ SWAPPED_EVALS_3B = ["base", "dpo-r1", "pg-r1"]
 def noswap_plan(main: list) -> list:
     """Rerun the swapped evaluations in place (same command and environment), round 0's and the two-shot round 0's
     sampling and C1's sample into new folders, and the CPU checks C2-C4 and KTO here (they first ran in the
-    development workspace). The sampling reruns (noswap11.*) wait for WSL's 11 GB (gate mem:10): a first pass on
-    6 Dec ran after WSL had restarted with 7.6 GB. 1B evaluations two at a time, as in the replicates (which never
-    swapped at 11 GB); 3B, round 0 and C1 alone."""
+    development workspace). The sampling reruns wait for WSL's 11 GB (gate mem:10): the evaluations' first pass on
+    6 Dec ran after WSL had restarted with 7.6 GB, so they are done again as noswap11.eval:* (round 0 and C1 had not
+    run yet). 1B evaluations two at a time, as in the replicates (which never swapped at 11 GB); 3B, round 0 and C1
+    alone."""
     by = {t["name"]: t for t in main}
     T = []
     for i, n in enumerate(SWAPPED_EVALS):
@@ -290,13 +291,13 @@ def noswap_plan(main: list) -> list:
                       check=f"{RES}/3b/rerun/eval-{n}.json"))
     for name, src, env in (("r0", "data/r0", {}), ("r0-twoshot", "data/r0-twoshot", {"RL_FEWSHOT": "2"})):
         new = f"{src}-rerun"
-        T.append(dict(name=f"noswap11.{name}", kind="local", slots=SLOTS, env=env, prio=62, gate="mem:10",
+        T.append(dict(name=f"noswap.{name}", kind="local", slots=SLOTS, env=env, prio=62, gate="mem:10",
                       cmd=f"{PY} scripts/rerun_swapped.py --old {src}/rollouts.jsonl --new {new}/rollouts.jsonl "
                           f"--tag {name} -- {PY} scripts/sample_shards.py --parallel 2 --threads-total {THREADS * SLOTS} "
                           f"--split train --round 0 --grammar" + (f" --limit {LIMIT}" if LIMIT else "")
                           + f" --out {new}/rollouts.jsonl",
                       check=f"{RES}/rerun/{name}.json"))
-    T.append(dict(name="noswap11.c1", kind="local", slots=SLOTS, prio=62, gate="mem:10",
+    T.append(dict(name="noswap.c1", kind="local", slots=SLOTS, prio=62, gate="mem:10",
                   cmd=f"{PY} scripts/rerun_swapped.py --old data/c1/rollouts.jsonl --new data/c1-rerun/rollouts.jsonl "
                       f"--tag c1 -- {PY} scripts/sample.py --split train --limit 20 --grammar "
                       f"--out data/c1-rerun/rollouts.jsonl && "

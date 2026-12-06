@@ -1,0 +1,13 @@
+{
+  "minutes": 5.498158431053161,
+  "steps": 212,
+  "resumed": false,
+  "kto_data": "all",
+  "completions_used": 1696,
+  "desirable": 198,
+  "undesirable": 1498,
+  "lambda_d": 7.565656565656566,
+  "lambda_u": 1.0,
+  "completions_total": 1696,
+  "peak_gpu_mem_gb": 39.643686912
+}

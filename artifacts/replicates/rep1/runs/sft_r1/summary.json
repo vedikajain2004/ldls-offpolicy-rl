@@ -1,0 +1,18 @@
+{
+ "rollouts": "data/r0/rollouts.jsonl",
+ "rows": 197,
+ "tasks_with_a_correct_completion": 81,
+ "steps": 50,
+ "passes": 2.0,
+ "lr": 0.0001,
+ "rows_per_step": 8,
+ "prompt_check": {
+  "task_id": "T01-01",
+  "prompt_tokens": 592,
+  "identical_prefix": true
+ },
+ "first_loss_line": "(RayTrainWorker pid=670114) [epoch 0][step 1] loss=0.1818 lr=2.01e-05 grad_norm=2.3954 tok/s=259 pad=39% peak_mem=10.4GiB",
+ "last_loss_line": "(RayTrainWorker pid=670114) [epoch 1][step 50] loss=0.0727 lr=0.00e+00 grad_norm=0.5581 tok/s=9919 pad=38% peak_mem=10.5GiB",
+ "minutes": 3.407263962427775,
+ "trainer": "bhaskera.launcher.train (Ray, 1 GPU, DDP)"
+}

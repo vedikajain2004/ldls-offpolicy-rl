@@ -71,6 +71,7 @@ rl/runctl.py                 time-limit control: stop in time, save, exit 99
 gpu_budget.csv               one row per GPU job segment, written automatically (failed ones too; rows st-* are this
                              run, the others belong to the superseded first run)
 artifacts/final/             this run's results, statistics, run logs, rollouts and held-out completions (§7a)
+artifacts/replicates/        the two extra runs (rep1, rep2): results, statistics, run logs, rollouts (gzip) (§7b)
 artifacts/models/            BUILD_INFO of the GGUFs (sha256 of the HF files, the BF16 and the Q4_K_M)
 ```
 
@@ -160,6 +161,10 @@ accuracy, day-1 checks) followed until 21:50. GPU use (`gpu_budget.csv`, rows `s
 | r3 | 10 | c5_3b / c5_3bq / c5_3bb | 4 / 5 / 5 |
 | | | **total** | **145 in 14 jobs** |
 
+The two replicates (§7b) used 116 A100-minutes each, in 9 jobs each (r1 6, r1b 11–12, r1x 13–14, r2 8–9, r2b 6,
+r3 10, 3b 13, async2 22–23, async 25; rows `st-<stage>-rep1`, `-rep2`), all of them right the first time: **377
+A100-minutes in 32 jobs** in all.
+
 **Results to GitHub, and cleaning up.** The worker's export folder is the source of `artifacts/final/` (results,
 statistics, run logs, the rollouts of rounds 0–2 and of 3B round 0, the held-out completions of the eight main
 models). After the submission: `bash rudra/cleanup.sh all --yes` on Rudra; the first run's outputs are in
@@ -203,9 +208,10 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | bonus: async | `data/async{,2}/log.jsonl` | `fig_async_lag_ess.png`, `analysis.json:bonus_async` |
 
 ## 7a. Results (Llama-3.2-1B; 3B in §8.3)
-All numbers below come from `artifacts/final/` (figures: `RL_OUTPUT_ROOT=artifacts/final python
-analysis/report_figures.py`, which writes `artifacts/final/results/plots/` and `analysis.json`; then
-`analysis/paper_figures.py` for the report's figures and table).
+All numbers below are run 0's (the main run) and come from `artifacts/final/` (figures: `RL_OUTPUT_ROOT=artifacts/final
+python analysis/report_figures.py`, which writes `artifacts/final/results/plots/` and `analysis.json`; then
+`analysis/paper_figures.py` for the report's figures and table). One run is one draw: §7b gives the same numbers as the
+mean of three runs of the whole pipeline, and says which comparisons hold in all three.
 
 **Rounds** (train split, 212 tasks × G = 8, temperature 1, grammar on), each sampled on the laptop by the previous
 round's B2 policy:
@@ -273,18 +279,99 @@ DPO. **Q4 architecture:** §9 finding 10 and the LoRA-target ablation above (all
 40.1 GB peak, 1.22 min for 40 steps; q,k,v,o: 3.4 M, 30.3 GB, 0.92 min). **Q5:** std-normalisation changes nothing
 measurable.
 
+## 7b. Three runs of the pipeline (replicates)
+Run 0 is the main run (§7a); runs 1 and 2 repeat everything from training data sampled with other seeds (§3;
+`artifacts/replicates/rep1`, `rep2`): rounds 1–3 with every variant and ablation, the 3B bonus and both async runs.
+Not repeated: the base model's evaluation (identical in every run), the training-seed runs of round 1 (run 0 has them),
+the checks and the benchmarks. The tables come from
+
+```bash
+python analysis/replicates.py --rep artifacts/final --rep artifacts/replicates/rep1 --rep artifacts/replicates/rep2
+```
+
+(`artifacts/final/results/replicates.json` and `replicates.md`). Each cell: mean (run 0 / 1 / 2) [95% t interval over
+the runs, 2 degrees of freedom]; a comparison is paired over the 40 held-out tasks within each run. The report's
+Table I and Fig. 4 show the same numbers.
+
+**What holds in all three runs:** B2 above naive B2 (+0.031 to +0.041; in run 0 also in each of three training
+seeds), SFT above B2 in round 1, KTO on B2's data above B2, DPO above B2 after round 3, B2's gain from round 1 to
+round 3, async run 2 above B2 round 2 and above async run 1, LoRA on all seven projections above attention only
+(+0.008 to +0.020), B2 and DPO above the base model, and every off-policy diagnostic (§7a: sd of log(π_old/μ) 0.35,
+1.3–1.4% of tokens above log C, per-token ESS/N 0.94, naive B2 clipping 9–11% of tokens at step 0). **What does not:**
+DPO's lead over B2 in rounds 1 and 2, DPO against SFT, KTO against DPO on DPO's completions, and 3B DPO (0.31–0.50;
+it ties with 3B B2 on average); stale data (−0.009) and std-normalisation (+0.001) change nothing in any run.
+
+| model | pass@1 | pass@8 |
+|---|---|---|
+| base model | 0.125 (0.125) | 0.285 (0.285) |
+| DPO, round 1 | 0.238 (0.253 / 0.163 / 0.298) [0.066, 0.410] | 0.480 (0.497 / 0.445 / 0.499) [0.405, 0.555] |
+| B2, round 1 | 0.174 (0.173 / 0.169 / 0.181) [0.159, 0.190] | 0.386 (0.373 / 0.408 / 0.375) [0.336, 0.435] |
+| naive B2, round 1 | 0.138 (0.136 / 0.128 / 0.150) [0.111, 0.166] | 0.316 (0.335 / 0.288 / 0.326) [0.254, 0.379] |
+| DPO, round 2 | 0.241 (0.209 / 0.237 / 0.275) [0.159, 0.322] | 0.459 (0.447 / 0.472 / 0.458) [0.428, 0.490] |
+| B2, round 2 | 0.201 (0.216 / 0.169 / 0.217) [0.132, 0.269] | 0.447 (0.477 / 0.413 / 0.452) [0.367, 0.527] |
+| B2 round 2, no stale data | 0.210 (0.219 / 0.205 / 0.206) [0.191, 0.229] | 0.444 (0.467 / 0.447 / 0.417) [0.382, 0.506] |
+| DPO, round 3 | 0.345 (0.300 / 0.314 / 0.422) [0.180, 0.511] | 0.482 (0.475 / 0.471 / 0.500) [0.444, 0.521] |
+| B2, round 3 | 0.238 (0.234 / 0.216 / 0.264) [0.177, 0.299] | 0.467 (0.459 / 0.455 / 0.486) [0.424, 0.508] |
+| KTO, all labels | 0.275 (0.231 / 0.228 / 0.366) [0.080, 0.470] | 0.462 (0.429 / 0.459 / 0.499) [0.375, 0.549] |
+| KTO, B2's data | 0.347 (0.300 / 0.423 / 0.319) [0.182, 0.513] | 0.476 (0.459 / 0.500 / 0.469) [0.423, 0.529] |
+| KTO, DPO's data | 0.227 (0.205 / 0.183 / 0.292) [0.083, 0.370] | 0.478 (0.471 / 0.464 / 0.498) [0.433, 0.523] |
+| SFT (Bhaskera), round 0 data | 0.199 (0.205 / 0.184 / 0.208) [0.167, 0.231] | 0.403 (0.415 / 0.376 / 0.420) [0.343, 0.464] |
+| B2 without std-norm | 0.173 (0.172 / 0.169 / 0.180) [0.159, 0.187] | 0.374 (0.383 / 0.363 / 0.376) [0.348, 0.400] |
+| B2, LoRA on q,k,v,o | 0.159 (0.156 / 0.161 / 0.161) [0.153, 0.166] | 0.349 (0.348 / 0.355 / 0.345) [0.336, 0.363] |
+| async run 1 (16 steps/version) | 0.096 (0.173 / 0.041 / 0.073) [-0.076, 0.268] | 0.313 (0.462 / 0.231 / 0.247) [-0.007, 0.634] |
+| async run 2 (steps from data) | 0.314 (0.316 / 0.272 / 0.355) [0.211, 0.417] | 0.481 (0.497 / 0.456 / 0.491) [0.426, 0.537] |
+| 3B base model | 0.336 (0.336) | 0.711 (0.711) |
+| 3B DPO, round 1 | 0.386 (0.353 / 0.497 / 0.308) [0.141, 0.631] | 0.656 (0.708 / 0.639 / 0.620) [0.540, 0.771] |
+| 3B B2, round 1 | 0.385 (0.380 / 0.395 / 0.381) [0.364, 0.407] | 0.725 (0.742 / 0.770 / 0.663) [0.587, 0.863] |
+
+| comparison (b − a, paired over the 40 tasks) | mean (per replicate) [95% t interval] | b > a in |
+|---|---|---|
+| B2 − naive B2, round 1 | 0.036 (0.037 / 0.041 / 0.031) [0.025, 0.048] | 3/3 |
+| DPO − B2, round 1 | 0.064 (0.080 / -0.006 / 0.117) [-0.094, 0.221] | 2/3 |
+| DPO − B2, round 2 | 0.040 (-0.006 / 0.069 / 0.058) [-0.061, 0.141] | 2/3 |
+| DPO − B2, round 3 | 0.107 (0.066 / 0.098 / 0.158) [-0.009, 0.223] | 3/3 |
+| B2 round 2 − round 1 | 0.026 (0.042 / 0.000 / 0.036) [-0.030, 0.083] | 2/3 |
+| B2 round 3 − round 1 | 0.064 (0.061 / 0.047 / 0.083) [0.019, 0.108] | 3/3 |
+| DPO round 3 − round 1 | 0.107 (0.047 / 0.152 / 0.123) [-0.027, 0.242] | 3/3 |
+| B2 round 2 with − without stale data | -0.009 (-0.003 / -0.036 / 0.011) [-0.069, 0.050] | 1/3 |
+| LoRA on all 7 projections − attention only | 0.015 (0.017 / 0.008 / 0.020) [-0.001, 0.031] | 3/3 |
+| B2 with − without std-normalisation | 0.001 (0.002 / 0.000 / 0.002) [-0.001, 0.003] | 2/3 |
+| B2 − SFT (round 1) | -0.025 (-0.031 / -0.016 / -0.027) [-0.044, -0.004] | 0/3 |
+| DPO − SFT (round 1) | 0.039 (0.048 / -0.022 / 0.091) [-0.102, 0.180] | 2/3 |
+| KTO − DPO on DPO's completions | -0.011 (-0.048 / 0.020 / -0.006) [-0.098, 0.075] | 1/3 |
+| KTO on B2's data − B2 | 0.173 (0.127 / 0.255 / 0.138) [-0.004, 0.349] | 3/3 |
+| KTO on B2's data − KTO on all labels | 0.072 (0.069 / 0.195 / -0.047) [-0.229, 0.373] | 2/3 |
+| async run 2 − B2 round 2 | 0.114 (0.100 / 0.103 / 0.138) [0.062, 0.165] | 3/3 |
+| async run 2 − async run 1 | 0.218 (0.142 / 0.231 / 0.281) [0.043, 0.393] | 3/3 |
+| B2 round 1 − base | 0.050 (0.048 / 0.044 / 0.056) [0.034, 0.065] | 3/3 |
+| DPO round 1 − base | 0.113 (0.128 / 0.037 / 0.173) [-0.059, 0.285] | 3/3 |
+| 3B: B2 − DPO | -0.001 (0.027 / -0.102 / 0.073) [-0.226, 0.225] | 2/3 |
+| 3B: B2 − base | 0.050 (0.044 / 0.059 / 0.045) [0.028, 0.071] | 3/3 |
+| 3B: DPO − base | 0.050 (0.017 / 0.161 / -0.028) [-0.195, 0.295] | 2/3 |
+
+| round | mean train reward | zero-variance groups | groups with signal | DPO pairs |
+|---|---|---|---|---|
+| r0 | 0.113 (0.105 / 0.116 / 0.117) [0.097, 0.129] | 0.621 (0.637 / 0.623 / 0.604) [0.580, 0.662] | 80.3 (77 / 80 / 84) | 97.3 (88 / 106 / 98) |
+| r1 | 0.215 (0.213 / 0.223 / 0.210) [0.199, 0.232] | 0.491 (0.472 / 0.524 / 0.476) [0.419, 0.562] | 108.0 (112 / 101 / 111) | 146.7 (151 / 133 / 156) |
+| r2 | 0.263 (0.264 / 0.262 / 0.262) [0.260, 0.266] | 0.443 (0.453 / 0.439 / 0.439) [0.423, 0.464] | 118.0 (116 / 119 / 119) | 158.7 (160 / 157 / 159) |
+| 3b/r0 | 0.418 (0.421 / 0.414 / 0.419) [0.410, 0.427] | 0.327 (0.269 / 0.358 / 0.354) [0.202, 0.452] | 142.7 (155 / 136 / 137) | 196.7 (212 / 189 / 189) |
+
 ## 8. Bonus (all four)
 All four ran in the same setup: the laptop sampled and evaluated, Rudra's GPU trained (§3).
 
 ### 8.1 A third round, and held-out pass@1 against round
-Round 3 trains on round 2 (sampled by B2-r2) from B2-r2: DPO 0.300, B2 0.234 (`fig_pass_vs_round.png`; DPO round by
-round 0.253 → 0.209 → 0.300, B2 0.173 → 0.216 → 0.234).
+Round 3 trains on round 2 (sampled by B2-r2) from B2-r2: DPO 0.300, B2 0.234 in run 0 (`fig_pass_vs_round.png`; DPO
+round by round 0.253 → 0.209 → 0.300, B2 0.173 → 0.216 → 0.234). Mean of three runs (§7b): DPO 0.238 → 0.241 →
+0.345, B2 0.174 → 0.201 → 0.238; DPO is ahead after round 3 in every run (by 0.066–0.158), and B2's round-3 gain over
+round 1 holds in every run (+0.047 to +0.083).
 
 ### 8.2 KTO on unpaired verifier labels, compared with DPO on the same rollouts
 `rl/losses.py:kto_loss` (λ_D balanced to the class sizes; `tests/test_kto.py` matches TRL's KTOTrainer within 1e-4).
 On exactly DPO's 176 completions KTO reaches 0.205 (DPO 0.253); on B2's 616 (the groups with signal) 0.300; with all
 1,696 labels it degenerates: the 1,517 failures, mostly from all-wrong groups, are pushed to β log π/π_ref ≈ −6.7 and
-18% of held-out answers run to the token limit (0.231). The data KTO is given matters more than its loss.
+18% of held-out answers run to the token limit (0.231). The data KTO is given matters more than its loss. Over three
+runs (§7b): KTO on DPO's completions 0.227 against DPO's 0.238 (ahead in one run of three: no difference), on B2's
+data 0.347, above B2 in every run (by 0.13–0.26), and with all labels 0.275 with 10–47% of answers cut.
 
 ### 8.3 Llama-3.2-3B-Instruct with QLoRA, within the same GPU budget
 Meta's 3B (revision 0cb88a4), downloaded on both machines with `rudra/get_3b.sh`. The laptop built the Q4_K_M GGUF
@@ -299,7 +386,10 @@ laptop, HF side in fp32 on the GPU): 7/20 identical greedy outputs on the 4-bit 
 correlation 0.81), 17/20 on Q8_0 (16/20 without; the differences start at ties of at most 0.11 nats; correlation
 0.96) and 20/20 on BF16 (correlation 0.997, perplexity 1.552 in both engines). The day-1 checks pass for 3B too (HF
 forward in bf16, the laptop's 7.6 GB being too small for fp32).
-`artifacts/final/results/compare_1b_3b.md` puts 1B and 3B side by side.
+`artifacts/final/results/compare_1b_3b.md` puts 1B and 3B side by side. Over three runs (§7b): round 0 has mean
+reward 0.41–0.42 and 27–36% zero-variance groups; B2 reaches 0.385 (0.380 / 0.395 / 0.381), above the base in every
+run; DPO 0.386 (0.353 / 0.497 / 0.308), above the base in two runs of three: on average 3B DPO and B2 tie
+(B2 − DPO −0.001, B2 ahead in two runs).
 
 ### 8.4 An asynchronous loop: the laptop samples while the GPU trains
 `scripts/async_sampler.py` samples chunks of tasks with the newest policy version it has; `rl/async_train.py` trains
@@ -308,8 +398,10 @@ chunks up and versions down through the helper every minute or two (push → `gp
 Run 1 (8-task chunks, a fixed 16 B2 steps per version, 192 steps in all): mean lag 3.4, per-token mean w falls from
 0.985 at lag 0 to 0.82 at lag 6, and the late versions degenerate (chunk reward 0.02 with 41% of answers cut at
 version 10); held-out 0.173 with 34% cut. Run 2 (16-task chunks, steps per version from the new data, 54 steps in
-all): mean lag 2.6, mean w ≥ 0.979 at every lag, held-out **0.316**, the best single model here. In an asynchronous
-loop the update budget must follow the data.
+all): mean lag 2.6, mean w ≥ 0.979 at every lag, held-out **0.316**, the best single model of run 0. In an
+asynchronous loop the update budget must follow the data. Both settings behave the same in all three runs (§7b): run 1
+degenerates every time (mean w 0.82–0.86 at lag 6, 19–34% of held-out answers cut, pass@1 0.04–0.17); run 2 (51–54
+steps) reaches 0.314 (0.316 / 0.272 / 0.355), above B2 round 2 in every run (by 0.10–0.14).
 
 ## 9. Findings while building and running it (1–7: tiny-model smoke tests; 8–11: the real model)
 1. **llama.cpp's log-probs depend on how a token was batched, unless FA is off and the KV cache is f32.**
@@ -398,6 +490,18 @@ loop the update budget must follow the data.
    correlation 0.998, engine gap 0.004 nats/token, perplexity on the gold answers 1.638 in both engines. So path A
    is the right conversion, and "greedy agreement" between a 4-bit sampler and a bf16 trainer measures
    quantisation, not the adapter.
+12. **One run of the pipeline is one draw, and a different CPU makes a different draw.** The first run (Rudra's
+   AVX-512 nodes, 12 threads) and this one (the laptop, AVX2 with VNNI, 8 threads) used the same seeds, but only 24%
+   of their 1,696 round-0 completions are identical, and half of them part by token 13 (|Δ log μ| on the shared
+   prefixes: median 7e-4, max 0.86): a different summation order flips one token and the completion goes elsewhere.
+   With one training run on 90–200 preference pairs, held-out gaps of 0.05–0.1 between DPO, KTO and SFT came and went
+   between the two runs. Hence the replicates (§3, §7b): the whole pipeline three times from different sampler seeds.
+13. **`str.splitlines()` is not a JSONL reader.** It also splits at U+2028/U+2029/U+0085, and a degenerate model
+   wrote U+2028 inside an SQL answer (replicate 2, async run 1's held-out evaluation): the part file was cut there
+   and the evaluation stopped with a missing task. `scripts/sample.py` and `lab/tools/_common.py` now split on
+   "\n" only; no earlier output was affected, since such a row stops the run rather than being dropped, and the
+   rerun (resumed: the sampler's random streams are per task and completion) reproduced the first attempt's
+   completions token for token.
 
 ## 10. Troubleshooting
 | Symptom | Fix |

@@ -1,0 +1,47 @@
+{
+ "iteration": 27,
+ "version_in": 6,
+ "version_out": 7,
+ "time": "2026-12-06T05:50:33",
+ "created": 1796516433.3485742,
+ "chunks": 4,
+ "new_chunks": 1,
+ "completions": 512,
+ "groups_with_signal": 25,
+ "new_groups_with_signal": 4,
+ "steps": 2,
+ "iteration_sec": 19.228315353393555,
+ "lag": {
+  "2": {
+   "completions": 128,
+   "ess_frac_sequence": 0.31348565473704837,
+   "per_token_mean_w": 0.9868230444636147,
+   "per_token_trunc_frac": 0.01444669170759896,
+   "mean_age_min": 0.8511980484550198
+  },
+  "3": {
+   "completions": 128,
+   "ess_frac_sequence": 0.123067871601569,
+   "per_token_mean_w": 0.9921143046208797,
+   "per_token_trunc_frac": 0.016435081428357985,
+   "mean_age_min": 2.5213157746940853
+  },
+  "4": {
+   "completions": 256,
+   "ess_frac_sequence": 0.016126847200109273,
+   "per_token_mean_w": 0.9839088384900557,
+   "per_token_trunc_frac": 0.015681709237827843,
+   "mean_age_min": 5.046474004226426
+  }
+ },
+ "mean_lag": 3.25,
+ "train": {
+  "pg_loss": 0.01109207421541214,
+  "kl": 0.08451424539089203,
+  "clip_frac": 0.0013623978201634877,
+  "outside_trust_frac": 0.0022394779618996386,
+  "mean_w": 0.9955898821353912,
+  "trunc_frac": 0.016260868783955225,
+  "ratio_mean": 0.9992663413286209
+ }
+}

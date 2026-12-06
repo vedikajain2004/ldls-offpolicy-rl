@@ -1,0 +1,40 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 818545
+SLURM_JOB_NAME = rl-st-async-rep2
+SLURM_JOB_NODELIST = rpgpu005
+SLURM_JOB_USER = ldls-iiitd
+SLURM_JOB_UID = 52385
+SLURM_JOB_PARTITION = gpu
+SLURM_TASK_PID = 696352
+SLURM_SUBMIT_DIR = /scratch/ldls-iiitd/ldls2026/group_1/rl-rep2
+SLURM_CPUS_ON_NODE = 8
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 696352
+==========================================
+[env] python 3.12.16, torch 2.6.0+cu124, transformers 5.11.0, peft 0.22.0, accelerate 1.16.0, bitsandbytes 0.48.2, bhaskera ok
+== job 818545 on rpgpu005 (restart 0): st-async-rep2 (gpu), segment 1, step 1/2
+== deadline 2026-12-06 08:30:30 (squeue time left: 37:53)
+NVIDIA A100 80GB PCIe, 81920 MiB
+NVIDIA A100 80GB PCIe, 81920 MiB
++ bash -c 'export RL_TINY=1 CUDA_VISIBLE_DEVICES=; python -m rl.async_train --root data/async --target-versions 12 --export-gguf --dry-run'
+async trainer: start at version 0, backend bhaskera, device cpu
+dry run: would publish data/async/policies/v1 {"completions": 256, "mean_lag": 0.0, "steps": 2}
+{"final_version": 0, "minutes": 0.5207359353701274}
++ python -m rl.async_train --root data/async --target-versions 12 --export-gguf
+async trainer: start at version 0, backend bhaskera, device cuda
+v0->v1: 320 completions from 5 chunks, mean lag 0.00, ESS/N by lag 0:0.01
+v1->v2: 384 completions from 6 chunks, mean lag 1.00, ESS/N by lag 1:0.01
+v2->v3: 448 completions from 7 chunks, mean lag 2.00, ESS/N by lag 2:0.01
+v3->v4: 512 completions from 8 chunks, mean lag 3.00, ESS/N by lag 3:0.00
+v4->v5: 512 completions from 8 chunks, mean lag 3.75, ESS/N by lag 2:0.03, 4:0.00
+v5->v6: 512 completions from 8 chunks, mean lag 4.38, ESS/N by lag 2:0.03, 3:0.03, 5:0.00
+v6->v7: 512 completions from 8 chunks, mean lag 4.88, ESS/N by lag 2:0.02, 3:0.03, 4:0.05, 6:0.00
+v7->v8: 256 completions from 4 chunks, mean lag 3.50, ESS/N by lag 2:0.16, 3:0.02, 4:0.03, 5:0.09
+v8->v9: 320 completions from 5 chunks, mean lag 4.00, ESS/N by lag 2:0.06, 3:0.12, 4:0.02, 5:0.02, 6:0.05
+v9->v10: 320 completions from 5 chunks, mean lag 3.80, ESS/N by lag 1:0.15, 3:0.02, 4:0.04, 5:0.02, 6:0.02
+v10->v11: 320 completions from 5 chunks, mean lag 3.60, ESS/N by lag 1:0.08, 2:0.08, 4:0.02, 5:0.02, 6:0.02
+v11->v12: 320 completions from 5 chunks, mean lag 3.40, ESS/N by lag 1:0.08, 2:0.03, 3:0.05, 5:0.02, 6:0.02
+{"final_version": 12, "minutes": 22.154897518952687}
+== exit 0 after 24 min

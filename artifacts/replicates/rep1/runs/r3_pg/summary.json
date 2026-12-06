@@ -1,0 +1,11 @@
+{
+  "minutes": 2.978932511806488,
+  "steps": 110,
+  "resumed": false,
+  "groups_with_signal": 220,
+  "completions_used": 1760,
+  "stale_completions_used": 808,
+  "groups_total": 424,
+  "completions_total": 3392,
+  "peak_gpu_mem_gb": 40.08930304
+}

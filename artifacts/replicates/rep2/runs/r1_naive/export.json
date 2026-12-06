@@ -1,0 +1,6 @@
+{
+  "path": "A: convert_lora_to_gguf + --lora on Q4_K_M base",
+  "adapter_gguf": "runs/r1_naive/adapter.gguf",
+  "sha256": "65d0d05cf401e5fab5e781628ca2b9ee7ddd040e24ec2f80cab789db856ecd01",
+  "base_gguf": "/scratch/ldls-iiitd/ldls2026/group_1/rl-rep2/models/gguf/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+}

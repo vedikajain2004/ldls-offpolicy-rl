@@ -1,0 +1,9 @@
+{
+  "minutes": 0.6621563156445821,
+  "steps": 40,
+  "resumed": false,
+  "pairs": 159,
+  "completions_used": 318,
+  "dpo_reference": "init adapter (round-1 policy)",
+  "peak_gpu_mem_gb": 35.054270464
+}

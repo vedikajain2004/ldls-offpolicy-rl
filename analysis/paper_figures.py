@@ -9,8 +9,9 @@ Same sources as analysis/report_figures.py (run that first: it writes results/an
 Fig. 1 sampler: rollouts/hour by configuration; decode throughput and gain against G (family question)
 Fig. 2 off-policyness: log(pi_old/mu) at round 0; ESS of stale and fresh data; asynchronous lag
 Fig. 3 training curves: DPO loss, margin, accuracy; B2 clip fraction, mean w_t, KL
-Fig. 4 results: train reward and zero-variance per round; held-out pass@1 against round; ablations
-Table: held-out pass@1 / pass@8 (report/tables/heldout.tex)
+Fig. 4 results: train reward and zero-variance per round; held-out pass@1 against round; ablations (all three
+      as the mean of the runs in results/replicates.json, with each run shown; analysis/replicates.py)
+Table: held-out pass@1 (mean of the runs, and run 0 with its interval), pass@8 (report/tables/heldout.tex)
 """
 from __future__ import annotations
 
@@ -40,6 +41,16 @@ if SLIDES:
                          "ytick.labelsize": 8.5, "legend.fontsize": 8, "lines.linewidth": 1.6, "savefig.dpi": 220})
 S, TEXT, TEXT2, NEUTRAL = rf.SLOTS, rf.TEXT, rf.TEXT2, rf.NEUTRAL
 AN = json.loads((config.RESULTS_DIR / "analysis.json").read_text())
+# three runs of the pipeline (analysis/replicates.py): run 0 is this folder, runs 1 and 2 the replicates
+_REPF = config.RESULTS_DIR / "replicates.json"
+REP = json.loads(_REPF.read_text()) if _REPF.exists() else None
+NREP = len(REP["replicates"]) if REP else 1
+
+
+def rep_model(name: str, k: str = "pass@1", sub: str = "1b") -> dict | None:
+    """{'mean', 'values', 'min', 'max', 'ci95'} of a model over the runs, or None."""
+    m = (REP or {}).get(sub, {}).get("models", {}).get(name)
+    return m[k] if m and "mean" in m[k] else None
 
 
 def save(fig, name):
@@ -221,88 +232,113 @@ def _evals():
 
 
 def fig_results():
-    res = _evals()
+    """Fig. 4 from the three runs: each run a small dot, the mean a bar or a large marker (run 0 alone without
+    results/replicates.json)."""
     hb = AN["heldout"]
     fig, axs = plt.subplots(1, 3, figsize=(FULL, 1.95 * HS), gridspec_kw={"width_ratios": [0.8, 1.15, 1.25]})
+    rng = np.random.default_rng(0)
     ax = axs[0]
-    rounds = AN["rounds"]
-    keys = sorted(rounds)
+    rounds = (REP or {}).get("rounds") or {k: {kk: {"mean": v[kk], "values": [v[kk]]} for kk in ("mean_train_reward",
+                                                                                                "zero_variance_fraction")}
+                                           for k, v in AN["rounds"].items()}
+    keys = [k for k in ("r0", "r1", "r2") if k in rounds]
     x = np.arange(len(keys))
-    ax.bar(x - 0.2, [rounds[k]["mean_train_reward"] for k in keys], 0.38, color=S[1], label="mean train reward")
-    ax.bar(x + 0.2, [rounds[k]["zero_variance_fraction"] for k in keys], 0.38, color=NEUTRAL, label="zero-variance groups")
-    for i, k in enumerate(keys):
-        ax.text(i - 0.2, rounds[k]["mean_train_reward"] + 0.01, f"{rounds[k]['mean_train_reward']:.2f}", ha="center", fontsize=5.3 * FS)
-        ax.text(i + 0.2, rounds[k]["zero_variance_fraction"] + 0.01, f"{rounds[k]['zero_variance_fraction']:.2f}", ha="center", fontsize=5.3 * FS)
+    for off, kk, c, lab in ((-0.2, "mean_train_reward", S[1], "mean train reward"),
+                            (0.2, "zero_variance_fraction", NEUTRAL, "zero-variance groups")):
+        means = [rounds[k][kk]["mean"] for k in keys]
+        ax.bar(x + off, means, 0.38, color=c, alpha=0.55, label=lab)
+        for i, k in enumerate(keys):
+            vals = [v for v in rounds[k][kk]["values"] if v is not None]
+            ax.plot(np.full(len(vals), i + off) + rng.uniform(-0.07, 0.07, len(vals)), vals, "o", ms=2.8, color=c,
+                    mec="white", mew=0.3, zorder=3)
+            ax.text(i + off, max(vals) + 0.015, f"{means[i]:.2f}", ha="center", fontsize=5.6 * FS, color=TEXT)
     ax.set_xticks(x, [f"{k[1]}\n{'base' if k == 'r0' else 'B2-r' + k[1]}" for k in keys])
     ax.set_xlabel("round (sampled by)")
     ax.set_ylim(0, 1.0)
     ax.set_yticks([0, 0.2, 0.4, 0.6])
     ax.legend(frameon=False, loc="upper right", fontsize=5.6 * FS)
     ax.grid(axis="x", visible=False)
-    panel(ax, "a", "Rollouts per round")
+    panel(ax, "a", f"Rollouts per round ({NREP} runs)")
+
     ax = axs[1]
-    for meth, c in (("dpo", S[0]), ("pg", S[1])):
+    def stat(n):                                   # mean and per-run values of a held-out pass@1
+        r = rep_model(n)
+        if r:
+            return r["mean"], [v for v in r["values"] if v is not None]
+        return (hb[n]["pass@1"], [hb[n]["pass@1"]]) if n in hb else (None, [])
+    for meth, c, dx in (("dpo", S[0], -0.05), ("pg", S[1], 0.05)):
         names = ["base"] + [f"{meth}-r{i}" for i in (1, 2, 3)]
-        xs = [i for i, n in enumerate(names) if n in hb]
-        ys = [hb[names[i]]["pass@1"] for i in xs]
-        lo = [hb[names[i]]["pass@1"] - hb[names[i]]["pass@1_ci95"][0] for i in xs]
-        hi = [hb[names[i]]["pass@1_ci95"][1] - hb[names[i]]["pass@1"] for i in xs]
-        ax.errorbar(np.array(xs) + (0.04 if meth == "pg" else -0.04), ys, yerr=[lo, hi], marker="o", ms=3, color=c, capsize=1.5,
-                    elinewidth=0.7, label="DPO" if meth == "dpo" else "B2")
-    pts = [("naive-r1", S[2], "D", "naive B2"), ("kto-signal-r1", S[3], "^", "KTO (B2's data)"),
-           ("kto-pairs-r1", S[3], "v", "KTO (DPO's data)"), ("sft-r1", S[5], "s", "SFT (Bhaskera)")]
-    for n, c, mk, lab in pts:
-        if n in hb:
-            ax.plot([1 + 0.12], [hb[n]["pass@1"]], marker=mk, ms=4, color=c, linestyle="none", label=lab)
-    if "async2-v12" in hb:
-        ax.plot([1.3], [hb["async2-v12"]["pass@1"]], marker="*", ms=6, color=S[4], linestyle="none", label="async run 2")
+        pts = [(i, *stat(n)) for i, n in enumerate(names)]
+        pts = [p_ for p_ in pts if p_[1] is not None]
+        ax.plot([p_[0] + dx for p_ in pts], [p_[1] for p_ in pts], marker="o", ms=3.2, color=c,
+                label="DPO" if meth == "dpo" else "B2", zorder=3)
+        for i, _, vals in pts:
+            if len(vals) > 1:
+                ax.plot(np.full(len(vals), i + dx), vals, "o", ms=2.8, color=c, alpha=0.6, mew=0, zorder=2)
+    extra = [("naive-r1", S[2], "D", "naive B2"), ("kto-signal-r1", S[3], "^", "KTO (B2's data)"),
+             ("kto-pairs-r1", S[3], "v", "KTO (DPO's data)"), ("sft-r1", S[5], "s", "SFT (Bhaskera)"),
+             ("async2-v12", S[4], "*", "async run 2")]
+    for k, (n, c, mk, lab) in enumerate(extra):
+        mean, vals = stat(n)
+        if mean is None:
+            continue
+        xx = 1.17 + 0.075 * k
+        ax.plot([xx], [mean], marker=mk, ms=4 if mk != "*" else 6, color=c, linestyle="none", label=lab, zorder=3)
+        if len(vals) > 1:
+            ax.plot(np.full(len(vals), xx), vals, mk, ms=2.8, color=c, alpha=0.6, mew=0, zorder=2)
     ax.set_xticks(range(4), ["base", "1", "2", "3"])
     ax.set_xlabel("round")
     ax.set_ylabel("held-out pass@1")
     ax.legend(frameon=False, loc="upper left", fontsize=5.3 * FS, ncol=2, columnspacing=0.6, handletextpad=0.3)
-    ax.set_ylim(0, 0.82)
-    panel(ax, "b", "Held-out pass@1 (95% CI over tasks)")
+    ax.set_ylim(0, 0.78)                                  # room for the legend above every run's point
+    ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4, 0.5])
+    panel(ax, "b", f"Held-out pass@1: mean and each of {NREP} runs" if REP else "Held-out pass@1")
+
     ax = axs[2]
-    ab = AN.get("ablations", {})
-    lab = {"q2_stale_data_round2": "Q2 + stale data, r2", "q4_lora_targets": "Q4 all 7 vs q,k,v,o",
-           "q5_std_norm": "Q5 std-norm", "naive_vs_b2_round1": "B2 \u2212 naive, r1",
-           "naive_vs_b2_seeds": "B2 \u2212 naive, 3 seeds", "env_change_round1": "new env., r1",
-           "env_change_round2": "new env., r2", "sft_vs_b2_round1": "B2 \u2212 SFT, r1",
-           "sft_vs_dpo_round1": "DPO \u2212 SFT, r1"}
-    keys = [k for k in lab if k in ab]
-    if "naive_vs_b2_seeds" in keys:                  # the 3-seed comparison replaces the single run
-        keys.remove("naive_vs_b2_round1")
-    for i, k in enumerate(keys):
-        o = ab[k]["pooled"] if k == "naive_vs_b2_seeds" else ab[k]
-        ax.errorbar([o["b_minus_a"]], [i], xerr=[[o["b_minus_a"] - o["ci95"][0]], [o["ci95"][1] - o["b_minus_a"]]], fmt="o",
-                    ms=3, color=S[1], ecolor=TEXT2, capsize=1.5, elinewidth=0.8)
-        ax.annotate(f"{o['b_minus_a']:+.3f}", (o["ci95"][1], i), xytext=(3, 0), textcoords="offset points", va="center",
-                    fontsize=5.8 * FS, color=TEXT)
+    comps = [("pg-r1|naive-r1", "Q1 B2 \u2212 naive B2, r1"), ("pg-r2|pg-r2-nostale", "Q2 + stale data, r2"),
+             ("dpo-r1|pg-r1", "Q3 DPO \u2212 B2, r1"), ("dpo-r1|sft-r1", "Q3 DPO \u2212 SFT, r1"),
+             ("pg-r1|sft-r1", "Q3 B2 \u2212 SFT, r1"), ("pg-r1|pg-r1-attn", "Q4 all 7 vs q,k,v,o"),
+             ("pg-r1|pgnostd-r1", "Q5 std-norm")]
+    cmp = (REP or {}).get("1b", {}).get("comparisons", {})
+    comps = [(k, lab) for k, lab in comps if k in cmp and "mean" in cmp[k]]
+    for i, (k, lab) in enumerate(comps):
+        o = cmp[k]
+        vals = [v for v in o["values"] if v is not None]
+        if "ci95" in o:
+            ax.plot(o["ci95"], [i, i], color=TEXT2, linewidth=0.8, zorder=1)
+        ax.plot(vals, np.full(len(vals), i) + rng.uniform(-0.12, 0.12, len(vals)), "o", ms=2.8, color=S[1], alpha=0.6,
+                mew=0, zorder=2)
+        ax.plot([o["mean"]], [i], "o", ms=3.6, color=S[1], zorder=3)
+        ax.annotate(f"{o['mean']:+.3f}", (max(o.get("ci95", [o["mean"]] * 2)[1], max(vals)), i), xytext=(3, 0),
+                    textcoords="offset points", va="center", fontsize=5.8 * FS, color=TEXT)
     ax.axvline(0, color=NEUTRAL, linewidth=0.8)
-    ax.xaxis.set_major_locator(plt.MultipleLocator(0.04))
+    ax.xaxis.set_major_locator(plt.MultipleLocator(0.05))
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:+.2f}" if abs(v) > 1e-9 else "0"))
-    ax.set_yticks(range(len(keys)), [lab[k] for k in keys])
+    ax.set_yticks(range(len(comps)), [lab for _, lab in comps])
     ax.invert_yaxis()
-    ax.set_xlabel("Δ held-out pass@1 (paired, 95% CI)")
+    ax.set_xlabel(f"\u0394 held-out pass@1 (paired; mean, runs, 95% t interval)")
     ax.grid(axis="y", visible=False)
-    panel(ax, "c", "Ablations")
+    panel(ax, "c", f"Ablations over {NREP} runs")
     save(fig, "fig4_results.pdf")
 
 
 # ------------------------------------------------------------------------------------------------ table
 def table_heldout():
+    """Held-out table: pass@1 as the mean of the runs (and their range), run 0 with its task interval, and the
+    runs' means of pass@8, tier 1/2 pass@1 and the share of answers cut at the token limit."""
     hb = dict(AN["heldout"], **AN.get("heldout_rerun", {}))
     rows = [("base", "base model"), ("dpo-r1", "DPO, round 1"), ("pg-r1", "B2, round 1"), ("naive-r1", "naive B2, round 1"),
             ("dpo-r2", "DPO, round 2"), ("pg-r2", "B2, round 2"), None,
             ("dpo-r3", "DPO, round 3"), ("pg-r3", "B2, round 3"), ("kto-r1", "KTO, all labels"),
-            ("kto-signal-r1", "KTO, B2's data"), ("kto-pairs-r1", "KTO, DPO's data"), ("sft-r1", "SFT (Bhaskera), round 0 data"),
-            ("pgnostd-r1", "B2 without std-norm"), None,
-            ("pg-r1-attn", "B2, LoRA on q,k,v,o"), ("pg-r1-s1", "B2, round 1, seed 1"), ("pg-r1-s2", "B2, round 1, seed 2"),
-            ("naive-r1-s1", "naive B2, round 1, seed 1"), ("naive-r1-s2", "naive B2, round 1, seed 2"),
-            ("pg-r2-nostale", "B2 round 2, no stale data"), None,
-            ("async-v12", "async run 1 (16 steps/version)"), ("async2-v12", "async run 2 (steps from data)")]
+            ("kto-signal-r1", "KTO, B2's data"), ("kto-pairs-r1", "KTO, DPO's data"), ("sft-r1", "SFT (Bhaskera)"),
+            ("pgnostd-r1", "B2 without std-norm"), ("pg-r1-attn", "B2, LoRA on q,k,v,o"),
+            ("pg-r2-nostale", "B2 r2, no stale data"), None,
+            ("async-v12", "async, fixed steps"), ("async2-v12", "async, steps from data")]
+    def m(n, k):
+        r = rep_model(n, k)
+        return r["mean"] if r else hb[n][k] if k in hb[n] else hb[n]["by_tier"][k[-1]]["pass@1"]
     lines = [r"\begin{tabular}{@{}lccccc@{}}", r"\toprule",
-             r"model & pass@1 [95\% CI] & pass@8 & tier 1 / 2 & format & cut \\", r"\midrule"]
+             rf"model & pass@1, {NREP} runs & run 0 [95\% CI] & pass@8 & tier 1 / 2 & cut \\", r"\midrule"]
     for r in rows:
         if r is None:
             lines.append(r"\midrule")
@@ -311,9 +347,11 @@ def table_heldout():
         if n not in hb:
             continue
         h = hb[n]
-        t = h["by_tier"]
-        lines.append(f"{lab} & {h['pass@1']:.3f} [{h['pass@1_ci95'][0]:.2f}, {h['pass@1_ci95'][1]:.2f}] & {h['pass@8']:.3f} & "
-                     f"{t['1']['pass@1']:.2f} / {t['2']['pass@1']:.2f} & {h['format_ok']:.2f} & {h['length_capped']:.2f} \\\\")
+        rp = rep_model(n)
+        first = (f"{rp['mean']:.3f} ({rp['min']:.2f}--{rp['max']:.2f})" if rp and rp.get("min") is not None
+                 and rp["n"] > 1 else f"{h['pass@1']:.3f}")
+        lines.append(f"{lab} & {first} & {h['pass@1']:.3f} [{h['pass@1_ci95'][0]:.2f}, {h['pass@1_ci95'][1]:.2f}] & "
+                     f"{m(n, 'pass@8'):.2f} & {m(n, 'tier1'):.2f} / {m(n, 'tier2'):.2f} & {m(n, 'length_capped'):.2f} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     TABD.mkdir(parents=True, exist_ok=True)
     (TABD / "heldout.tex").write_text("\n".join(lines) + "\n")
@@ -327,11 +365,16 @@ def fig_rounds_only():
     for meth, c, lab in (("dpo", S[0], "DPO on the B2 policy"), ("pg", S[1], "B2")):
         names = ["base"] + [f"{meth}-r{i}" for i in (1, 2, 3)]
         xs = [i for i, n in enumerate(names) if n in hb]
-        ys = [hb[names[i]]["pass@1"] for i in xs]
-        lo = [hb[names[i]]["pass@1"] - hb[names[i]]["pass@1_ci95"][0] for i in xs]
-        hi = [hb[names[i]]["pass@1_ci95"][1] - hb[names[i]]["pass@1"] for i in xs]
-        ax.errorbar(np.array(xs) + (0.04 if meth == "pg" else -0.04), ys, yerr=[lo, hi], marker="o", ms=4, color=c,
-                    capsize=2, elinewidth=0.8, label=lab)
+        ys, runs = [], []
+        for i in xs:
+            r = rep_model(names[i])
+            ys.append(r["mean"] if r else hb[names[i]]["pass@1"])
+            runs.append([v for v in r["values"] if v is not None] if r else [])
+        dx = 0.04 if meth == "pg" else -0.04
+        ax.plot(np.array(xs) + dx, ys, marker="o", ms=4, color=c, label=lab, zorder=3)
+        for i, vals in zip(xs, runs):
+            if len(vals) > 1:
+                ax.plot(np.full(len(vals), i + dx), vals, "o", ms=2.6, color=c, alpha=0.45, mew=0, zorder=2)
         ax.annotate(f"{ys[-1]:.2f}", (xs[-1], ys[-1]), xytext=(6, 0), textcoords="offset points", va="center",
                     fontsize=8 * FS, color=c)
     ax.set_xticks(range(4), ["base", "round 1", "round 2", "round 3"])

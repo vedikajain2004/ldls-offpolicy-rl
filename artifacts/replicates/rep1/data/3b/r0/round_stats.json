@@ -1,0 +1,23 @@
+{
+  "rollouts": "data/3b/r0/rollouts.jsonl",
+  "tasks": 212,
+  "G": 8,
+  "mean_train_reward": 0.41450471698113206,
+  "zero_variance_fraction": 0.3584905660377358,
+  "k_hist": {
+    "0": 53,
+    "1": 25,
+    "2": 12,
+    "3": 20,
+    "4": 26,
+    "5": 25,
+    "6": 15,
+    "7": 13,
+    "8": 23
+  },
+  "keep_tasks": 136,
+  "pairs": 189,
+  "dpo_completions_used": 378,
+  "pg_completions_used": 1088,
+  "format_ok": 0.996
+}

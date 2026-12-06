@@ -1,0 +1,6 @@
+tasks: 212   with contrast: 80   no contrast (k=0 or k=G): 132
+pairs written: 106 -> data/r0/pairs.jsonl   (dropped for length mismatch: 22)
+
+mean length in characters        chosen   rejected
+  random pairing                    121        192
+  length-matched pairing            127        132

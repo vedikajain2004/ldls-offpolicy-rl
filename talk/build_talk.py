@@ -32,6 +32,26 @@ HERE = Path(__file__).resolve().parent
 FIG = HERE / "figures"
 AN = json.loads((config.RESULTS_DIR / "analysis.json").read_text())
 HB = AN["heldout"]
+# three runs of the pipeline (analysis/replicates.py); held-out numbers on the slides are their means
+_REPF = config.RESULTS_DIR / "replicates.json"
+REP = json.loads(_REPF.read_text()) if _REPF.exists() else {}
+NREP = len(REP.get("replicates", [])) or 1
+
+
+def fm(n, d=3, sub="1b"):
+    """Mean held-out pass@1 over the runs (run 0's alone without replicates.json)."""
+    m = REP.get(sub, {}).get("models", {}).get(n, {}).get("pass@1", {})
+    if "mean" in m:
+        return f"{m['mean']:.{d}f}"
+    return f(n, d=d) if sub == "1b" else "?"
+
+
+def cmp_(b, a, sub="1b"):
+    """'+0.036 [+0.025, +0.048], 3/3 runs' for b - a over the runs, or None."""
+    o = REP.get(sub, {}).get("comparisons", {}).get(f"{b}|{a}")
+    if not o or "ci95" not in o:
+        return None
+    return f"{o['mean']:+.3f} [{o['ci95'][0]:+.2f}, {o['ci95'][1]:+.2f}], b > a in {o['positive']}/{o['n']} runs"
 BORDER = RGBColor(0xD0, 0xD5, 0xDA)
 
 
@@ -211,7 +231,8 @@ def main():
                                       MSO_THEME_COLOR.ACCENT_1, 0)], anchor=MSO_ANCHOR.MIDDLE)
     textbox(s, 0.5, 3.4, 8.4, 1.0, [(f"llama.cpp samples SQL answers on a laptop CPU; a LoRA learner on PARAM Rudra's A100s trains on them with "
                                      f"DPO and an importance-weighted clipped policy gradient (B2). Held-out pass@1: "
-                                     f"{HB['base']['pass@1']:.2f} → {HB['dpo-r3']['pass@1']:.2f} in three rounds.",
+                                     f"{fm('base', 2)} → {fm('dpo-r3', 2)} in three rounds"
+                                     + (f" (mean of {NREP} runs)." if REP else "."),
                                      18, False, MSO_THEME_COLOR.BACKGROUND_1, 0)])
     textbox(s, 0.5, 4.5, 9.0, 0.45, [(ROLES, 11, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
@@ -299,50 +320,66 @@ def main():
     sd = ab.get("naive_vs_b2_seeds")
     nv = sd["pooled"] if sd else ab.get("naive_vs_b2_round1", {})
     over = f"over {sd['seeds']} seeds " if sd else ""
+    rn = REP.get("1b", {}).get("comparisons", {}).get("pg-r1|naive-r1")
+    held = (f"held-out pass@1 {rn['mean']:.3f} below B2 over {rn['n']} runs (95% t [{rn['ci95'][0]:.3f}, "
+            f"{rn['ci95'][1]:.3f}]), B2 ahead in every run and every seed." if rn and "ci95" in rn else
+            f"{over}held-out pass@1 {nv.get('b_minus_a', 0):.3f} below B2 (95% CI [{abs(nv.get('ci95', [0, 0])[0]):.2f}, "
+            f"{nv.get('ci95', [0, 0])[1]:.2f}])" + (", B2 ahead in every seed." if sd else "."))
     caption(s, f"Naive B2 clips {100 * pg['naive-r1']['clip_frac_step0']:.0f}% of tokens at step 0 (B2: 0) and ends at "
-               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL; {over}held-out pass@1 "
-               f"{nv.get('b_minus_a', 0):.3f} below B2 (95% CI [{abs(nv.get('ci95', [0, 0])[0]):.2f}, "
-               f"{nv.get('ci95', [0, 0])[1]:.2f}])" + (", B2 ahead in every seed." if sd else "."), y=4.45, h=0.4)
+               f"{pg['naive-r1']['final_kl'] / pg['pg-r1']['final_kl']:.1f}× B2's KL (run 0); " + held, y=4.45, h=0.4)
 
     # 7 results
-    s = add_slide(prs, "CONTENT", f"Three rounds: pass@1 {f('base', d=2)} to {f('dpo-r3', d=2)}", sld,
+    s = add_slide(prs, "CONTENT", f"Three rounds: pass@1 {fm('base', 2)} to {fm('dpo-r3', 2)}", sld,
                   notes="Rounds 2 and 3: DPO is applied to the B2 policy that sampled the round. Tiers 3 and 4 stay almost "
-                        "unsolved (only B2 round 2 gets a sample right on two tier-4 tasks), so about 0.5 is the ceiling here. "
-                        "Ablations are paired over the same tasks.")
+                        "unsolved (no tier-3 solve, at most 2 of 160 tier-4 samples), so about 0.5 is the ceiling here. "
+                        "Ablations are paired over the same tasks. Every number is the mean of three runs of the whole "
+                        "pipeline from different sampler seeds; the small dots are the runs.")
     fit_picture(s, FIG / "fig4_results.png", 0.5, 1.15, 9.0, 3.1, descr="Rounds, held-out pass@1, ablations")
-    caption(s, f"B2 {f('pg-r1', d=2)} → {f('pg-r2', d=2)} → {f('pg-r3', d=2)}; DPO on the B2 policy {f('dpo-r1', d=2)} → "
-               f"{f('dpo-r2', d=2)} → {f('dpo-r3', d=2)}. The gains are on tiers 1–2.", y=4.35)
+    caption(s, f"B2 {fm('pg-r1', 2)} → {fm('pg-r2', 2)} → {fm('pg-r3', 2)}; DPO on the B2 policy {fm('dpo-r1', 2)} → "
+               f"{fm('dpo-r2', 2)} → {fm('dpo-r3', 2)}" + (f" (means of {NREP} runs)" if REP else "")
+               + ". The gains are on tiers 1–2.", y=4.35)
 
     # 8 analysis
     def pair(k):
         o = ab.get(k)
         return f"{o['b_minus_a']:+.3f} [{o['ci95'][0]:+.2f}, {o['ci95'][1]:+.2f}]" if o else "?"
+
+    def pair3(b, a, k):                      # over the runs when there are replicates, else run 0's task interval
+        o = REP.get("1b", {}).get("comparisons", {}).get(f"{b}|{a}")
+        if o and "ci95" in o:
+            return f"{o['mean']:+.3f} [{o['ci95'][0]:+.3f}, {o['ci95'][1]:+.3f}] ({o['positive']}/{o['n']} runs > 0)"
+        return pair(k)
     s = add_slide(prs, "CONTENT", "Analysis questions", sld,
                   notes=f"Q3: DPO learns from {q3d['dpo_completions_used']} completions, B2 from {q3d['pg_completions_used']}; "
                         "zero-variance groups give neither anything.")
     card(s, 0.5, 1.3, 4.4, 1.6, "Q2 Staleness", [f"Round-0 data under π₁: seq. ESS/N {q2['stale_r0_under_r1']['ess_frac_sequence']:.4f}",
-                                               f"Adding it in round 2: Δ pass@1 {pair('q2_stale_data_round2')}"], size=13, name="Q2")
+                                               f"Adding it in round 2: Δ {pair3('pg-r2', 'pg-r2-nostale', 'q2_stale_data_round2')}"],
+         size=13, name="Q2")
     card(s, 5.1, 1.3, 4.4, 1.6, "Q3 Data efficiency", [f"Round 0: DPO uses {q3d['dpo_completions_used']}, B2 "
                                                        f"{q3d['pg_completions_used']} of {q3d['completions_total']:,}",
-                                                       f"SFT (Bhaskera) on the {sft_rows} correct ones: {f('sft-r1', d=3)}, "
-                                                       f"B2 {f('pg-r1', d=3)}, DPO {f('dpo-r1', d=3)}"], size=13, name="Q3")
+                                                       f"SFT (Bhaskera) on the correct ones: {fm('sft-r1')}, "
+                                                       f"B2 {fm('pg-r1')}, DPO {fm('dpo-r1')}"], size=13, name="Q3")
     card(s, 0.5, 3.05, 4.4, 1.6, "Q4 Architecture", ["Sampler: bandwidth-bound at G = 1; batch + unified KV",
                                                      "LoRA on q,k,v,o only: 3.4 M params, 30 vs 40 GB",
-                                                     f"All 7 minus attention-only: {pair('q4_lora_targets')}"], size=13, name="Q4")
+                                                     f"All 7 − q,k,v,o: {pair3('pg-r1', 'pg-r1-attn', 'q4_lora_targets')}"],
+         size=13, name="Q4")
     card(s, 5.1, 3.05, 4.4, 1.6, "Q5 Std-normalisation", ["Dr. GRPO: no division by the group sd",
-                                                          f"With minus without: {pair('q5_std_norm')}"], size=13, name="Q5")
+                                                          f"With − without: {pair3('pg-r1', 'pgnostd-r1', 'q5_std_norm')}"],
+         size=13, name="Q5")
 
     # 9 bonus
     s = add_slide(prs, "CONTENT", "Bonus: round 3, KTO, 3B, async", sld,
                   notes="KTO's data choice matters more than its loss. The async loop needs its update budget tied to the data.")
     fit_picture(s, FIG / "fig_rounds.png", 0.5, 1.2, 4.6, 3.3, descr="Held-out pass@1 by round")
-    card(s, 5.3, 1.2, 4.2, 1.05, "KTO vs DPO", [f"DPO's data {f('kto-pairs-r1', d=2)}, B2's {f('kto-signal-r1', d=2)}; "
-                                                f"all labels degenerate"], size=12, name="KTO")
-    card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", [f"pass@1 {h3['base']['pass@1']:.2f} → {h3['dpo-r1']['pass@1']:.2f} (DPO), "
-                                                    f"{h3['pg-r1']['pass@1']:.2f} (B2)", "C5: 7/20 Q4, 17/20 Q8, 20/20 BF16"],
-         size=12, name="QLoRA")
-    card(s, 5.3, 3.5, 4.2, 1.05, "Asynchronous loop", [f"Fixed 16 steps/version: {f('async-v12', d=2)}",
-                                                       f"Steps from new data: {f('async2-v12', d=2)}"], size=12, name="Async")
+    m3 = lambda n: fm(n, 2, "3b") if REP else f"{h3[n]['pass@1']:.2f}"      # noqa: E731
+    card(s, 5.3, 1.2, 4.2, 1.05, "KTO vs DPO", [f"DPO's data {fm('kto-pairs-r1', 2)} (DPO {fm('dpo-r1', 2)}), "
+                                                f"B2's {fm('kto-signal-r1', 2)}; all labels degenerate"], size=12, name="KTO")
+    card(s, 5.3, 2.35, 4.2, 1.05, "3B with QLoRA", [f"pass@1 {m3('base')} → {m3('dpo-r1')} (DPO), {m3('pg-r1')} (B2)",
+                                                    "C5: 7/20 Q4, 17/20 Q8, 20/20 BF16"], size=12, name="QLoRA")
+    card(s, 5.3, 3.5, 4.2, 1.05, "Asynchronous loop", [f"Fixed 16 steps/version: {fm('async-v12', 2)}",
+                                                       f"Steps from new data: {fm('async2-v12', 2)}"], size=12, name="Async")
+    if REP:
+        caption(s, f"Means of {NREP} runs of the whole pipeline.", y=4.6, x=5.3, w=4.2, h=0.3)
 
     # 10 closing
     s = add_slide(prs, "CLOSING", "What we learned", sld,
@@ -351,10 +388,12 @@ def main():
                "2. A 4-bit sampler is close per token, hopeless per sequence: truncate per token.",
                "3. Apply the grammar mask on both sides of the ratio.",
                "4. DPO and KTO learn more per completion than B2 on binary rewards.",
-               "5. In an async loop the update budget must follow the data."]
+               "5. In an async loop the update budget must follow the data.",
+               "6. One run is one draw: repeat the whole pipeline before trusting a gap."]
     textbox(s, 0.5, 1.4, 9.0, 2.6, [(t, 18, False, MSO_THEME_COLOR.BACKGROUND_1, 8) for t in lessons])
     textbox(s, 0.5, 4.05, 9.0, 0.6, [("Limitations: C5 fails on the 4-bit base; 1B models almost never solve held-out tier-3/4 tasks; "
-                                      "ablations other than naive B2 are single runs; one laptop, so Part A is one machine's numbers.",
+                                      f"{NREP} runs per comparison, so gaps under about 0.05 are within their spread; one laptop, "
+                                      "so Part A is one machine's numbers.",
                                       12, False, MSO_THEME_COLOR.BACKGROUND_2, 0)])
 
     prs.save(args.out)

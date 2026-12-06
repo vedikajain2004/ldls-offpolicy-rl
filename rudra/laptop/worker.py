@@ -888,9 +888,15 @@ class Worker:
                 if all(self.st[t["name"]]["status"] in ("done", "failed") or self.blocked(t) for t in self.tasks):
                     left = [n for n, s in self.st.items() if s["status"] != "done"]
                     log("all tasks finished" + (f"; not done: {', '.join(left)}" if left else ""))
-                    self.mirror()
-                    if not left:
+                    if not left:             # last copies before stopping: the export and the logs, unthrottled
+                        self.last_export = self.last_mirror = 0
+                        self.export()
+                        self.mirror()
+                        log("everything is exported; the worker stops")
+                        self.last_mirror = 0
+                        self.mirror()
                         return
+                    self.mirror()
                 self.update()
             except Exception:  # noqa: BLE001  (keep going; the traceback goes to the log)
                 log("worker error:\n" + traceback.format_exc())

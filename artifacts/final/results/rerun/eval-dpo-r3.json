@@ -1,0 +1,28 @@
+{
+ "tag": "eval-dpo-r3",
+ "old": "data/eval/swapped/dpo-r3.jsonl",
+ "new": "data/eval/dpo-r3.jsonl",
+ "command": "python eval/evaluate.py --name dpo-r3 --lora runs/r3_dpo/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 1106.6978714466095
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 691.4049596786499
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.3,
+ "pass@1_new": 0.3,
+ "pass@8_old": 0.47544094794094793,
+ "pass@8_new": 0.47544094794094793
+}

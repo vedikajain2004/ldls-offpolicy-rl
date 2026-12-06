@@ -1,0 +1,55 @@
+{
+ "tag": "r0-twoshot",
+ "old": "data/r0-twoshot/rollouts.jsonl",
+ "new": "data/r0-twoshot-rerun/rollouts.jsonl",
+ "command": "python scripts/sample_shards.py --parallel 2 --threads-total 16 --split train --round 0 --grammar --out data/r0-twoshot-rerun/rollouts.jsonl",
+ "attempts": 1,
+ "memory": [
+  {
+   "before": {
+    "MemTotal": 10949,
+    "MemFree": 9646,
+    "MemAvailable": 10256,
+    "Cached": 581,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "after": {
+    "MemTotal": 10949,
+    "MemFree": 8749,
+    "MemAvailable": 10258,
+    "Cached": 1475,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "swap_out_pages": 0,
+   "swapped": false
+  }
+ ],
+ "old_run": {
+  "swapped": true,
+  "wall_s": 1272.7638025283813
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 1291.237185716629,
+  "swap_out_pages": 0
+ },
+ "tasks_old": 212,
+ "tasks_new": 212,
+ "tasks_common": 212,
+ "completions": 1696,
+ "identical_token_ids": 1696,
+ "identical_text": 1696,
+ "identical_logprobs": 1696,
+ "identical": true,
+ "tasks_that_differ": []
+}

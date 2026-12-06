@@ -23,8 +23,10 @@ vs DPO · Llama-3.2-3B with QLoRA · an asynchronous loop with policy lag and ES
 
 **Status (6 Dec).** Everything ran on 5 Dec in the setup above: the required part, all four bonus parts, the
 ablations (three seeds for naive B2), an SFT baseline through Bhaskera's own trainer, a reproducibility re-run, the
-two-shot calibration round, Part A and the batching sweep. Training took 145 A100-minutes in 14 GPU jobs; sampling,
-evaluation and every CPU check ran on the laptop (i7-14700HX, WSL2). Results are in §7a and §8 and in
+two-shot calibration round, Part A and the batching sweep, then (6 Dec) two more runs of the whole pipeline (§7b).
+GPU use: 377 A100-minutes in 32 jobs for the three runs (145 in 14 for run 0), plus 166 in 14 for the superseded
+first run: 543 A100-minutes (9 h 03 min) in all, above the course's suggested five A100-hours. Sampling, evaluation
+and the CPU checks ran on the laptop (i7-14700HX, WSL2). Results are in §7a and §8 and in
 `artifacts/final/`; the report is `report/report.pdf` (source `report/report.tex`) and the talk `talk/talk.pptx`.
 The weights are Meta's official files (1B revision 9213176, 3B 0cb88a4); the laptop rebuilt the GGUFs from them
 byte-identically. A first run (2–5 Dec) sampled and evaluated on Rudra's CPU nodes; after the instructor ruled that
@@ -90,6 +92,7 @@ artifacts/models/            BUILD_INFO of the GGUFs (sha256 of the HF files, th
 | LoRA | r=16, α=32 on q,k,v,o,gate,up,down; **bf16 base, not NF4** (1B) | π_ref is then exactly the bf16 model; NF4 would add a third policy to the gap. The 3B bonus uses QLoRA |
 | B2 | ε=0.2, C=2, β=0.02, 2 passes, group-normalised A (population std), token-level normalisation over the step | the brief's defaults; `--no-std-norm` = Dr. GRPO ablation |
 | DPO | β=0.1, pairs from `mine_pairs.py` (length-matched) **joined back to the stored token ids** | DPO trains on exactly the tokens μ produced, never on re-tokenised text |
+| Round-1 sampler | **B2-r1 in every run**, fixed in advance | the laptop starts sampling round 1 as soon as B2-r1 is exported, before DPO-r1 is trained or evaluated, and one sampling lineage keeps the three runs comparable and the off-policy analysis (Q1, Q2) on the loss it is about. This departs from the brief's "better round-1 policy": by held-out pass@1 DPO-r1 was better in two of the three runs (§7b) |
 | Round 2 | both runs start from the round-1 policy that sampled round 1; DPO reference = that policy (`--dpo-ref init`); B2 KL reference = base | iterative DPO anchored at the data-generating policy; B2's π_old is the new policy, stale round-0 data reweighted to it |
 | Verifier | Lec27 reference (`lab/solutions/sql_env.py`) | passes all 21 `verifier_tests.txt`; set `RL_VERIFIER=path/to/my_env.py` to use your own Lec27 verifier |
 
@@ -147,6 +150,23 @@ evaluation (identical), the training-seed runs of round 1 (replicate 0 has them)
 GPU jobs are named `st-<stage>-rep<k>` and recorded in `rl-final/gpu_budget.csv`; the laptop task names start with
 `rep<k>.`, and their outputs are exported to `ldls\laptop-run\export\rep<k>\`.
 
+**Swap reruns.** A sampling run whose `.run.json` says `"swapped": true` (the system wrote pages to swap while it ran)
+has invalid timings by the project's rule and is rerun. In run 0, 29 held-out evaluations (26 of 1B, all 3 of 3B),
+the round-0 sampling (zero-shot and two-shot) and C1's sample swapped. All of them ran on 5 Dec under WSL's 7.6 GB
+memory limit, two samplers side by side. Part A, run alone under the same limit, did not swap, and nothing in the
+replicates did: they ran with WSL at 11 GB (5 Dec 18:00 UTC until WSL restarted on 6 Dec). On 6 Dec each was rerun on
+the laptop with the same command, one at a time (`scripts/rerun_swapped.py`, worker tasks `noswap.*` and
+`noswap11.*`): the 26 1B evaluations under 7.6 GB (WSL had restarted with its old limit), where none swapped, and the
+3B evaluations (about 4 GB per process, which still swapped at 7.6 GB), round 0 and C1's sample under 11 GB, where
+none swapped either, each on its first attempt. The newer records give memory and swap-outs per attempt and when WSL
+booted. Every rerun reproduced the first run's completions token for token, with the same log μ, so no number changed
+(`results/rerun/*.json`, `results/3b/rerun/*.json`: tasks, identical token ids / text / log μ, both runs' swap flags
+and wall times, both pass@1). That is what the sampler guarantees: one random stream per (seed, task, completion), and
+numerics that do not depend on the thread count (C1); C1 itself passes again on its rerun sample (24 replayed
+completions, 1,347 tokens, max |Δ| = 0). The evaluations in `artifacts/final` are the reruns (the first runs'
+`.run.json` are in `data/eval/swapped/` and `data/3b/eval/swapped/`); round 0's training data is unchanged (its
+reruns, `data/r0-rerun` and `data/r0-twoshot-rerun`, are identical).
+
 **This run (5 Dec, IST).** Round 0 was sampled 11:13–11:37; round 1 trained on the GPU by 11:48 and was sampled
 11:48–12:10; round 2 12:26–12:47; round 3 was trained by 13:00. The evaluations, both async runs (13:42–15:09), the 3B
 bonus (17:12–19:20, after the downloads) and the quiet-machine measurements (Part A, the batching sweep, engine
@@ -163,7 +183,9 @@ accuracy, day-1 checks) followed until 21:50. GPU use (`gpu_budget.csv`, rows `s
 
 The two replicates (§7b) used 116 A100-minutes each, in 9 jobs each (r1 6, r1b 11–12, r1x 13–14, r2 8–9, r2b 6,
 r3 10, 3b 13, async2 22–23, async 25; rows `st-<stage>-rep1`, `-rep2`), all of them right the first time: **377
-A100-minutes in 32 jobs** in all.
+A100-minutes in 32 jobs** for the three runs. With the superseded first run's 166 A100-minutes in 14 jobs (the rows
+without `st-`), the project's GPU ledger `gpu_budget.csv` comes to **543 A100-minutes (9 h 03 min) in 46 jobs**,
+above the course's suggested five A100-hours per team.
 
 **Results to GitHub, and cleaning up.** The worker's export folder is the source of `artifacts/final/` (results,
 statistics, run logs, the rollouts of rounds 0–2 and of 3B round 0, the held-out completions of the eight main
@@ -193,6 +215,14 @@ LoRA + sha256, llama.cpp commit, HF revision, chat date, shard), `prompt_ids`, `
 | C4 | `tests/test_c4_onpolicy_limit.py` | with μ = π_old = π_θ, B2's gradient equals REINFORCE-with-baseline (also: micro-batching = full batch) |
 | C5 | `tests/test_c5_roundtrip.py` | greedy agreement on 20 prompts, the adapter's per-token effect in both engines, a no-adapter control, perplexity of each on the held-out gold answers; `--base-gguf bf16` repeats it on an unquantised base (finding 11). The HF side is one teacher-forced pass over llama.cpp's greedy output (same agreement numbers as a second generation, checked: 0.65 / 0.84 both ways on the tiny model); `--stage llama` / `--stage hf` split it so the 3B HF side can run on Rudra |
 | KTO (bonus) | `tests/test_kto.py` | loss = mean(λ)/2 at π = π_ref; bandit prefers the best action; equals TRL KTOTrainer within 1e-4 |
+
+**Where they ran.** Day 1, C1 and C5's llama.cpp side on the laptop; C5's Hugging Face side on Rudra's GPU; C2, C3, C4
+and the KTO check on the laptop's CPU as well (6 Dec, worker task `noswap.checks`, TRL 1.19.0; C3 and KTO on the tiny
+model `models/tiny-hf`, built there by `tests/make_tiny_model.py`). Their records carry `"host": "vedika"`:
+`results/checks/c2_toy_bandit.json`, `c4_onpolicy_limit.json`, `results/tiny/checks/c3_dpo_reference.json`,
+`kto_reference.json` (C2: B2 reaches π(best) 0.99, naive B2 0.28; C3 within 1.2e-7 of TRL; C4 max |Δ| = 0; KTO within
+6e-8 of TRL). These four had first been run in the development workspace (a cloud VM); the laptop's records replace
+those.
 
 ## 7. Where each analysis question is answered
 | Question | Inputs | Output |

@@ -218,6 +218,8 @@ def main():
     # this run's GPU jobs (the GPU stages, purpose st-*); the earlier run's rows stay in the file but are not this run
     gpu_rows = [r for r in csv.DictReader(open(config.OUTPUT_ROOT / "gpu_budget.csv")) if r["purpose"].startswith("st-")]
     gpu_min = sum(int(r["minutes"]) for r in gpu_rows)
+    all_rows = list(csv.DictReader(open(config.OUTPUT_ROOT / "gpu_budget.csv")))      # with the superseded first run
+    all_min = sum(int(r["minutes"]) for r in all_rows)
     an3 = json.loads((config.OUTPUT_ROOT / "results" / "3b" / "analysis.json").read_text())
     h3 = an3.get("heldout", {})
     q3d = AN["q3_data_efficiency"]["r0"]
@@ -240,7 +242,9 @@ def main():
     s = add_slide(prs, "CONTENT", "Setup", sld,
                   notes="Behaviour policy and learner are the same checkpoint at different precision; that gap is the "
                         "off-policyness we measure. Sampling, evaluation and the CPU checks ran on the laptop; Rudra ran GPU "
-                        "jobs only (the course allows nothing else there). A worker on the laptop drove the whole plan.")
+                        "jobs only (the course allows nothing else there). A worker on the laptop drove the whole plan. GPU: "
+                        "377 A100-minutes for the three runs reported here, 543 with the superseded first run on Rudra's "
+                        "CPU nodes, which is above the suggested five A100-hours.")
     card(s, 0.5, 1.3, 4.4, 1.6, "Task", ["Lec27 campus text-to-SQL", "212 train, 40 held-out tasks (4 tiers × 10)",
                                          "Reward 1 if the query returns the gold result"], name="Task")
     card(s, 5.1, 1.3, 4.4, 1.6, "Behaviour policy μ (CPU)", ["Q4_K_M GGUF, llama.cpp + our C++ sampler",
@@ -252,7 +256,8 @@ def main():
                                                           "DPO, B2, naive B2 (+ KTO, SFT)"], name="Pi")
     card(s, 5.1, 3.05, 4.4, 1.6, "Laptop ↔ PARAM Rudra (GPU only)", ["Laptop worker: rollouts up, adapters down",
                                                         "Resumable GPU chains, smoke test in the job",
-                                                        f"{gpu_min} A100 minutes in {len(gpu_rows)} jobs"], name="Cluster")
+                                                        f"{gpu_min} A100-min in {len(gpu_rows)} jobs; {all_min} with the first run"],
+         name="Cluster")
 
     # 3 sampler
     rb = AN["bench"]

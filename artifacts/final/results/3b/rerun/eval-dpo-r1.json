@@ -1,0 +1,59 @@
+{
+ "tag": "eval-dpo-r1",
+ "old": "data/3b/eval/swapped/dpo-r1.jsonl",
+ "new": "data/3b/eval/dpo-r1.jsonl",
+ "command": "python eval/evaluate.py --name dpo-r1 --lora runs/3b/r1_dpo/adapter.gguf",
+ "attempts": 1,
+ "memory": [
+  {
+   "before": {
+    "MemTotal": 10949,
+    "MemFree": 9656,
+    "MemAvailable": 10264,
+    "Cached": 581,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "after": {
+    "MemTotal": 10949,
+    "MemFree": 7554,
+    "MemAvailable": 10260,
+    "Cached": 2673,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 88,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "swap_out_pages": 0,
+   "swapped": false
+  }
+ ],
+ "old_run": {
+  "swapped": true,
+  "wall_s": 839.4922482967377
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 833.4850542545319,
+  "swap_out_pages": 0
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.353125,
+ "pass@1_new": 0.353125,
+ "pass@8_old": 0.7083177933177933,
+ "pass@8_new": 0.7083177933177933
+}

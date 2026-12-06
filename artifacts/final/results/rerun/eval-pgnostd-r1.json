@@ -1,0 +1,28 @@
+{
+ "tag": "eval-pgnostd-r1",
+ "old": "data/eval/swapped/pgnostd-r1.jsonl",
+ "new": "data/eval/pgnostd-r1.jsonl",
+ "command": "python eval/evaluate.py --name pgnostd-r1 --lora runs/r1_pg_nostd/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 910.5421938896179
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 577.3501982688904
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.171875,
+ "pass@1_new": 0.171875,
+ "pass@8_old": 0.38290598290598293,
+ "pass@8_new": 0.38290598290598293
+}

@@ -1,0 +1,28 @@
+{
+ "tag": "eval-async2-v12",
+ "old": "data/eval/swapped/async2-v12.jsonl",
+ "new": "data/eval/async2-v12.jsonl",
+ "command": "python eval/evaluate.py --name async2-v12 --lora data/async2/policies/v12/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 625.3579199314117
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 364.73099422454834
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.315625,
+ "pass@1_new": 0.315625,
+ "pass@8_old": 0.4972377622377622,
+ "pass@8_new": 0.4972377622377622
+}

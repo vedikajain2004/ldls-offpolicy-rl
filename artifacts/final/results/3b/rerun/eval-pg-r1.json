@@ -1,0 +1,59 @@
+{
+ "tag": "eval-pg-r1",
+ "old": "data/3b/eval/swapped/pg-r1.jsonl",
+ "new": "data/3b/eval/pg-r1.jsonl",
+ "command": "python eval/evaluate.py --name pg-r1 --lora runs/3b/r1_pg/adapter.gguf",
+ "attempts": 1,
+ "memory": [
+  {
+   "before": {
+    "MemTotal": 10949,
+    "MemFree": 9650,
+    "MemAvailable": 10262,
+    "Cached": 584,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 88,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "after": {
+    "MemTotal": 10949,
+    "MemFree": 7548,
+    "MemAvailable": 10255,
+    "Cached": 2673,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "swap_out_pages": 0,
+   "swapped": false
+  }
+ ],
+ "old_run": {
+  "swapped": true,
+  "wall_s": 886.5312886238098
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 943.9993815422058,
+  "swap_out_pages": 0
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.3796875,
+ "pass@1_new": 0.3796875,
+ "pass@8_old": 0.741919191919192,
+ "pass@8_new": 0.741919191919192
+}

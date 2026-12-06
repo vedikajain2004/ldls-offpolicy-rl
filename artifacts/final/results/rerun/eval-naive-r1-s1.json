@@ -1,0 +1,28 @@
+{
+ "tag": "eval-naive-r1-s1",
+ "old": "data/eval/swapped/naive-r1-s1.jsonl",
+ "new": "data/eval/naive-r1-s1.jsonl",
+ "command": "python eval/evaluate.py --name naive-r1-s1 --lora runs/r1_naive_s1/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 1010.110472202301
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 609.8775379657745
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.1484375,
+ "pass@1_new": 0.1484375,
+ "pass@8_old": 0.3141297591297591,
+ "pass@8_new": 0.3141297591297591
+}

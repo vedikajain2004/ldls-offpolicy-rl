@@ -1,0 +1,28 @@
+{
+ "tag": "eval-dpo-r2-repro",
+ "old": "data/eval/swapped/dpo-r2-repro.jsonl",
+ "new": "data/eval/dpo-r2-repro.jsonl",
+ "command": "python eval/evaluate.py --name dpo-r2-repro --lora runs/r2_dpo/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 814.0201895236969
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 796.4800038337708
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.209375,
+ "pass@1_new": 0.209375,
+ "pass@8_old": 0.4468181818181818,
+ "pass@8_new": 0.4468181818181818
+}

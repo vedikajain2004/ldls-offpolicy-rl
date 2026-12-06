@@ -1,0 +1,32 @@
+{
+ "equal_policies": {
+  "loss": 0.625,
+  "expected": 0.625,
+  "abs_diff": 0.0
+ },
+ "bandit": {
+  "final_probs": [
+   0.0038,
+   0.0083,
+   0.0107,
+   0.9588,
+   0.0184
+  ],
+  "argmax": 3,
+  "p_best": 0.9587693810462952
+ },
+ "trl": {
+  "trl_loss": 0.46980714797973633,
+  "our_loss": 0.4698072075843811,
+  "abs_diff": 5.960464477539063e-08,
+  "z0": 6.4244184494018555
+ },
+ "trl_compared": true,
+ "pass": true,
+ "environment": {
+  "host": "vedika",
+  "python": "3.14.4",
+  "torch": "2.15.0+cpu",
+  "transformers": "5.26.0"
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "tag": "eval-pg-r2",
+ "old": "data/eval/swapped/pg-r2.jsonl",
+ "new": "data/eval/pg-r2.jsonl",
+ "command": "python eval/evaluate.py --name pg-r2 --lora runs/r2_pg/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 943.5959315299988
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 594.8572390079498
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.215625,
+ "pass@1_new": 0.215625,
+ "pass@8_old": 0.4769638694638695,
+ "pass@8_new": 0.4769638694638695
+}

@@ -260,7 +260,7 @@ def plan() -> list:
 
 
 # the main run's sampling runs whose .run.json says the system swapped (under WSL's 7.6 GB memory limit, two samplers
-# side by side; nothing in the replicates swapped, run with more memory): rerun one at a time with the same command,
+# side by side; nothing in the replicates swapped, run at 11 GB): rerun one at a time with the same command,
 # checked token for token against the first run (scripts/rerun_swapped.py, README: swap reruns)
 SWAPPED_EVALS = ["base", "dpo-r1", "pg-r1", "naive-r1", "pg-r2", "dpo-r3", "pg-r3", "kto-r1", "kto-signal-r1",
                  "kto-pairs-r1", "sft-r1", "pgnostd-r1", "pg-r1-attn", "async-v12", "async2-v12",

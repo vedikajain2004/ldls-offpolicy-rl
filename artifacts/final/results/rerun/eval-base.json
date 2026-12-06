@@ -1,0 +1,28 @@
+{
+ "tag": "eval-base",
+ "old": "data/eval/swapped/base.jsonl",
+ "new": "data/eval/base.jsonl",
+ "command": "python eval/evaluate.py --name base",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 700.9381816387177
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 589.8438572883606
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.125,
+ "pass@1_new": 0.125,
+ "pass@8_old": 0.28479992229992235,
+ "pass@8_new": 0.28479992229992235
+}

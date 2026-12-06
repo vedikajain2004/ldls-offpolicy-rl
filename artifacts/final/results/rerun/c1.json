@@ -1,0 +1,55 @@
+{
+ "tag": "c1",
+ "old": "data/c1/rollouts.jsonl",
+ "new": "data/c1-rerun/rollouts.jsonl",
+ "command": "python scripts/sample.py --split train --limit 20 --grammar --out data/c1-rerun/rollouts.jsonl",
+ "attempts": 1,
+ "memory": [
+  {
+   "before": {
+    "MemTotal": 10949,
+    "MemFree": 9647,
+    "MemAvailable": 10259,
+    "Cached": 581,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "after": {
+    "MemTotal": 10949,
+    "MemFree": 8757,
+    "MemAvailable": 10256,
+    "Cached": 1466,
+    "SwapTotal": 3072,
+    "SwapFree": 3072,
+    "AnonPages": 91,
+    "Shmem": 3,
+    "pswpout": 0,
+    "boot_utc": "2026-12-06 17:37:48"
+   },
+   "swap_out_pages": 0,
+   "swapped": false
+  }
+ ],
+ "old_run": {
+  "swapped": true,
+  "wall_s": 165.10378623008728
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 109.57021284103394,
+  "swap_out_pages": 0
+ },
+ "tasks_old": 20,
+ "tasks_new": 20,
+ "tasks_common": 20,
+ "completions": 160,
+ "identical_token_ids": 160,
+ "identical_text": 160,
+ "identical_logprobs": 160,
+ "identical": true,
+ "tasks_that_differ": []
+}

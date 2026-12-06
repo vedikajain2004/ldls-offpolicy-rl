@@ -1,0 +1,28 @@
+{
+ "tag": "eval-pg-r1-repro",
+ "old": "data/eval/swapped/pg-r1-repro.jsonl",
+ "new": "data/eval/pg-r1-repro.jsonl",
+ "command": "python eval/evaluate.py --name pg-r1-repro --lora runs/r1_pg/adapter.gguf",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 1012.1101214885712
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 622.3833606243134
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.17343749999999997,
+ "pass@1_new": 0.17343749999999997,
+ "pass@8_old": 0.37296037296037293,
+ "pass@8_new": 0.37296037296037293
+}

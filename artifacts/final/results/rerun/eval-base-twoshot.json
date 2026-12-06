@@ -1,0 +1,28 @@
+{
+ "tag": "eval-base-twoshot",
+ "old": "data/eval/swapped/base-twoshot.jsonl",
+ "new": "data/eval/base-twoshot.jsonl",
+ "command": "python eval/evaluate.py --name base-twoshot",
+ "attempts": 1,
+ "old_run": {
+  "swapped": true,
+  "wall_s": 831.5135250091553
+ },
+ "new_run": {
+  "swapped": false,
+  "wall_s": 535.3258130550385
+ },
+ "tasks_old": 40,
+ "tasks_new": 40,
+ "tasks_common": 40,
+ "completions": 640,
+ "identical_token_ids": 640,
+ "identical_text": 640,
+ "identical_logprobs": 640,
+ "identical": true,
+ "tasks_that_differ": [],
+ "pass@1_old": 0.0734375,
+ "pass@1_new": 0.0734375,
+ "pass@8_old": 0.3415151515151515,
+ "pass@8_new": 0.3415151515151515
+}
